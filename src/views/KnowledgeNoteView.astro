@@ -1,0 +1,157 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import Icon from "@/components/Icon.astro";
+import TagList from "@/components/TagList.astro";
+import CodeCopy from "@/components/CodeCopy.astro";
+import { noteDate, type Note } from "@/lib/knowledge";
+import { formatDate } from "@/lib/date";
+import { localePath, useTranslations, type Lang } from "@/i18n/ui";
+
+interface Props {
+  lang: Lang;
+  note: Note;
+  /** Ghi chú khác cùng chủ đề */
+  related: Note[];
+}
+
+const { lang, note, related } = Astro.props;
+const t = useTranslations(lang);
+const { data } = note;
+const { Content, headings } = await note.render();
+
+// Mục lục: heading cấp 2–3; chỉ hiện khi bài đủ dài
+const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
+const showToc = toc.length >= 3;
+// Nội dung viết bằng ngôn ngữ khác giao diện thì gắn lang cho đúng (trình đọc màn hình, font)
+const contentLang = note.contentLang !== lang ? note.contentLang : undefined;
+const categoryLabel = t(`kb.cat.${data.category}`);
+---
+
+<BaseLayout lang={lang} title={data.title} description={data.summary}>
+  <article class="container-page pt-10 sm:pt-14">
+    <a
+      href={localePath(lang, "/knowledge")}
+      class="inline-flex items-center gap-1.5 text-sm text-muted hover:text-accent"
+    >
+      <Icon name="arrow-left" class="size-3.5" />
+      {t("kb.back")}
+    </a>
+
+    <header class="mt-8 max-w-3xl">
+      <a
+        href={`${localePath(lang, "/knowledge")}?c=${data.category}`}
+        class="eyebrow hover:text-accent"
+      >
+        <span class="text-accent">#</span>
+        {categoryLabel}
+      </a>
+      <h1
+        lang={contentLang}
+        class="mt-3 text-3xl font-semibold tracking-tight text-balance sm:text-4xl"
+      >
+        {data.title}
+      </h1>
+      <p lang={contentLang} class="mt-4 text-lg leading-relaxed text-muted">
+        {data.summary}
+      </p>
+      <p class="mt-5 flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-xs text-muted">
+        <span>
+          {`${data.updated ? t("kb.updated") : t("kb.created")} ${formatDate(noteDate(note), lang)}`}
+        </span>
+        <span aria-hidden="true">·</span>
+        <span>
+          {note.minutes} {t("kb.minRead")}
+        </span>
+        {data.draft && <span class="chip border-dashed">{t("draft")}</span>}
+        {contentLang && (
+          <span class="chip border-dashed">
+            {t(`kb.writtenIn.${note.contentLang}`)}
+          </span>
+        )}
+      </p>
+      <TagList tags={data.tags} class="mt-3" />
+    </header>
+
+    {showToc && (
+      <details class="mt-8 rounded-lg border border-border bg-surface px-4 py-3 lg:hidden">
+        <summary class="cursor-pointer font-mono text-xs text-muted uppercase">
+          {t("kb.toc")}
+        </summary>
+        <ul class="mt-3 space-y-1.5 text-sm">
+          {toc.map((h) => (
+            <li class={h.depth === 3 ? "pl-4" : ""}>
+              <a href={`#${h.slug}`} class="text-muted hover:text-accent">
+                {h.text}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </details>
+    )}
+
+    <div
+      class:list={[
+        "mt-10 grid gap-12",
+        showToc && "lg:grid-cols-[minmax(0,1fr)_14rem]",
+      ]}
+    >
+      <div
+        class="prose prose-site max-w-3xl min-w-0"
+        lang={contentLang}
+        data-code-copy
+        data-copy={t("kb.copy")}
+        data-copied={t("kb.copied")}
+      >
+        <Content />
+      </div>
+
+      {showToc && (
+        <aside class="hidden lg:block">
+          <nav
+            aria-label={t("kb.toc")}
+            class="sticky top-24 border-l border-border pl-4"
+          >
+            <p class="eyebrow">{t("kb.toc")}</p>
+            <ul class="mt-3 space-y-2 text-sm">
+              {toc.map((h) => (
+                <li class={h.depth === 3 ? "pl-3" : ""}>
+                  <a
+                    href={`#${h.slug}`}
+                    class="text-muted transition-colors hover:text-accent"
+                  >
+                    {h.text}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </aside>
+      )}
+    </div>
+
+    {related.length > 0 && (
+      <section
+        class="mt-16 max-w-3xl border-t border-border pt-8"
+        aria-labelledby="related"
+      >
+        <h2 id="related" class="eyebrow">
+          {t("kb.more")} {categoryLabel}
+        </h2>
+        <ul class="mt-4 space-y-3">
+          {related.map((r) => (
+            <li>
+              <a
+                href={localePath(lang, `/knowledge/${r.id}`)}
+                class="font-medium hover:text-accent"
+              >
+                {r.data.title}
+              </a>
+              <p class="mt-0.5 text-sm text-muted">{r.data.summary}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+  </article>
+  <CodeCopy />
+</BaseLayout>

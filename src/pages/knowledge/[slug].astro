@@ -1,0 +1,23 @@
+---
+import KnowledgeNoteView from "@/views/KnowledgeNoteView.astro";
+import { getNotes, type Note } from "@/lib/knowledge";
+
+export async function getStaticPaths() {
+  const notes = await getNotes("en");
+  return notes.map((note) => ({
+    params: { slug: note.id },
+    props: {
+      note,
+      related: notes
+        .filter(
+          (n) => n.id !== note.id && n.data.category === note.data.category,
+        )
+        .slice(0, 3),
+    },
+  }));
+}
+
+const { note, related } = Astro.props as { note: Note; related: Note[] };
+---
+
+<KnowledgeNoteView lang="en" note={note} related={related} />

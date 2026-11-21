@@ -23,6 +23,8 @@ npm run preview    # xem bản build
 | `/experience` | Timeline kinh nghiệm, học vấn, chứng chỉ, giải thưởng |
 | `/projects` | Tất cả dự án, lọc theo trạng thái và công nghệ |
 | `/projects/<slug>` | Chi tiết dự án |
+| `/knowledge` | Ghi chú kiến thức theo chủ đề, có tìm kiếm (gõ không dấu cũng được) |
+| `/knowledge/<slug>` | Một ghi chú: mục lục, nút Copy cho khối code |
 | `/roadmap` | Dự án đang làm / dự định làm, kèm checklist và % tiến độ |
 
 ## Sửa nội dung
@@ -67,6 +69,33 @@ Mọi nội dung nằm trong `src/content/`. Sửa file `.md` là xong, không c
    Không có bản dịch thì trang tiếng Việt dùng bản tiếng Anh.
 
 3. Đánh dấu một việc đã xong: đổi `done: false` → `done: true` trong `todo` (nhớ sửa cả bản `vi/` nếu có).
+
+### Thêm ghi chú kiến thức (tab Knowledge)
+
+Tạo `src/content/knowledge/ten-ghi-chu.md`:
+
+````markdown
+---
+title: Docker networking cơ bản
+summary: Một hai câu tóm tắt, hiện ở danh sách và thẻ mô tả SEO.
+category: containers     # system | networking | containers | cloud | cicd | observability | security | database | other
+tags: [Docker, Bridge, iptables]
+created: 2026-11-22
+updated: 2026-12-01      # tuỳ chọn, có thì hiện "Cập nhật" và dùng để sắp xếp
+lang: vi                 # ngôn ngữ bạn viết file này: en (mặc định) hoặc vi
+draft: false             # true = chỉ hiện khi chạy npm run dev
+---
+
+## Heading cấp 2 và 3 sẽ thành mục lục (từ 3 heading trở lên)
+
+```bash
+docker network ls        # khối code có nút Copy
+```
+````
+
+- Ghi chú hiện ở cả `/knowledge` và `/vi/knowledge`. Viết bằng ngôn ngữ nào cũng được, nhớ đặt `lang` cho đúng. Trang ở ngôn ngữ kia sẽ hiện nhãn "Bài viết bằng tiếng Việt/Anh".
+- Muốn có bản dịch tiếng Việt cho ghi chú viết bằng tiếng Anh: tạo `src/content/knowledge/vi/<cùng-tên>.md` với `title`, `summary` và thân bài.
+- Thêm chủ đề mới: sửa `src/lib/knowledge-categories.ts` và thêm nhãn `kb.cat.<tên>` (en + vi) trong `src/i18n/ui.ts`.
 
 ### Thêm kinh nghiệm
 

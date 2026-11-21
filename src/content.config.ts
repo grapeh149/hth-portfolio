@@ -1,6 +1,7 @@
 import { defineCollection } from "astro:content";
 import { glob } from "astro/loaders";
 import { z } from "astro/zod";
+import { KNOWLEDGE_CATEGORIES } from "./lib/knowledge-categories";
 
 /*
  * Cấu trúc nội dung
@@ -137,6 +138,29 @@ const projectsVi = defineCollection({
   }),
 });
 
+// ---------- knowledge (ghi chú kiến thức) ----------
+const knowledge = defineCollection({
+  loader: glob({ base: "./src/content/knowledge", pattern: "*.md" }),
+  schema: z.object({
+    title: z.string(),
+    summary: z.string(),
+    category: z.enum(KNOWLEDGE_CATEGORIES),
+    tags: z.array(z.string()).default([]),
+    created: z.coerce.date(),
+    updated: z.coerce.date().optional(),
+    lang: z.enum(["en", "vi"]).default("en"), // ngôn ngữ viết file gốc
+    draft: z.boolean().default(false),
+  }),
+});
+
+const knowledgeVi = defineCollection({
+  loader: glob({ base: "./src/content/knowledge/vi", pattern: "*.md" }),
+  schema: z.object({
+    title: z.string().optional(),
+    summary: z.string().optional(),
+  }),
+});
+
 export const collections = {
   profile,
   profileVi,
@@ -144,4 +168,6 @@ export const collections = {
   experienceVi,
   projects,
   projectsVi,
+  knowledge,
+  knowledgeVi,
 };

@@ -46,3 +46,18 @@ export function formatDuration(start: Date, end: Date | undefined, lang: Lang) {
   const mm = m ? `${m} mo${m > 1 ? "s" : ""}` : "";
   return [yy, mm].filter(Boolean).join(" ");
 }
+
+/** Ngày đầy đủ: "Nov 21, 2026" / "21/11/2026" */
+export function formatDate(date: Date, lang: Lang) {
+  if (lang === "vi") {
+    const d = String(date.getUTCDate()).padStart(2, "0");
+    const m = String(date.getUTCMonth() + 1).padStart(2, "0");
+    return `${d}/${m}/${date.getUTCFullYear()}`;
+  }
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(date);
+}

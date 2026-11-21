@@ -215,3 +215,42 @@
   @apply inline-block size-2 rounded-full bg-accent;
   animation: pulse-ring 2.2s ease-out infinite;
 }
+
+/* Khối code: Shiki 2 theme. astro.config.mjs đặt light làm mặc định, dark mode đổi sang biến --shiki-dark */
+[data-theme="dark"] .astro-code,
+[data-theme="dark"] .astro-code span {
+  color: var(--shiki-dark) !important;
+  background-color: var(--shiki-dark-bg) !important;
+  font-style: var(--shiki-dark-font-style) !important;
+  font-weight: var(--shiki-dark-font-weight) !important;
+  text-decoration: var(--shiki-dark-text-decoration) !important;
+}
+
+/* Heading có id (dùng cho mục lục): chừa chỗ cho header dính ở trên */
+.prose.prose-site :where(h2, h3) {
+  scroll-margin-top: 5rem;
+}
+
+/* Nút Copy trên khối code (src/components/CodeCopy.astro) */
+.prose .code-wrap {
+  position: relative;
+  margin: 1.5em 0;
+}
+.prose .code-wrap > pre {
+  margin: 0;
+}
+.code-copy {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  @apply rounded-md border border-border bg-surface px-2 py-0.5 font-mono text-[0.7rem] text-muted transition-opacity hover:text-accent;
+}
+@media (hover: hover) {
+  .code-copy {
+    opacity: 0;
+  }
+  .code-wrap:hover .code-copy,
+  .code-copy:focus-visible {
+    opacity: 1;
+  }
+}

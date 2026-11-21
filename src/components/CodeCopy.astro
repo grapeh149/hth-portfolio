@@ -1,0 +1,39 @@
+---
+/*
+ * Thêm nút "Copy" cho mọi khối code nằm trong phần tử có thuộc tính data-code-copy.
+ * Nhãn lấy từ data-copy / data-copied để đúng ngôn ngữ trang.
+ * Style nằm trong src/styles/global.css (.code-wrap, .code-copy).
+ */
+---
+
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>(
+    "[data-code-copy]",
+  )) {
+    const label = root.dataset.copy ?? "Copy";
+    const done = root.dataset.copied ?? "Copied";
+
+    for (const pre of root.querySelectorAll("pre")) {
+      const wrap = document.createElement("div");
+      wrap.className = "code-wrap";
+      pre.parentNode?.insertBefore(wrap, pre);
+      wrap.appendChild(pre);
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "code-copy";
+      btn.textContent = label;
+      btn.addEventListener("click", async () => {
+        const text = (pre.querySelector("code") ?? pre).textContent ?? "";
+        try {
+          await navigator.clipboard.writeText(text.replace(/\n$/, ""));
+          btn.textContent = done;
+        } catch {
+          btn.textContent = "✕";
+        }
+        setTimeout(() => (btn.textContent = label), 1500);
+      });
+      wrap.appendChild(btn);
+    }
+  }
+</script>

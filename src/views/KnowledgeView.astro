@@ -1,0 +1,225 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import Icon from "@/components/Icon.astro";
+import TagList from "@/components/TagList.astro";
+import { getNotes, noteDate, searchKey } from "@/lib/knowledge";
+import { KNOWLEDGE_CATEGORIES } from "@/lib/knowledge-categories";
+import { formatDate } from "@/lib/date";
+import { localePath, useTranslations, type Lang } from "@/i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = useTranslations(lang);
+const notes = await getNotes(lang);
+
+// Nhóm theo chủ đề, giữ thứ tự trong KNOWLEDGE_CATEGORIES, bỏ chủ đề chưa có ghi chú
+const groups = KNOWLEDGE_CATEGORIES.map((cat) => ({
+  cat,
+  label: t(`kb.cat.${cat}`),
+  notes: notes.filter((n) => n.data.category === cat),
+})).filter((g) => g.notes.length > 0);
+---
+
+<BaseLayout lang={lang} title={t("kb.title")} description={t("kb.intro")}>
+  <div class="container-page pt-14 sm:pt-20">
+    <p class="eyebrow">
+      <span class="text-accent">~/</span>knowledge
+    </p>
+    <h1 class="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
+      {t("kb.title")}
+    </h1>
+    <p class="mt-3 max-w-2xl text-muted">{t("kb.intro")}</p>
+
+    {notes.length === 0 ? (
+      <p class="mt-12 text-muted">{t("kb.empty")}</p>
+    ) : (
+      <>
+        {/* Bộ lọc: cần JS; không có JS thì vẫn hiện đủ danh sách */}
+        <div id="kb-filters" class="mt-10 space-y-3" hidden>
+          <label class="relative block max-w-md">
+            <span class="sr-only">{t("kb.searchLabel")}</span>
+            <Icon
+              name="search"
+              class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted"
+            />
+            <input
+              id="kb-search"
+              type="search"
+              autocomplete="off"
+              placeholder={t("kb.search")}
+              class="w-full rounded-lg border border-border bg-surface py-2 pr-3 pl-9 text-sm placeholder:text-muted focus:border-accent focus:outline-none"
+            />
+          </label>
+          <div
+            role="group"
+            aria-label={t("kb.filterCategory")}
+            class="flex flex-wrap gap-1.5"
+          >
+            <button
+              type="button"
+              class="filter-btn"
+              data-cat="all"
+              aria-pressed="true"
+            >
+              {t("kb.all")} <span class="opacity-60">{notes.length}</span>
+            </button>
+            {groups.map((g) => (
+              <button
+                type="button"
+                class="filter-btn"
+                data-cat={g.cat}
+                aria-pressed="false"
+              >
+                {g.label} <span class="opacity-60">{g.notes.length}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div class="mt-8 space-y-12">
+          {groups.map((g) => (
+            <section data-section={g.cat} aria-labelledby={`cat-${g.cat}`}>
+              <h2
+                id={`cat-${g.cat}`}
+                class="flex items-baseline gap-2 border-b border-border pb-2 text-lg font-semibold tracking-tight"
+              >
+                {g.label}
+                <span class="font-mono text-xs font-normal text-muted">
+                  {g.notes.length}
+                </span>
+              </h2>
+              <ul class="divide-y divide-border">
+                {g.notes.map((n) => (
+                  <li
+                    data-note
+                    data-cat={g.cat}
+                    data-search={searchKey(
+                      n.data.title,
+                      n.data.summary,
+                      n.data.tags.join(" "),
+                      g.label,
+                    )}
+                  >
+                    <article class="group relative py-4">
+                      <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                        <h3 class="font-semibold tracking-tight">
+                          <a
+                            href={localePath(lang, `/knowledge/${n.id}`)}
+                            class="after:absolute after:inset-0 group-hover:text-accent"
+                          >
+                            {n.data.title}
+                          </a>
+                        </h3>
+                        <p class="shrink-0 font-mono text-xs text-muted">
+                          {formatDate(noteDate(n), lang)} · {n.minutes}{" "}
+                          {t("kb.minRead")}
+                        </p>
+                      </div>
+                      <p class="mt-1 text-sm leading-relaxed text-muted">
+                        {n.data.summary}
+                      </p>
+                      <div class="mt-2 flex flex-wrap items-center gap-1.5">
+                        {n.data.draft && (
+                          <span class="chip border-dashed">{t("draft")}</span>
+                        )}
+                        {n.contentLang !== lang && (
+                          <span class="chip border-dashed">
+                            {t(`kb.writtenIn.${n.contentLang}`)}
+                          </span>
+                        )}
+                        <TagList tags={n.data.tags} />
+                      </div>
+                    </article>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+        <p id="kb-no-match" class="mt-8 text-sm text-muted" hidden>
+          {t("kb.noMatch")}
+        </p>
+      </>
+    )}
+  </div>
+</BaseLayout>
+
+<style>
+  @reference "../styles/global.css";
+  .filter-btn {
+    @apply rounded-full border border-border bg-surface px-3 py-1 font-mono text-xs text-muted transition-colors hover:text-text;
+  }
+  .filter-btn[aria-pressed="true"] {
+    @apply border-accent bg-accent-soft text-accent;
+  }
+</style>
+
+<script>
+  const filters = document.getElementById("kb-filters");
+  const input = document.getElementById("kb-search") as HTMLInputElement | null;
+  const buttons = [
+    ...document.querySelectorAll<HTMLButtonElement>("[data-cat]"),
+  ].filter((el) => el.tagName === "BUTTON");
+  const items = [...document.querySelectorAll<HTMLLIElement>("li[data-note]")];
+  const sections = [
+    ...document.querySelectorAll<HTMLElement>("section[data-section]"),
+  ];
+  const noMatch = document.getElementById("kb-no-match");
+
+  // Giống searchKey() ở src/lib/knowledge.ts
+  const normalize = (s: string) =>
+    s
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[̀-ͯ]/g, "")
+      .replace(/đ/g, "d")
+      .trim();
+
+  if (filters && input) {
+    filters.hidden = false;
+    const params = new URLSearchParams(location.search);
+    let cat = params.get("c") ?? "all";
+    if (!buttons.some((b) => b.dataset.cat === cat)) cat = "all";
+    input.value = params.get("q") ?? "";
+
+    const apply = () => {
+      const words = normalize(input.value).split(/\s+/).filter(Boolean);
+      let visible = 0;
+      for (const li of items) {
+        const okCat = cat === "all" || li.dataset.cat === cat;
+        const hay = li.dataset.search ?? "";
+        const okText = words.every((w) => hay.includes(w));
+        li.hidden = !(okCat && okText);
+        if (!li.hidden) visible++;
+      }
+      for (const s of sections) {
+        s.hidden = !s.querySelector("li[data-note]:not([hidden])");
+      }
+      for (const b of buttons) {
+        b.setAttribute("aria-pressed", String(b.dataset.cat === cat));
+      }
+      if (noMatch) noMatch.hidden = visible > 0;
+
+      const url = new URL(location.href);
+      cat === "all"
+        ? url.searchParams.delete("c")
+        : url.searchParams.set("c", cat);
+      input.value.trim()
+        ? url.searchParams.set("q", input.value.trim())
+        : url.searchParams.delete("q");
+      history.replaceState(null, "", url);
+    };
+
+    for (const b of buttons) {
+      b.addEventListener("click", () => {
+        cat = b.dataset.cat ?? "all";
+        apply();
+      });
+    }
+    input.addEventListener("input", apply);
+    apply();
+  }
+</script>
