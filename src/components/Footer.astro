@@ -18,7 +18,7 @@ const telHref = profile.phone?.replace(/[^+\d]/g, "");
   <!-- pr-*: chừa chỗ cho nút "lên đầu trang" cố định ở góc phải dưới -->
   <div class="container-page flex flex-col gap-4 py-8 pr-16 text-sm text-muted sm:flex-row sm:items-center sm:justify-between sm:pr-20 xl:pr-6">
     <p>
-      {`© ${year} ${profile.name}`}
+      {`© ${year} · ${profile.name}`}
       <span class="mx-1.5 opacity-50">·</span>
       <span class="font-mono text-xs">{t("footer.built")}</span>
     </p>
@@ -50,8 +50,9 @@ const telHref = profile.phone?.replace(/[^+\d]/g, "");
           <a
             href={l.url}
             class="hover:text-accent"
-            aria-label={l.label}
-            rel="me noopener"
+            aria-label={`${l.label} ${t("a11y.newTab")}`}
+            target="_blank"
+            rel="me noopener noreferrer"
           >
             <Icon name={l.icon} />
           </a>

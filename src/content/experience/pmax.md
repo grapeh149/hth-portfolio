@@ -1,6 +1,7 @@
 ---
 title: DevOps Engineer
 company: PMAX - Total Marketing Partner
+companyUrl: "https://pmax.com.vn"
 # type: full-time        # điền nếu muốn hiện hình thức làm việc
 # location: Ho Chi Minh City
 start: 2026-09-01

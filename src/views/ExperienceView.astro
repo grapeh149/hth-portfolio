@@ -46,8 +46,14 @@ const experience = await getExperience(lang);
               <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                 <h3 class="font-semibold tracking-tight">
                   {ed.url ? (
-                    <a href={ed.url} class="link" rel="noopener">
+                    <a
+                      href={ed.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="link ext"
+                    >
                       {ed.school}
+                      <span class="sr-only"> {t("a11y.newTab")}</span>
                     </a>
                   ) : (
                     ed.school

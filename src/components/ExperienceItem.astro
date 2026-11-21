@@ -35,13 +35,19 @@ const meta = [data.type && t(`type.${data.type}`), data.location].filter(
     <h3 class="text-base font-semibold tracking-tight sm:text-lg">
       {data.title}{" "}
       <span class="font-normal text-muted">
-        {t("home.at")}{" "}
+        @{" "}
         {data.companyUrl ? (
-          <a href={data.companyUrl} class="link text-text" rel="noopener">
+          <a
+            href={data.companyUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="font-medium text-accent decoration-1 underline-offset-4 hover:underline"
+          >
             {data.company}
+            <span class="sr-only"> {t("a11y.newTab")}</span>
           </a>
         ) : (
-          <span class="text-text">{data.company}</span>
+          <span class="font-medium text-accent">{data.company}</span>
         )}
       </span>
     </h3>

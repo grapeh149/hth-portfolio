@@ -1,6 +1,7 @@
 ---
 title: Data Processing Intern
 company: FPT Information System HCMC
+companyUrl: "https://fpt-is.com"
 type: internship
 location: Ho Chi Minh City
 start: 2025-10-01

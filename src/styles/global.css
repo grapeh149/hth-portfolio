@@ -254,3 +254,14 @@
     opacity: 1;
   }
 }
+
+/* Link chữ dẫn ra ngoài site (mở tab mới): thêm ↗ nhỏ. "/ ''" để trình đọc màn hình bỏ qua ký tự này */
+.ext::after,
+.prose a[target="_blank"]::after {
+  content: "↗";
+  content: "↗" / "";
+  display: inline-block;
+  margin-left: 0.15em;
+  font-size: 0.75em;
+  opacity: 0.7;
+}

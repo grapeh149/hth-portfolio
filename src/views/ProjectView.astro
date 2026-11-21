@@ -49,15 +49,27 @@ const facts = [
       {(data.repo || data.demo) && (
         <div class="mt-6 flex flex-wrap gap-2">
           {data.repo && (
-            <a href={data.repo} class="btn" rel="noopener">
+            <a
+              href={data.repo}
+              class="btn"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               <Icon name="github" />
               {t("proj.repo")}
+              <span class="sr-only"> {t("a11y.newTab")}</span>
             </a>
           )}
           {data.demo && (
-            <a href={data.demo} class="btn btn-primary" rel="noopener">
+            <a
+              href={data.demo}
+              class="btn btn-primary"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               <Icon name="external" />
               {t("proj.demo")}
+              <span class="sr-only"> {t("a11y.newTab")}</span>
             </a>
           )}
         </div>

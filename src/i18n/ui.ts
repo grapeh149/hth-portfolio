@@ -13,7 +13,7 @@ const en = {
   "lang.switch": "Đọc bằng tiếng Việt",
 
   "home.now": "Currently",
-  "home.at": "at",
+  "a11y.newTab": "(opens in a new tab)",
   "home.about": "About",
   "home.focus": "Focus areas",
   "home.featured": "Selected projects",
@@ -76,7 +76,7 @@ const en = {
   "404.title": "Page not found",
   "404.text": "The page you're looking for doesn't exist or has moved.",
   "404.home": "Go home",
-  "footer.built": "Built with Astro · Content in Markdown",
+  "footer.built": "All rights reserved",
   "nav.backToTop": "Back to top",
   "contact.phone": "Phone",
   "nav.knowledge": "Knowledge",
@@ -122,7 +122,7 @@ const vi: Record<UIKey, string> = {
   "lang.switch": "Read in English",
 
   "home.now": "Hiện tại",
-  "home.at": "tại",
+  "a11y.newTab": "(mở trong tab mới)",
   "home.about": "Giới thiệu",
   "home.focus": "Định hướng",
   "home.featured": "Dự án tiêu biểu",

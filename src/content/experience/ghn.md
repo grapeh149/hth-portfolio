@@ -1,7 +1,9 @@
 ---
 title: Analytics Engineer Intern
 company: GiaoHangNhanh (GHN)
+companyUrl: "https://ghn.vn"
 type: internship
+location: Ho Chi Minh City
 start: 2026-03-01
 end: 2026-06-01
 tags: [Apache Airflow, Docker, BigQuery, SQL, Python, Looker Studio, AppSheet, Google Sheets]

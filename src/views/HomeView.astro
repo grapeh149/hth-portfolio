@@ -42,9 +42,20 @@ const telHref = profile.phone?.replace(/[^+\d]/g, "");
           />
           <span>
             {t("home.now")}:{" "}
-            <span class="text-text">{currentJob.data.title}</span>{" "}
-            {t("home.at")}{" "}
-            <span class="text-text">{currentJob.data.company}</span>
+            <span class="text-text">{currentJob.data.title}</span> @{" "}
+            {currentJob.data.companyUrl ? (
+              <a
+                href={currentJob.data.companyUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="text-accent decoration-1 underline-offset-4 hover:underline"
+              >
+                {currentJob.data.company}
+                <span class="sr-only"> {t("a11y.newTab")}</span>
+              </a>
+            ) : (
+              <span class="text-accent">{currentJob.data.company}</span>
+            )}
           </span>
         </p>
       )}
@@ -84,9 +95,15 @@ const telHref = profile.phone?.replace(/[^+\d]/g, "");
           </a>
         )}
         {profile.links.map((l) => (
-          <a href={l.url} class="btn" rel="me noopener">
+          <a
+            href={l.url}
+            class="btn"
+            target="_blank"
+            rel="me noopener noreferrer"
+          >
             <Icon name={l.icon} />
             {l.label}
+            <span class="sr-only"> {t("a11y.newTab")}</span>
           </a>
         ))}
         {profile.cv && (
@@ -242,9 +259,15 @@ const telHref = profile.phone?.replace(/[^+\d]/g, "");
             </a>
           )}
           {profile.links.map((l) => (
-            <a href={l.url} class="btn" rel="me noopener">
+            <a
+              href={l.url}
+              class="btn"
+              target="_blank"
+              rel="me noopener noreferrer"
+            >
               <Icon name={l.icon} />
               {l.label}
+              <span class="sr-only"> {t("a11y.newTab")}</span>
             </a>
           ))}
           {profile.cv && (
