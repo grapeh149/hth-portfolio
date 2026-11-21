@@ -1,5 +1,6 @@
 # CI/CD: push lên main -> build + deploy Cloudflare Pages (production)
 #        pull request    -> chỉ build để kiểm lỗi, không deploy
+#        ngày 1 hằng tháng -> build + deploy lại (cập nhật số tháng của công việc đang làm)
 #
 # Cần 2 repository secret (Settings → Secrets and variables → Actions):
 #   CLOUDFLARE_API_TOKEN   token quyền "Account → Cloudflare Pages → Edit"
@@ -23,6 +24,11 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch: # cho phép bấm chạy tay trong tab Actions
+  # Build lại mỗi tháng: số tháng ở mục kinh nghiệm ("Sep 2026 – Present · 3 mos")
+  # được tính lúc build, nên cần build lại để con số tăng theo thời gian.
+  # Cron theo giờ UTC: 00:17 UTC ngày 1 = 07:17 giờ Việt Nam. GitHub có thể chạy trễ vài phút.
+  schedule:
+    - cron: "17 0 1 * *"
 
 permissions:
   contents: read

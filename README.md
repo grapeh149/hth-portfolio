@@ -130,6 +130,7 @@ Site chạy ở **https://thaihuyhoang.me**, project Cloudflare Pages `hth-portf
 | Push lên `main` | `npm ci` → `npm run build` (astro check + build) → deploy production → smoke test `/`, `/vi/`, CV |
 | Pull request vào `main` | Chỉ build để kiểm lỗi, không deploy |
 | Bấm **Run workflow** trong tab Actions | Deploy production |
+| Ngày 1 hằng tháng, 07:17 giờ VN (cron `17 0 1 * *` UTC) | Build + deploy lại để số tháng của công việc đang làm tự tăng |
 
 Push chỉ sửa `README.md`, `CLAUDE.md`, `SPEC.md`, `PORTFOLIO.md` hoặc file `.tex` thì không deploy.
 
