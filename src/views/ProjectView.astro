@@ -1,0 +1,116 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import StatusBadge from "@/components/StatusBadge.astro";
+import TagList from "@/components/TagList.astro";
+import Icon from "@/components/Icon.astro";
+import TodoList from "@/components/TodoList.astro";
+import { progressOf, type Project } from "@/lib/content";
+import { formatRange } from "@/lib/date";
+import { localePath, useTranslations, type Lang } from "@/i18n/ui";
+
+interface Props {
+  lang: Lang;
+  project: Project;
+}
+
+const { lang, project } = Astro.props;
+const t = useTranslations(lang);
+const { data } = project;
+const { Content } = await project.render();
+const progress = progressOf(data.todo);
+const period = formatRange(data.start, data.end, lang);
+
+const facts = [
+  data.role && { label: t("proj.role"), value: data.role },
+  period && { label: t("proj.period"), value: period },
+  data.grade && { label: t("proj.grade"), value: data.grade },
+].filter(Boolean) as { label: string; value: string }[];
+---
+
+<BaseLayout lang={lang} title={data.title} description={data.summary}>
+  <article class="container-page pt-10 sm:pt-14">
+    <a
+      href={localePath(lang, "/projects")}
+      class="inline-flex items-center gap-1.5 text-sm text-muted hover:text-accent"
+    >
+      <Icon name="arrow-left" class="size-3.5" />
+      {t("proj.back")}
+    </a>
+
+    <header class="mt-8">
+      <StatusBadge status={data.status} lang={lang} draft={data.draft} />
+      <h1 class="mt-4 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
+        {data.title}
+      </h1>
+      <p class="mt-4 max-w-2xl text-lg leading-relaxed text-muted">
+        {data.summary}
+      </p>
+
+      {(data.repo || data.demo) && (
+        <div class="mt-6 flex flex-wrap gap-2">
+          {data.repo && (
+            <a href={data.repo} class="btn" rel="noopener">
+              <Icon name="github" />
+              {t("proj.repo")}
+            </a>
+          )}
+          {data.demo && (
+            <a href={data.demo} class="btn btn-primary" rel="noopener">
+              <Icon name="external" />
+              {t("proj.demo")}
+            </a>
+          )}
+        </div>
+      )}
+    </header>
+
+    {data.cover && (
+      <img
+        src={data.cover}
+        alt=""
+        class="mt-10 w-full rounded-xl border border-border object-cover"
+        loading="lazy"
+        decoding="async"
+      />
+    )}
+
+    <div class="mt-12 grid gap-10 lg:grid-cols-[1fr_15rem]">
+      <div class="prose prose-site min-w-0">
+        <Content />
+      </div>
+
+      <aside class="space-y-6 lg:sticky lg:top-24 lg:self-start">
+        {facts.length > 0 && (
+          <dl class="space-y-4">
+            {facts.map((f) => (
+              <div>
+                <dt class="eyebrow">{f.label}</dt>
+                <dd class="mt-1 text-sm">{f.value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+        {data.tags.length > 0 && (
+          <div>
+            <p class="eyebrow">{t("proj.stack")}</p>
+            <TagList tags={data.tags} class="mt-2" />
+          </div>
+        )}
+      </aside>
+    </div>
+
+    {data.todo.length > 0 && (
+      <section class="mt-14 max-w-2xl" aria-labelledby="todo">
+        <div class="flex items-baseline justify-between gap-4">
+          <h2 id="todo" class="text-xl font-semibold tracking-tight">
+            {t("proj.todo")}
+          </h2>
+          <span class="font-mono text-xs text-muted">
+            {progress.done}/{progress.total} · {progress.percent}%
+          </span>
+        </div>
+        <TodoList items={data.todo} class="mt-4" />
+      </section>
+    )}
+  </article>
+</BaseLayout>

@@ -1,0 +1,49 @@
+---
+import Icon from "./Icon.astro";
+import { useTranslations, type Lang } from "@/i18n/ui";
+import type { getProfile } from "@/lib/content";
+
+interface Props {
+  lang: Lang;
+  profile: Awaited<ReturnType<typeof getProfile>>["data"];
+}
+
+const { lang, profile } = Astro.props;
+const t = useTranslations(lang);
+const year = new Date().getFullYear();
+---
+
+<footer class="mt-24 border-t border-border">
+  <div class="container-page flex flex-col gap-4 py-8 text-sm text-muted sm:flex-row sm:items-center sm:justify-between">
+    <p>
+      {`© ${year} ${profile.name}`}
+      <span class="mx-1.5 opacity-50">·</span>
+      <span class="font-mono text-xs">{t("footer.built")}</span>
+    </p>
+    <ul class="flex items-center gap-3">
+      {profile.email && (
+        <li>
+          <a
+            href={`mailto:${profile.email}`}
+            class="hover:text-accent"
+            aria-label="Email"
+          >
+            <Icon name="mail" />
+          </a>
+        </li>
+      )}
+      {profile.links.map((l) => (
+        <li>
+          <a
+            href={l.url}
+            class="hover:text-accent"
+            aria-label={l.label}
+            rel="me noopener"
+          >
+            <Icon name={l.icon} />
+          </a>
+        </li>
+      ))}
+    </ul>
+  </div>
+</footer>

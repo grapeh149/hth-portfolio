@@ -1,0 +1,34 @@
+---
+import Icon from "./Icon.astro";
+
+interface Props {
+  items: { text: string; done: boolean }[];
+  class?: string;
+}
+
+const { items, class: className } = Astro.props;
+---
+
+<ul class:list={["space-y-2", className]}>
+  {items.map((item) => (
+    <li class="flex items-start gap-2.5 text-sm">
+      <span
+        class:list={[
+          "mt-0.5 grid size-4 shrink-0 place-items-center rounded border",
+          item.done
+            ? "border-accent bg-accent text-on-accent"
+            : "border-border bg-surface",
+        ]}
+        aria-hidden="true"
+      >
+        {item.done && <Icon name="check" class="size-3" />}
+      </span>
+      <span
+        class:list={[item.done && "text-muted line-through decoration-border"]}
+      >
+        <span class="sr-only">{item.done ? "[x] " : "[ ] "}</span>
+        {item.text}
+      </span>
+    </li>
+  ))}
+</ul>

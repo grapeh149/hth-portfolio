@@ -1,0 +1,158 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import ProjectCard from "@/components/ProjectCard.astro";
+import { allTags, getProjects } from "@/lib/content";
+import { useTranslations, type Lang } from "@/i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = useTranslations(lang);
+const projects = await getProjects(lang);
+const tags = allTags(projects);
+
+const statuses = ["done", "in-progress", "planned"] as const;
+const counts = Object.fromEntries(
+  statuses.map((s) => [s, projects.filter((p) => p.data.status === s).length]),
+);
+---
+
+<BaseLayout lang={lang} title={t("proj.title")} description={t("proj.intro")}>
+  <div class="container-page pt-14 sm:pt-20">
+    <p class="eyebrow">
+      <span class="text-accent">~/</span>projects
+    </p>
+    <h1 class="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
+      {t("proj.title")}
+    </h1>
+    <p class="mt-3 max-w-2xl text-muted">{t("proj.intro")}</p>
+
+    <!-- Bộ lọc: hoạt động bằng JS nhỏ; không có JS thì vẫn hiện toàn bộ dự án -->
+    <div
+      id="project-filters"
+      class="mt-10 flex flex-wrap items-center justify-between gap-3"
+      hidden
+    >
+      <div
+        role="group"
+        aria-label={t("proj.filterStatus")}
+        class="flex flex-wrap gap-1.5"
+      >
+        <button
+          type="button"
+          data-status-filter="all"
+          class="filter-btn"
+          aria-pressed="true"
+        >
+          {t("proj.all")} <span class="opacity-60">{projects.length}</span>
+        </button>
+        {statuses
+          .filter((s) => counts[s] > 0)
+          .map((s) => (
+            <button
+              type="button"
+              data-status-filter={s}
+              class="filter-btn"
+              aria-pressed="false"
+            >
+              {t(`status.${s}`)} <span class="opacity-60">{counts[s]}</span>
+            </button>
+          ))}
+      </div>
+      <label class="flex items-center gap-2 text-sm text-muted">
+        <span class="sr-only">{t("proj.filterTag")}</span>
+        <select
+          id="tag-filter"
+          class="rounded-lg border border-border bg-surface px-3 py-1.5 font-mono text-xs text-text"
+        >
+          <option value="">{t("proj.allTags")}</option>
+          {tags.map((tag) => (
+            <option value={tag}>{tag}</option>
+          ))}
+        </select>
+      </label>
+    </div>
+
+    <ul id="project-grid" class="mt-6 grid gap-4 sm:grid-cols-2">
+      {projects.map((p) => (
+        <li data-status={p.data.status} data-tags={p.data.tags.join("|")}>
+          <ProjectCard project={p} lang={lang} headingLevel="h2" />
+        </li>
+      ))}
+    </ul>
+    <p id="project-empty" class="mt-6 text-sm text-muted" hidden>
+      {t("proj.empty")}
+    </p>
+  </div>
+</BaseLayout>
+
+<style>
+  @reference "../styles/global.css";
+  .filter-btn {
+    @apply rounded-full border border-border bg-surface px-3 py-1 font-mono text-xs text-muted transition-colors hover:text-text;
+  }
+  .filter-btn[aria-pressed="true"] {
+    @apply border-accent bg-accent-soft text-accent;
+  }
+</style>
+
+<script>
+  const filters = document.getElementById("project-filters");
+  const items = [
+    ...document.querySelectorAll<HTMLLIElement>("#project-grid > li"),
+  ];
+  const buttons = [
+    ...document.querySelectorAll<HTMLButtonElement>("[data-status-filter]"),
+  ];
+  const select = document.getElementById(
+    "tag-filter",
+  ) as HTMLSelectElement | null;
+  const empty = document.getElementById("project-empty");
+
+  if (filters && select) {
+    filters.hidden = false;
+    const params = new URLSearchParams(location.search);
+    let status = params.get("status") ?? "all";
+    let tag = params.get("tag") ?? "";
+    if (!buttons.some((b) => b.dataset.statusFilter === status)) status = "all";
+    if (![...select.options].some((o) => o.value === tag)) tag = "";
+    select.value = tag;
+
+    const apply = () => {
+      let visible = 0;
+      for (const li of items) {
+        const okStatus = status === "all" || li.dataset.status === status;
+        const okTag = !tag || (li.dataset.tags ?? "").split("|").includes(tag);
+        li.hidden = !(okStatus && okTag);
+        if (!li.hidden) visible++;
+      }
+      for (const b of buttons)
+        b.setAttribute(
+          "aria-pressed",
+          String(b.dataset.statusFilter === status),
+        );
+      if (empty) empty.hidden = visible > 0;
+
+      const url = new URL(location.href);
+      status === "all"
+        ? url.searchParams.delete("status")
+        : url.searchParams.set("status", status);
+      tag ? url.searchParams.set("tag", tag) : url.searchParams.delete("tag");
+      history.replaceState(null, "", url);
+    };
+
+    for (const b of buttons) {
+      b.addEventListener("click", () => {
+        status = b.dataset.statusFilter ?? "all";
+        apply();
+      });
+    }
+    select.addEventListener("change", () => {
+      tag = select.value;
+      apply();
+    });
+    apply();
+  }
+</script>

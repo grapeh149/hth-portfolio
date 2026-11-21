@@ -1,0 +1,94 @@
+---
+import Icon from "./Icon.astro";
+import { localePath, stripLang, useTranslations, type Lang } from "@/i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = useTranslations(lang);
+const current = stripLang(Astro.url.pathname).replace(/\/$/, "") || "/";
+const otherLang: Lang = lang === "en" ? "vi" : "en";
+
+const nav = [
+  { href: "/experience", label: t("nav.experience") },
+  { href: "/projects", label: t("nav.projects") },
+  { href: "/roadmap", label: t("nav.roadmap") },
+];
+
+const isActive = (href: string) =>
+  current === href || current.startsWith(`${href}/`);
+---
+
+<header class="sticky top-0 z-40 border-b border-border bg-bg/85 backdrop-blur-md">
+  <div class="container-page flex flex-wrap items-center gap-x-6 gap-y-1 py-3">
+    <a
+      href={localePath(lang, "/")}
+      class="font-mono text-sm font-semibold tracking-tight hover:text-accent"
+      aria-label="Home"
+    >
+      <span class="text-accent">~/</span>hth
+    </a>
+
+    <nav aria-label="Main" class="order-3 w-full sm:order-none sm:w-auto">
+      <ul class="flex gap-5 text-sm">
+        {nav.map((item) => (
+          <li>
+            <a
+              href={localePath(lang, item.href)}
+              aria-current={isActive(item.href) ? "page" : undefined}
+              class:list={[
+                "relative inline-block py-1 transition-colors hover:text-text",
+                isActive(item.href) ? "text-text" : "text-muted",
+                isActive(item.href) &&
+                  "after:absolute after:inset-x-0 after:-bottom-px after:h-px after:bg-accent",
+              ]}
+            >
+              {item.label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+
+    <div class="ml-auto flex items-center gap-1">
+      <a
+        href={localePath(otherLang, current)}
+        hreflang={otherLang}
+        lang={otherLang}
+        title={t("lang.switch")}
+        class="rounded-md px-2 py-1.5 font-mono text-xs text-muted uppercase transition-colors hover:bg-surface-2 hover:text-text"
+      >
+        <span class={lang === "en" ? "text-text" : ""}>en</span>
+        <span aria-hidden="true">/</span>
+        <span class={lang === "vi" ? "text-text" : ""}>vi</span>
+        <span class="sr-only">({t("lang.switch")})</span>
+      </a>
+      <button
+        type="button"
+        id="theme-toggle"
+        class="rounded-md p-2 text-muted transition-colors hover:bg-surface-2 hover:text-text"
+        aria-label={t("theme.toggle")}
+        title={t("theme.toggle")}
+      >
+        <Icon name="moon" class="size-4 dark:hidden" />
+        <Icon name="sun" class="hidden size-4 dark:block" />
+      </button>
+    </div>
+  </div>
+</header>
+
+<script>
+  const btn = document.getElementById("theme-toggle");
+  btn?.addEventListener("click", () => {
+    const root = document.documentElement;
+    const next = root.dataset.theme === "dark" ? "light" : "dark";
+    root.dataset.theme = next;
+    try {
+      localStorage.setItem("theme", next);
+    } catch {
+      /* chế độ riêng tư: bỏ qua */
+    }
+  });
+</script>

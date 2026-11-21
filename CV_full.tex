@@ -1,0 +1,189 @@
+\documentclass[10pt]{article}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{enumitem}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{vntex}
+\usepackage[english]{babel}
+\usepackage{fontawesome5}
+\usepackage[left=1.4cm,top=1cm,right=1.4cm,bottom=1cm]{geometry}
+
+% ===== GLOBAL SPACING =====
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+\renewcommand{\baselinestretch}{1.0}
+
+\usepackage{titlesec}
+\titlespacing*{\section}{0pt}{8pt}{4pt}
+\titleformat{\section}{\normalfont\large\bfseries}{}{0pt}{}
+
+\setlist[itemize]{
+    leftmargin=14pt,
+    itemsep=2pt,
+    topsep=2pt,
+    parsep=0pt,
+    partopsep=0pt
+}
+
+\pagestyle{empty}
+
+\begin{document}
+% ===== HEADER =====
+\begin{center}
+    {\LARGE \textbf{Hoang Thai Huy}}\\[1pt]
+    % {\large \textbf{System Infrastructure Engineer  | DevOps Engineer}}
+\end{center}
+
+\vspace{-11pt}
+\rule{\linewidth}{0.4pt}
+
+\begin{center}
+\setlength{\baselineskip}{10pt}
+\vspace{-6pt}
+
+\faPhone\ +84 902 650 802 \textbar\
+\faEnvelope \href{mailto:hoangthaihuy.work@gmail.com}{ hoangthaihuy.work@gmail.com} \textbar\
+\faLinkedin \href{https://linkedin.com/in/grapeh149}{ LinkedIn} \textbar\
+\faGithub \href{https://github.com/grapeh149}{ GitHub}
+
+\vspace{-12pt}
+\end{center}
+
+\rule{\linewidth}{0.4pt}
+
+% % ===== SUMMARY =====
+% \section*{SUMMARY}
+% \vspace{-6pt}
+% \rule{\linewidth}{0.4pt}
+% \vspace{2pt}
+% Computer Science graduate (Data Science major) with hands-on experience across infrastructure and data engineering: GitLab CI/CD pipelines, self-hosted GitLab Runners, Linux, Docker and cloud platforms (AWS, GCP, Azure), backed by data engineering work with Airflow and SQL (joins, subqueries, window functions). Daily AI-assistant user (Claude Code, Codex) who verifies every suggestion with dry-runs, plans and docs before applying. Enjoys automating repetitive work so teams can focus on what matters.
+
+% ===== EXPERIENCE =====
+\section*{WORK EXPERIENCE}
+\vspace{-6pt}
+\rule{\linewidth}{0.4pt}
+\vspace{2pt}
+\textbf{DevOps Engineer | PMAX - Total Marketing Partner} \hfill \textbf{Sep 2026 -- Present}
+\begin{itemize}
+\item Provisioned and operated self-hosted GitLab Runners (Docker executor) on VPS and AWS Lightsail, giving pipelines dedicated build capacity with Docker layer caching and no shared-runner minute limits.
+\item Built and maintained GitLab CI/CD pipelines (build Docker image, image pushed to AWS ECR, deploy) for staging services across PMAX's functional platforms (CreativeOS, MediaOS, CompanyOS, FinOS), replacing manual builds with automatic deploys on merge and cutting release from \textbf{{$\sim$20}} to \textbf{{$\sim$5} minutes}.
+\item Built a Google Chat bot for the company workspace using Google Cloud APIs, with role-based access control limiting which users can write data to the AWS PostgreSQL database and an audit log in Google Sheets recording each interaction (user, action, status); hosted on an AWS Lightsail instance.
+\item Built Grafana dashboards for Amazon RDS PostgreSQL using CloudWatch metrics and logs (covering CPU, connections, storage, latency and slow queries), validated in a staging environment ahead of production rollout.
+\item Wrote runbooks and incident notes in English covering deployment, rollback and Runner recovery.
+\end{itemize}
+
+\textbf{Analytics Engineer Intern | GiaoHangNhanh (GHN)} \hfill \textbf{Mar 2026 -- Jun 2026}
+\begin{itemize}
+\item Designed BigQuery SQL queries (multi-table joins, CTEs, window functions) for ad-hoc analysis, and automated data exports to Google Sheets using Python, reducing report preparation time from \textbf{3--4 hours} to significantly less for non-technical stakeholders.
+\item Built and maintained daily ETL/ELT pipelines with Apache Airflow and Docker, structuring raw logistics data into OLAP-friendly dimensional tables to support reliable, timely data delivery.
+\item Built AppSheet applications to manage user access and report visibility, and developed interactive Looker Studio\\ dashboards (with pivot-based summary views) to monitor logistics KPIs and support reporting needs across multiple departments, replacing manual reporting workflows.
+\end{itemize}
+
+\textbf{Data Processing Intern | FPT Information System HCMC} \hfill \textbf{Oct 2025 -- Mar 2026}
+\begin{itemize}
+\item Processed and organized backend data for a \textbf{HCMC Metro System} and government websites (during provincial merger), writing SQL joins and aggregations across OLTP source tables to prepare clean, query-ready datasets.
+\item Supported the development of a \textbf{Metro Passenger Analytics} system by aggregating passenger volumes by station and 30-minute time intervals from 5:00 AM onward, and building pivot-style reports to analyze passenger patterns across stations and time periods.
+\item Supported the build of statistical and predictive models for passenger volume estimation, validating outputs against historical ridership data.
+\item Developed a web application to visualize and validate predictions, giving stakeholders a self-serve view of forecasted vs. actual volumes.
+\end{itemize}
+
+
+
+% ===== EDUCATION =====
+\section*{EDUCATION}
+\vspace{-6pt}
+\rule{\linewidth}{0.4pt}
+\vspace{2pt}
+\textbf{HO CHI MINH CITY OPEN UNIVERSITY (HCMCOU)} \hfill Sep 2022 -- Jul 2026\\
+Bachelor of Computer Science (Major in Data Science) \hfill GPA: 3.29/4.0\\
+% Relevant Coursework: DSA, Database, Database Management, Database System Programming,\\ Systems Analysis and Design, Cloud Computing, Open Source Technology
+Relevant Coursework: DSA, Statistics, Database, Database Management,\\ Systems Analysis and Design, Cloud Computing, Data Analysis, Data Mining
+
+% ===== ACHIEVEMENTS =====
+\section*{ACHIEVEMENTS}
+\vspace{-6pt}
+\rule{\linewidth}{0.4pt}
+\vspace{2pt}
+\textbf{Scholarships:}
+\begin{itemize}
+    \item \href{https://drive.google.com/file/d/1CvmlrzGxb7mIoondI8IaHu7CCVXYrIwL/view?usp=sharing}
+    {5 out of 11 semesters from HCMC Open University (70\% - 100\% of tuition fees each semester)}
+\end{itemize}
+\textbf{Honour:}
+\begin{itemize}
+    \item \href{https://drive.google.com/file/d/15R5zmS16VtYDC0hZzMjO7CuivG5Pm84p/view?usp=sharing}{Awarded ``Outstanding Student of the Year 2025'' by HCMC Open University}
+    \item 
+    {Awarded ``Certificate of Merit for Outstanding University Entrance Examination Performance''}\\ by Ho Chi Minh City Civil Servants’ Trade Union (Công đoàn Viên chức Thành phố Hồ Chí Minh)
+\end{itemize}
+\newpage
+% ===== SKILLS =====
+\section*{SKILLS}
+\vspace{-6pt}
+\rule{\linewidth}{0.4pt}
+\vspace{2pt}
+\textbf{Programming:} Python, Java, SQL\\
+\textbf{CI/CD \& GitOps:} GitLab CI/CD, GitHub Actions, GitOps\\
+\textbf{Cloud:} AWS (EC2, Lightsail, S3, IAM, VPC, Lambda, RDS), Cloudflare (DNS, TLS, proxy); familiar with GCP, Azure\\
+\textbf{Containers:} Docker, Docker Compose\\
+\textbf{OS}: Microsoft Windows, Linux administration\\
+\textbf{Scripting \& Config:} Bash, Shell, YAML, JSON, SQL\\
+\textbf{Data:} Apache Airflow, MySQL, SQL Server, PostgreSQL\\
+\textbf{Tools:} Jira, Claude Code, OpenAI Codex, AI-assisted tools
+
+% ===== PROJECTS =====
+\section*{PROJECTS}
+\vspace{-6pt}
+\rule{\linewidth}{0.4pt}
+\textbf{\href{https://github.com/nth-Tung-OU/etl-as-a-service}{SaaS ETL Platform}} \hfill Mar 2025 -- Apr 2025\\
+\textit{Python, Apache Airflow, MySQL, MinIO, Docker, AWS(EC2, VPC)}
+\begin{itemize}
+\item Developed an end-to-end SaaS ETL pipeline using Apache Airflow to automate scheduled data ingestion and loading workflows, storing raw files in MinIO (S3-compatible) and processed (OLTP) data in MySQL.
+\item Containerized Airflow, MySQL, MinIO, and the Flask app using Docker, and deployed the platform on AWS EC2, validating data flow from ingestion to storage and web application.
+\item Designed the platform to support user-defined data sources and database structures, allowing users to customize data extraction and database design, receiving a final project grade of \textbf{10/10}.
+\end{itemize}
+
+\textbf{\href{https://github.com/grapeh149/house-price-classification}{House Price Prediction in HCMC (Team Leader)}} \hfill Mar 2025 -- May 2025\\
+\textit{Python, Pandas, Google Sheets, Selenium, Scikit-learn, AWS EC2}
+\begin{itemize}
+\item Collected and processed more than \textbf{100,000 real estate records} from Nha Tot using Selenium and Python, then cleaned and transformed the data with Pandas and Google Sheets, including feature engineering to improve model performance.
+\item Built a machine learning model to predict house prices from property features (location, size, amenities),\\ achieving \textbf{79\%} overall accuracy with F1-scores of 0.84/0.82 for high/low-price classes.
+\item Deployed the trained model as a web application on AWS EC2 for real-time price prediction and user testing.
+\end{itemize}
+
+% \textbf{\href{https://github.com/grapeh149/customer360_rfm_analysis.git}{Customer360 - Customer Segmentation}} \hfill Mar 2026\\
+% \textit{SQL, Power BI, DAX}
+% \begin{itemize}
+% \item Processed over 700K+ transaction records from OLTP source tables using SQL (joins, subqueries, and window functions), transforming transactional data into aggregated OLAP datasets for Customer360 analysis and Power BI reporting.
+% \item Applied RFM, IQR, and BCG matrix for customer segmentation.
+% \item Built interactive Power BI dashboards with DAX to deliver customer behavior insights.
+% \end{itemize}
+
+% \textbf{\href{https://github.com/grapeh149/diagnostic_analysis/tree/main/VPBank}{Bank Analysis - Region Performance Report}} \hfill Apr 2026\\
+% \textit{SQL, Power BI, DAX}
+% \begin{itemize}
+% \item Analyzed 100K+ records of branch-level revenue, regional performance, and service adoption using SQL (joins, \\subqueries, window functions).
+% \item Built DAX measures and pivot-based summary views in Power BI to break down revenue by region and customer usage by service line, surfacing underperforming region and products.
+% \item Delivered a diagnostic report identifying key growth levers, outlining a data-backed action plan targeting a 20\% revenue increase.
+% \end{itemize}
+
+\textbf{\href{https://github.com/grapeh149/testing_sport-facility-booking-system}{Sports Facility Management System (Team Leader)}} \hfill Apr 2026 -- Jul 2026\\
+\textit{Java, Spring Boot, JUnit 5, Docker, GitHub Actions, Azure (ACR, App Service, SQL Server)}
+\begin{itemize}
+\item Led the team as Project Manager: assigned tasks, managed the codebase and version control, and ran weekly progress meetings to keep the team on track and meet deadlines.
+\item Designed the relational (OLTP) database schema on Azure SQL Server, defining entities, relationships, joins, and constraints to support booking, scheduling, and customer management.
+\item Built a CI/CD pipeline with GitHub Actions that runs JUnit tests, builds Docker images for the frontend and backend, pushes them to Azure Container Registry (ACR), and deploys them to two Azure App Service services.
+\item Analyzed functional specifications to design and prioritize test cases covering core backend modules, and created technical documents covering system architecture, database design, testing, and system functions, contributing to a final project grade of \textbf{9.3/10}.
+\end{itemize}
+
+% ===== Certifications =====
+\section*{CERTIFICATIONS}
+\vspace{-6pt}
+\rule{\linewidth}{0.4pt}
+\vspace{2pt}
+\href{https://drive.google.com/file/d/1lXbTS9jAijK_viXpHmDjwY0Xh-YXEQoG/view?usp=sharing}{\textbf{Big Data Course Certificate}} \hfill Samsung Innovation Campus | Aug 2024\\[3pt]
+\href{https://cert.efset.org/aBML4m}{\textbf{EF SET English 74/100 (C2)}} \hfill EF SET | May 2026\\[3pt]
+\href{https://drive.google.com/file/d/1cyHTY4FFf2Yc3tYrhQ08RG9F0vTyRybD/view?usp=drivesdk}{\textbf{TOEIC L\&R (815/990)}} \hfill IIG Vietnam | May 2026\\[3pt]
+\href{https://www.datacamp.com/certificate/DE0011001291436}{\textbf{Data Engineer Certificate}} \hfill DataCamp | Jun 2026
+
+\end{document}

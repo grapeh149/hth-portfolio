@@ -1,0 +1,179 @@
+export const languages = { en: "English", vi: "Tiếng Việt" } as const;
+export type Lang = keyof typeof languages;
+export const defaultLang: Lang = "en";
+
+const en = {
+  "site.description":
+    "DevOps engineer in Ho Chi Minh City working on CI/CD, Linux servers and AWS.",
+  "nav.experience": "Experience",
+  "nav.projects": "Projects",
+  "nav.roadmap": "Roadmap",
+  "nav.skip": "Skip to content",
+  "theme.toggle": "Toggle dark mode",
+  "lang.switch": "Đọc bằng tiếng Việt",
+
+  "home.now": "Currently",
+  "home.at": "at",
+  "home.about": "About",
+  "home.focus": "Focus areas",
+  "home.featured": "Selected projects",
+  "home.allProjects": "All projects",
+  "home.recent": "Recent experience",
+  "home.allExperience": "Full experience",
+  "home.skills": "Skills",
+  "home.contact": "Get in touch",
+  "home.contactText":
+    "Email is the quickest way to reach me. Happy to talk about infrastructure, platform or DevOps roles.",
+  "home.openToWork": "Open to opportunities",
+  "home.downloadCv": "Download CV",
+
+  "exp.title": "Experience",
+  "exp.intro": "Where I've worked and what I did there.",
+  "exp.education": "Education",
+  "exp.certifications": "Certifications",
+  "exp.awards": "Awards",
+  "exp.gpa": "GPA",
+  "exp.verify": "Verify",
+  "exp.evidence": "Evidence",
+
+  "proj.title": "Projects",
+  "proj.intro": "Projects I've finished, am working on, or plan to start.",
+  "proj.all": "All",
+  "proj.filterStatus": "Filter by status",
+  "proj.filterTag": "Filter by technology",
+  "proj.allTags": "All tech",
+  "proj.empty": "No projects match this filter.",
+  "proj.repo": "Source",
+  "proj.demo": "Live demo",
+  "proj.role": "Role",
+  "proj.period": "Period",
+  "proj.grade": "Grade",
+  "proj.stack": "Stack",
+  "proj.todo": "Next steps",
+  "proj.back": "Back to projects",
+  "proj.view": "Details",
+
+  "status.done": "Done",
+  "status.in-progress": "In progress",
+  "status.planned": "Planned",
+  draft: "Draft",
+
+  "roadmap.title": "Roadmap",
+  "roadmap.intro":
+    "What I'm working on now and what I want to do next, with a checklist for each.",
+  "roadmap.progress": "Progress",
+  "roadmap.empty": "Nothing on the roadmap right now.",
+  "roadmap.tasks": "tasks",
+
+  "date.present": "Present",
+  "date.from": "From",
+  "type.full-time": "Full-time",
+  "type.part-time": "Part-time",
+  "type.freelance": "Freelance",
+  "type.internship": "Internship",
+  "type.contract": "Contract",
+
+  "404.title": "Page not found",
+  "404.text": "The page you're looking for doesn't exist or has moved.",
+  "404.home": "Go home",
+  "footer.built": "Built with Astro · Content in Markdown",
+} as const;
+
+export type UIKey = keyof typeof en;
+
+const vi: Record<UIKey, string> = {
+  "site.description": "Kỹ sư DevOps ở TP.HCM, làm CI/CD, server Linux và AWS.",
+  "nav.experience": "Kinh nghiệm",
+  "nav.projects": "Dự án",
+  "nav.roadmap": "Lộ trình",
+  "nav.skip": "Bỏ qua tới nội dung",
+  "theme.toggle": "Bật/tắt chế độ tối",
+  "lang.switch": "Read in English",
+
+  "home.now": "Hiện tại",
+  "home.at": "tại",
+  "home.about": "Giới thiệu",
+  "home.focus": "Định hướng",
+  "home.featured": "Dự án tiêu biểu",
+  "home.allProjects": "Tất cả dự án",
+  "home.recent": "Kinh nghiệm gần đây",
+  "home.allExperience": "Xem toàn bộ",
+  "home.skills": "Kỹ năng",
+  "home.contact": "Liên hệ",
+  "home.contactText":
+    "Email là cách nhanh nhất để liên hệ với tôi. Rất sẵn lòng trao đổi về các vị trí hạ tầng, platform hoặc DevOps.",
+  "home.openToWork": "Đang tìm cơ hội mới",
+  "home.downloadCv": "Tải CV",
+
+  "exp.title": "Kinh nghiệm",
+  "exp.intro": "Những nơi tôi đã làm và công việc cụ thể ở từng nơi.",
+  "exp.education": "Học vấn",
+  "exp.certifications": "Chứng chỉ",
+  "exp.awards": "Thành tích",
+  "exp.gpa": "GPA",
+  "exp.verify": "Xác minh",
+  "exp.evidence": "Minh chứng",
+
+  "proj.title": "Dự án",
+  "proj.intro": "Các dự án đã xong, đang làm và dự định làm.",
+  "proj.all": "Tất cả",
+  "proj.filterStatus": "Lọc theo trạng thái",
+  "proj.filterTag": "Lọc theo công nghệ",
+  "proj.allTags": "Mọi công nghệ",
+  "proj.empty": "Không có dự án nào khớp bộ lọc.",
+  "proj.repo": "Mã nguồn",
+  "proj.demo": "Bản demo",
+  "proj.role": "Vai trò",
+  "proj.period": "Thời gian",
+  "proj.grade": "Điểm",
+  "proj.stack": "Công nghệ",
+  "proj.todo": "Việc tiếp theo",
+  "proj.back": "Quay lại danh sách dự án",
+  "proj.view": "Chi tiết",
+
+  "status.done": "Đã xong",
+  "status.in-progress": "Đang làm",
+  "status.planned": "Dự định",
+  draft: "Bản nháp",
+
+  "roadmap.title": "Lộ trình",
+  "roadmap.intro":
+    "Những việc tôi đang làm và sắp làm, mỗi dự án kèm một checklist.",
+  "roadmap.progress": "Tiến độ",
+  "roadmap.empty": "Hiện chưa có mục nào trong lộ trình.",
+  "roadmap.tasks": "việc",
+
+  "date.present": "Hiện tại",
+  "date.from": "Từ",
+  "type.full-time": "Toàn thời gian",
+  "type.part-time": "Bán thời gian",
+  "type.freelance": "Freelance",
+  "type.internship": "Thực tập",
+  "type.contract": "Hợp đồng",
+
+  "404.title": "Không tìm thấy trang",
+  "404.text": "Trang bạn tìm không tồn tại hoặc đã được chuyển đi.",
+  "404.home": "Về trang chủ",
+  "footer.built": "Dựng bằng Astro · Nội dung viết bằng Markdown",
+};
+
+const dict: Record<Lang, Record<UIKey, string>> = { en, vi };
+
+export function useTranslations(lang: Lang) {
+  return (key: UIKey) => dict[lang][key] ?? en[key];
+}
+
+/** Đường dẫn theo ngôn ngữ: localePath("vi", "/projects") -> "/vi/projects" */
+export function localePath(lang: Lang, path = "/") {
+  const clean = path.startsWith("/") ? path : `/${path}`;
+  if (lang === defaultLang) return clean;
+  return clean === "/" ? `/${lang}` : `/${lang}${clean}`;
+}
+
+/** Bỏ tiền tố ngôn ngữ khỏi pathname: "/vi/projects" -> "/projects" */
+export function stripLang(pathname: string) {
+  const m = pathname.match(/^\/(vi)(\/|$)/);
+  if (!m) return pathname || "/";
+  const rest = pathname.slice(m[1].length + 1);
+  return rest === "" ? "/" : rest;
+}

@@ -1,0 +1,105 @@
+---
+import "@/styles/global.css";
+import Header from "@/components/Header.astro";
+import Footer from "@/components/Footer.astro";
+import { getProfile } from "@/lib/content";
+import {
+  languages,
+  localePath,
+  stripLang,
+  useTranslations,
+  type Lang,
+} from "@/i18n/ui";
+
+interface Props {
+  lang: Lang;
+  title?: string;
+  description?: string;
+  /** Không sinh link hreflang (VD: trang 404) */
+  noAlternates?: boolean;
+}
+
+const { lang, title, description, noAlternates = false } = Astro.props;
+const t = useTranslations(lang);
+const { data: profile } = await getProfile(lang);
+
+const siteName = `${profile.name} — ${profile.role}`;
+const pageTitle = title ? `${title} · ${profile.name}` : siteName;
+const pageDescription =
+  description ?? profile.headline ?? t("site.description");
+
+const site = Astro.site ?? new URL("http://localhost:4321");
+const basePath = stripLang(Astro.url.pathname);
+const canonical = new URL(Astro.url.pathname, site);
+const alternates = (Object.keys(languages) as Lang[]).map((l) => ({
+  lang: l,
+  href: new URL(localePath(l, basePath), site).href,
+}));
+---
+
+<!doctype html>
+<html lang={lang} data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={pageDescription} />
+    <meta name="author" content={profile.name} />
+    <link rel="canonical" href={canonical.href} />
+    {!noAlternates &&
+      alternates.map((a) => (
+        <link rel="alternate" hreflang={a.lang} href={a.href} />
+      ))}
+    {!noAlternates && (
+      <link rel="alternate" hreflang="x-default" href={alternates[0].href} />
+    )}
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <meta
+      name="theme-color"
+      content="#f6f6f3"
+      media="(prefers-color-scheme: light)"
+    />
+    <meta
+      name="theme-color"
+      content="#0c0e0d"
+      media="(prefers-color-scheme: dark)"
+    />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={siteName} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={pageDescription} />
+    <meta property="og:url" content={canonical.href} />
+    <meta property="og:locale" content={lang === "vi" ? "vi_VN" : "en_US"} />
+    <meta name="twitter:card" content="summary" />
+
+    <!-- Áp theme trước khi vẽ trang để không bị nháy -->
+    <script is:inline>
+      (function () {
+        var stored = null;
+        try {
+          stored = localStorage.getItem("theme");
+        } catch (e) {}
+        var dark =
+          stored === "dark" ||
+          (stored !== "light" &&
+            window.matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.dataset.theme = dark ? "dark" : "light";
+      })();
+    </script>
+  </head>
+  <body class="flex min-h-dvh flex-col">
+    <a
+      href="#main"
+      class="sr-only z-50 rounded-md bg-accent px-3 py-2 text-on-accent focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+    >
+      {t("nav.skip")}
+    </a>
+    <Header lang={lang} />
+    <main id="main" class="flex-1">
+      <slot />
+    </main>
+    <Footer lang={lang} profile={profile} />
+  </body>
+</html>

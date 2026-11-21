@@ -1,0 +1,42 @@
+---
+import { useTranslations, type Lang } from "@/i18n/ui";
+
+interface Props {
+  status: "done" | "in-progress" | "planned";
+  lang: Lang;
+  draft?: boolean;
+}
+
+const { status, lang, draft = false } = Astro.props;
+const t = useTranslations(lang);
+
+const style = {
+  done: "bg-done-soft text-done",
+  "in-progress": "bg-progress-soft text-progress",
+  planned: "bg-planned-soft text-planned",
+}[status];
+---
+
+<span class="inline-flex items-center gap-1.5">
+  <span
+    class:list={[
+      "inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 font-mono text-[0.7rem] leading-5 font-medium",
+      style,
+    ]}
+  >
+    <span
+      class:list={[
+        "size-1.5 rounded-full bg-current",
+        status === "in-progress" && "animate-pulse",
+        status === "planned" && "bg-transparent ring-1 ring-current",
+      ]}
+      aria-hidden="true"
+    ></span>
+    {t(`status.${status}`)}
+  </span>
+  {draft && (
+    <span class="rounded-full border border-dashed border-border px-2 py-0.5 font-mono text-[0.7rem] leading-5 text-muted">
+      {t("draft")}
+    </span>
+  )}
+</span>

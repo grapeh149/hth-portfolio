@@ -1,0 +1,105 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import ExperienceItem from "@/components/ExperienceItem.astro";
+import SectionHeading from "@/components/SectionHeading.astro";
+import CredentialList from "@/components/CredentialList.astro";
+import { getExperience, getProfile } from "@/lib/content";
+import { formatRange } from "@/lib/date";
+import { useTranslations, type Lang } from "@/i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = useTranslations(lang);
+const { data: profile } = await getProfile(lang);
+const experience = await getExperience(lang);
+---
+
+<BaseLayout lang={lang} title={t("exp.title")} description={t("exp.intro")}>
+  <div class="container-page pt-14 sm:pt-20">
+    <p class="eyebrow">
+      <span class="text-accent">~/</span>experience
+    </p>
+    <h1 class="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
+      {t("exp.title")}
+    </h1>
+    <p class="mt-3 max-w-2xl text-muted">{t("exp.intro")}</p>
+
+    <div class="relative mt-12 space-y-12 before:absolute before:top-2 before:bottom-2 before:left-[5px] before:w-px before:bg-border">
+      {experience.map((e) => (
+        <ExperienceItem item={e} lang={lang} />
+      ))}
+    </div>
+
+    {profile.education.length > 0 && (
+      <section class="mt-20" aria-labelledby="education">
+        <SectionHeading
+          label="education"
+          title={t("exp.education")}
+          id="education"
+        />
+        <ul class="space-y-4">
+          {profile.education.map((ed) => (
+            <li class="card p-5">
+              <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                <h3 class="font-semibold tracking-tight">
+                  {ed.url ? (
+                    <a href={ed.url} class="link" rel="noopener">
+                      {ed.school}
+                    </a>
+                  ) : (
+                    ed.school
+                  )}
+                </h3>
+                <p class="font-mono text-xs text-muted">
+                  {formatRange(ed.start, ed.end, lang)}
+                </p>
+              </div>
+              <p class="mt-1 text-sm">{ed.degree}</p>
+              {ed.details && (
+                <p class="mt-2 text-sm text-muted">{ed.details}</p>
+              )}
+              {ed.gpa && (
+                <p class="mt-3">
+                  <span class="chip">
+                    {t("exp.gpa")} {ed.gpa}
+                  </span>
+                </p>
+              )}
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+
+    <div class="mt-16 grid gap-10 md:grid-cols-2">
+      {profile.certifications.length > 0 && (
+        <section aria-labelledby="certifications">
+          <SectionHeading
+            label="certifications"
+            title={t("exp.certifications")}
+            id="certifications"
+          />
+          <CredentialList
+            items={profile.certifications}
+            lang={lang}
+            linkLabel={t("exp.verify")}
+          />
+        </section>
+      )}
+
+      {profile.awards.length > 0 && (
+        <section aria-labelledby="awards">
+          <SectionHeading label="awards" title={t("exp.awards")} id="awards" />
+          <CredentialList
+            items={profile.awards}
+            lang={lang}
+            linkLabel={t("exp.evidence")}
+          />
+        </section>
+      )}
+    </div>
+  </div>
+</BaseLayout>

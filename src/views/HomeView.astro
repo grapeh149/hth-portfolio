@@ -1,0 +1,238 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import Icon from "@/components/Icon.astro";
+import ProjectCard from "@/components/ProjectCard.astro";
+import ExperienceItem from "@/components/ExperienceItem.astro";
+import SectionHeading from "@/components/SectionHeading.astro";
+import { getExperience, getProfile, getProjects } from "@/lib/content";
+import { localePath, useTranslations, type Lang } from "@/i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = useTranslations(lang);
+const { data: profile, Content: About } = await getProfile(lang);
+const experience = await getExperience(lang);
+const projects = await getProjects(lang);
+
+const featured = projects.filter((p) => p.data.featured).slice(0, 4);
+const recent = experience.slice(0, 3);
+const currentJob = experience.find((e) => !e.data.end);
+---
+
+<BaseLayout lang={lang}>
+  <!-- Hero -->
+  <section class="relative overflow-hidden border-b border-border">
+    <div
+      class="bg-grid pointer-events-none absolute inset-0"
+      aria-hidden="true"
+    ></div>
+    <div class="container-page relative py-16 sm:py-24">
+      {currentJob && (
+        <p class="inline-flex items-baseline gap-2 rounded-lg border border-border bg-surface px-3 py-1 font-mono text-xs leading-5 text-muted sm:rounded-full">
+          <span
+            class="status-dot shrink-0 -translate-y-px"
+            aria-hidden="true"
+          />
+          <span>
+            {t("home.now")}:{" "}
+            <span class="text-text">{currentJob.data.title}</span>{" "}
+            {t("home.at")}{" "}
+            <span class="text-text">{currentJob.data.company}</span>
+          </span>
+        </p>
+      )}
+
+      <h1 class="mt-6 text-4xl font-semibold tracking-tight text-balance sm:text-6xl">
+        {profile.name}
+      </h1>
+      <p class="mt-3 font-mono text-sm text-accent sm:text-base">
+        {profile.role}
+      </p>
+      <p class="mt-6 max-w-2xl text-lg leading-relaxed text-pretty sm:text-xl">
+        {profile.headline}
+      </p>
+
+      <p class="mt-4 inline-flex items-center gap-1.5 text-sm text-muted">
+        <Icon name="map-pin" class="size-3.5" />
+        {profile.location}
+        {profile.openToWork && (
+          <>
+            <span class="mx-1 opacity-50">·</span>
+            <span class="text-accent">{t("home.openToWork")}</span>
+          </>
+        )}
+      </p>
+
+      <div class="mt-8 flex flex-wrap gap-2">
+        {profile.email && (
+          <a href={`mailto:${profile.email}`} class="btn btn-primary">
+            <Icon name="mail" />
+            {profile.email}
+          </a>
+        )}
+        {profile.links.map((l) => (
+          <a href={l.url} class="btn" rel="me noopener">
+            <Icon name={l.icon} />
+            {l.label}
+          </a>
+        ))}
+        {profile.cv && (
+          <a href={profile.cv} class="btn" download>
+            <Icon name="download" />
+            {t("home.downloadCv")}
+          </a>
+        )}
+      </div>
+    </div>
+  </section>
+
+  <!-- About -->
+  <section
+    class="container-page grid gap-10 py-16 md:grid-cols-[1fr_16rem]"
+    aria-labelledby="about"
+  >
+    <div>
+      <SectionHeading
+        index="01"
+        label="about"
+        title={t("home.about")}
+        id="about"
+      />
+      <div class="prose prose-site leading-relaxed">
+        <About />
+      </div>
+    </div>
+    {profile.focus.length > 0 && (
+      <aside class="md:pt-16">
+        <h3 class="eyebrow">{t("home.focus")}</h3>
+        <ul class="mt-3 space-y-2 text-sm">
+          {profile.focus.map((f) => (
+            <li class="flex gap-2">
+              <span class="font-mono text-accent" aria-hidden="true">
+                →
+              </span>
+              {f}
+            </li>
+          ))}
+        </ul>
+      </aside>
+    )}
+  </section>
+
+  <!-- Featured projects -->
+  {featured.length > 0 && (
+    <section class="container-page py-8" aria-labelledby="featured">
+      <SectionHeading
+        index="02"
+        label="projects"
+        title={t("home.featured")}
+        id="featured"
+      >
+        <a
+          href={localePath(lang, "/projects")}
+          class="link inline-flex items-center gap-1 text-sm"
+        >
+          {t("home.allProjects")} <Icon name="arrow-right" class="size-3.5" />
+        </a>
+      </SectionHeading>
+      <div
+        class:list={[
+          "grid gap-4 sm:grid-cols-2",
+          featured.length % 3 === 0 && "lg:grid-cols-3",
+        ]}
+      >
+        {featured.map((p) => (
+          <ProjectCard project={p} lang={lang} />
+        ))}
+      </div>
+    </section>
+  )}
+
+  <!-- Recent experience -->
+  <section class="container-page py-16" aria-labelledby="recent">
+    <SectionHeading
+      index="03"
+      label="experience"
+      title={t("home.recent")}
+      id="recent"
+    >
+      <a
+        href={localePath(lang, "/experience")}
+        class="link inline-flex items-center gap-1 text-sm"
+      >
+        {t("home.allExperience")} <Icon name="arrow-right" class="size-3.5" />
+      </a>
+    </SectionHeading>
+    <div class="relative space-y-8 before:absolute before:top-2 before:bottom-2 before:left-[5px] before:w-px before:bg-border">
+      {recent.map((e) => (
+        <ExperienceItem item={e} lang={lang} compact />
+      ))}
+    </div>
+  </section>
+
+  <!-- Skills -->
+  {profile.skills.length > 0 && (
+    <section class="container-page py-8" aria-labelledby="skills">
+      <SectionHeading
+        index="04"
+        label="skills"
+        title={t("home.skills")}
+        id="skills"
+      />
+      <dl class="grid gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-2">
+        {profile.skills.map((g, i, all) => (
+          <div
+            class:list={[
+              "bg-surface p-5",
+              all.length % 2 === 1 && i === all.length - 1 && "sm:col-span-2",
+            ]}
+          >
+            <dt class="eyebrow">{g.group}</dt>
+            <dd class="mt-3 flex flex-wrap gap-1.5">
+              {g.items.map((s) => (
+                <span class="chip text-text">{s}</span>
+              ))}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  )}
+
+  <!-- Contact -->
+  <section class="container-page py-16" aria-labelledby="contact">
+    <div class="card relative overflow-hidden p-8 sm:p-10">
+      <div
+        class="bg-grid pointer-events-none absolute inset-0"
+        aria-hidden="true"
+      ></div>
+      <div class="relative">
+        <p class="eyebrow">
+          <span class="text-accent">05</span>
+          <span class="mx-1 opacity-50">/</span>contact
+        </p>
+        <h2 id="contact" class="mt-1 text-2xl font-semibold tracking-tight">
+          {t("home.contact")}
+        </h2>
+        <p class="mt-3 max-w-xl text-muted">{t("home.contactText")}</p>
+        <div class="mt-6 flex flex-wrap gap-2">
+          {profile.email && (
+            <a href={`mailto:${profile.email}`} class="btn btn-primary">
+              <Icon name="mail" />
+              {profile.email}
+            </a>
+          )}
+          {profile.links.map((l) => (
+            <a href={l.url} class="btn" rel="me noopener">
+              <Icon name={l.icon} />
+              {l.label}
+            </a>
+          ))}
+        </div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

@@ -1,0 +1,123 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import StatusBadge from "@/components/StatusBadge.astro";
+import TagList from "@/components/TagList.astro";
+import TodoList from "@/components/TodoList.astro";
+import Icon from "@/components/Icon.astro";
+import { getProjects, progressOf } from "@/lib/content";
+import { formatMonth } from "@/lib/date";
+import { localePath, useTranslations, type Lang } from "@/i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = useTranslations(lang);
+const projects = await getProjects(lang);
+
+const columns = (["in-progress", "planned"] as const).map((status) => ({
+  status,
+  items: projects.filter((p) => p.data.status === status),
+}));
+const isEmpty = columns.every((c) => c.items.length === 0);
+---
+
+<BaseLayout
+  lang={lang}
+  title={t("roadmap.title")}
+  description={t("roadmap.intro")}
+>
+  <div class="container-page pt-14 sm:pt-20">
+    <p class="eyebrow">
+      <span class="text-accent">~/</span>roadmap
+    </p>
+    <h1 class="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
+      {t("roadmap.title")}
+    </h1>
+    <p class="mt-3 max-w-2xl text-muted">{t("roadmap.intro")}</p>
+
+    {isEmpty && <p class="mt-12 text-muted">{t("roadmap.empty")}</p>}
+
+    {columns
+      .filter((c) => c.items.length > 0)
+      .map((col) => (
+        <section class="mt-12" aria-labelledby={`col-${col.status}`}>
+          <h2 id={`col-${col.status}`} class="flex items-center gap-3">
+            <StatusBadge status={col.status} lang={lang} />
+            <span class="font-mono text-xs text-muted">{col.items.length}</span>
+          </h2>
+
+          <div class="mt-4 grid gap-4 md:grid-cols-2">
+            {col.items.map((p) => {
+              const prog = progressOf(p.data.todo);
+              return (
+                <article class="card flex flex-col p-5">
+                  <div class="flex items-start justify-between gap-3">
+                    <h3 class="text-lg leading-snug font-semibold tracking-tight">
+                      <a
+                        href={localePath(lang, `/projects/${p.id}`)}
+                        class="hover:text-accent"
+                      >
+                        {p.data.title}
+                      </a>
+                    </h3>
+                    {p.data.draft && (
+                      <span class="chip shrink-0 border-dashed">
+                        {t("draft")}
+                      </span>
+                    )}
+                  </div>
+                  <p class="mt-2 text-sm leading-relaxed text-muted">
+                    {p.data.summary}
+                  </p>
+                  {p.data.start && (
+                    <p class="mt-2 font-mono text-xs text-muted">
+                      {t("date.from")} {formatMonth(p.data.start, lang)}
+                    </p>
+                  )}
+
+                  {prog.total > 0 && (
+                    <div class="mt-5">
+                      <div class="flex justify-between font-mono text-[0.7rem] text-muted">
+                        <span>{t("roadmap.progress")}</span>
+                        <span>
+                          {prog.done}/{prog.total} {t("roadmap.tasks")} ·{" "}
+                          {prog.percent}%
+                        </span>
+                      </div>
+                      <div
+                        class="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-2"
+                        role="progressbar"
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-valuenow={prog.percent}
+                        aria-label={`${t("roadmap.progress")}: ${p.data.title}`}
+                      >
+                        <div
+                          class="h-full rounded-full bg-accent"
+                          style={`width:${prog.percent}%`}
+                        />
+                      </div>
+                      <TodoList items={p.data.todo} class="mt-4" />
+                    </div>
+                  )}
+
+                  <div class="mt-auto flex items-end justify-between gap-3 pt-5">
+                    <TagList tags={p.data.tags} max={5} />
+                    <a
+                      href={localePath(lang, `/projects/${p.id}`)}
+                      class="shrink-0 text-muted hover:text-accent"
+                      aria-label={`${t("proj.view")}: ${p.data.title}`}
+                    >
+                      <Icon name="arrow-right" />
+                    </a>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      ))}
+  </div>
+</BaseLayout>

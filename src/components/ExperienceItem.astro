@@ -1,0 +1,68 @@
+---
+import TagList from "./TagList.astro";
+import { formatDuration, formatRange } from "@/lib/date";
+import { useTranslations, type Lang } from "@/i18n/ui";
+import type { Experience } from "@/lib/content";
+
+interface Props {
+  item: Experience;
+  lang: Lang;
+  /** compact: chỉ hiện tóm tắt, không hiện thân bài */
+  compact?: boolean;
+}
+
+const { item, lang, compact = false } = Astro.props;
+const t = useTranslations(lang);
+const { data } = item;
+const current = !data.end;
+const { Content } = compact ? { Content: null } : await item.render();
+const meta = [data.type && t(`type.${data.type}`), data.location].filter(
+  Boolean,
+);
+---
+
+<article class="relative pl-7">
+  <!-- Chấm timeline -->
+  <span
+    class:list={[
+      "absolute top-1.5 left-0 size-3 rounded-full border-2",
+      current ? "border-accent bg-accent" : "border-border bg-bg",
+    ]}
+    aria-hidden="true"
+  ></span>
+
+  <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+    <h3 class="text-base font-semibold tracking-tight sm:text-lg">
+      {data.title}{" "}
+      <span class="font-normal text-muted">
+        {t("home.at")}{" "}
+        {data.companyUrl ? (
+          <a href={data.companyUrl} class="link text-text" rel="noopener">
+            {data.company}
+          </a>
+        ) : (
+          <span class="text-text">{data.company}</span>
+        )}
+      </span>
+    </h3>
+    <p class="font-mono text-xs text-muted">
+      {formatRange(data.start, data.end, lang)}
+      <span class="mx-1 opacity-50">·</span>
+      {formatDuration(data.start, data.end, lang)}
+    </p>
+  </div>
+
+  {meta.length > 0 && (
+    <p class="mt-0.5 text-xs text-muted">{meta.join(" · ")}</p>
+  )}
+
+  <p class="mt-2 text-sm leading-relaxed text-muted">{data.summary}</p>
+
+  {Content && (
+    <div class="prose prose-sm prose-site mt-3">
+      <Content />
+    </div>
+  )}
+
+  {!compact && <TagList tags={data.tags} class="mt-4" />}
+</article>

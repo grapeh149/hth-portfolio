@@ -1,0 +1,50 @@
+# CLAUDE.md — hth-portfolio
+
+Portfolio cá nhân, site tĩnh song ngữ (en mặc định, vi ở `/vi`). Astro 7 + Tailwind CSS 4 + TypeScript. Nội dung nằm hết trong `src/content/` dạng Markdown.
+
+## Lệnh
+
+```bash
+npm run dev       # http://localhost:4321 — hiện cả bản nháp (draft: true)
+npm run build     # astro check + astro build -> dist/ (ẩn bản nháp)
+npm run preview   # xem bản build
+npm run check     # kiểm type + schema content
+npm run format    # prettier
+```
+
+Luôn chạy `npm run build` sau khi sửa và sửa đến khi sạch lỗi.
+
+## Nguồn sự thật
+
+- **`src/content/` là nguồn nội dung duy nhất** mà site đọc.
+- Resume gốc: **`CV_full.tex` là bản chính** (đầy đủ nhất); `CV_Infras.tex` là bản rút gọn nhắm vị trí hạ tầng, có vài chi tiết bổ sung (Cloudflare/Bash ở PMAX, nhóm Networking, thiết kế VPC trong dự án ETL). Khi cập nhật CV thì đối chiếu cả hai rồi sửa `src/content/`. `PORTFOLIO.md` chỉ là bản nháp ban đầu.
+- Schema: `src/content.config.ts`. Thêm field mới thì sửa schema trước, rồi component.
+
+## Cấu trúc nội dung
+
+| Loại | Bản gốc (tiếng Anh, đủ field) | Bản dịch tiếng Việt (tuỳ chọn) |
+|---|---|---|
+| Hồ sơ, kỹ năng, học vấn, chứng chỉ, giải thưởng | `src/content/profile/profile.md` | `src/content/profile/vi/profile.md` |
+| Kinh nghiệm | `src/content/experience/<slug>.md` | `src/content/experience/vi/<slug>.md` |
+| Dự án | `src/content/projects/<slug>.md` | `src/content/projects/vi/<slug>.md` |
+
+- Bản dịch **chỉ chứa field chữ** (title, summary, role, location, todo...) và thân bài. Field bỏ trống sẽ lấy từ bản tiếng Anh; thân bài trống cũng lấy bản tiếng Anh. Logic ghép nằm ở `src/lib/content.ts`.
+- Slug = tên file (kebab-case, không dấu), phải trùng giữa bản gốc và bản dịch.
+- Ngày dạng `YYYY-MM-DD`. Kinh nghiệm không có `end` = đang làm.
+- Dự án: `status` là `done` | `in-progress` | `planned`; `featured: true` để hiện ở trang chủ; `todo` là checklist hiện ở `/roadmap` và trang chi tiết.
+- `draft: true` → chỉ hiện khi `npm run dev`.
+- Trong mảng YAML dạng `[a, b]`, phần tử có dấu phẩy phải đặt trong ngoặc kép: `"Cloudflare (DNS, TLS, proxy)"`.
+- Ảnh dự án: `public/images/projects/<slug>-cover.png`, khai báo `cover: /images/projects/<slug>-cover.png`.
+
+## Code
+
+- `src/pages/` chỉ là lớp mỏng; trang `vi/` gọi cùng view với `lang="vi"`. Logic trang nằm ở `src/views/`.
+- Chuỗi giao diện: `src/i18n/ui.ts` (thêm key vào cả `en` và `vi`).
+- Màu dùng token CSS (`bg-bg`, `bg-surface`, `text-muted`, `text-accent`, `border-border`...) định nghĩa ở `src/styles/global.css`; dark mode qua `data-theme="dark"` trên `<html>`. Không hard-code màu.
+- Icon: `src/components/Icon.astro` (SVG inline, không dùng thư viện icon).
+- Import alias `@/` = `src/`.
+
+## Lưu ý môi trường
+
+- Astro đang ghim **7.4.1** vì máy dev chạy Node 22.23.1; Astro ≥ 7.4.2 đòi Node ≥ 22.23.4. Sau khi nâng Node: `npm i astro@latest` rồi build lại (bản mới có bản vá bảo mật).
+- Khi deploy, đặt biến môi trường `SITE_URL` (VD: `https://example.pages.dev`) để canonical, hreflang, sitemap, robots dùng đúng domain.
