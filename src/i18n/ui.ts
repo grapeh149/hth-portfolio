@@ -77,6 +77,8 @@ const en = {
   "404.text": "The page you're looking for doesn't exist or has moved.",
   "404.home": "Go home",
   "footer.built": "Built with Astro · Content in Markdown",
+  "nav.backToTop": "Back to top",
+  "contact.phone": "Phone",
 } as const;
 
 export type UIKey = keyof typeof en;
@@ -155,6 +157,8 @@ const vi: Record<UIKey, string> = {
   "404.text": "Trang bạn tìm không tồn tại hoặc đã được chuyển đi.",
   "404.home": "Về trang chủ",
   "footer.built": "Dựng bằng Astro · Nội dung viết bằng Markdown",
+  "nav.backToTop": "Lên đầu trang",
+  "contact.phone": "Điện thoại",
 };
 
 const dict: Record<Lang, Record<UIKey, string>> = { en, vi };

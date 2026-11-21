@@ -6,7 +6,8 @@ role: DevOps / System / Infrastructure
 headline: I run Linux servers, CI/CD pipelines and cloud infrastructure, and I like building systems that scale and stay up.
 location: Ho Chi Minh City, Vietnam
 email: hoangthaihuy.work@gmail.com
-# cv: /cv.pdf          # bỏ comment sau khi đặt file vào public/cv.pdf
+phone: "+84 902 650 802"
+cv: /CV_HoangThaiHuy.pdf   # tạo/cập nhật bằng: npm run cv (từ CV_full.tex)
 openToWork: false
 focus:
   - Private & public cloud

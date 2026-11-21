@@ -2,6 +2,7 @@
 import "@/styles/global.css";
 import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
+import BackToTop from "@/components/BackToTop.astro";
 import { getProfile } from "@/lib/content";
 import {
   languages,
@@ -90,6 +91,7 @@ const alternates = (Object.keys(languages) as Lang[]).map((l) => ({
     </script>
   </head>
   <body class="flex min-h-dvh flex-col">
+    <div id="top" tabindex="-1" class="outline-none"></div>
     <a
       href="#main"
       class="sr-only z-50 rounded-md bg-accent px-3 py-2 text-on-accent focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
@@ -101,5 +103,6 @@ const alternates = (Object.keys(languages) as Lang[]).map((l) => ({
       <slot />
     </main>
     <Footer lang={lang} profile={profile} />
+    <BackToTop lang={lang} />
   </body>
 </html>

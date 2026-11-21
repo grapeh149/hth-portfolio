@@ -11,10 +11,12 @@ interface Props {
 const { lang, profile } = Astro.props;
 const t = useTranslations(lang);
 const year = new Date().getFullYear();
+const telHref = profile.phone?.replace(/[^+\d]/g, "");
 ---
 
 <footer class="mt-24 border-t border-border">
-  <div class="container-page flex flex-col gap-4 py-8 text-sm text-muted sm:flex-row sm:items-center sm:justify-between">
+  <!-- pr-*: chừa chỗ cho nút "lên đầu trang" cố định ở góc phải dưới -->
+  <div class="container-page flex flex-col gap-4 py-8 pr-16 text-sm text-muted sm:flex-row sm:items-center sm:justify-between sm:pr-20 xl:pr-6">
     <p>
       {`© ${year} ${profile.name}`}
       <span class="mx-1.5 opacity-50">·</span>
@@ -29,6 +31,17 @@ const year = new Date().getFullYear();
             aria-label="Email"
           >
             <Icon name="mail" />
+          </a>
+        </li>
+      )}
+      {profile.phone && telHref && (
+        <li>
+          <a
+            href={`tel:${telHref}`}
+            class="hover:text-accent"
+            aria-label={`${t("contact.phone")}: ${profile.phone}`}
+          >
+            <Icon name="phone" />
           </a>
         </li>
       )}

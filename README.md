@@ -76,7 +76,14 @@ Tạo `src/content/experience/<cong-ty>.md` (field: `title`, `company`, `start`,
 
 Sửa `src/content/profile/profile.md` (và `vi/profile.md`).
 
-- Muốn có nút **Tải CV**: đặt file vào `public/cv.pdf` rồi bỏ comment dòng `cv: /cv.pdf`.
+- Nút **Tải CV** dùng file `public/CV_HoangThaiHuy.pdf` (khai báo ở dòng `cv:` trong `profile.md`). Sau khi sửa `CV_full.tex`, chạy lại:
+
+  ```bash
+  npm run cv                 # CV_full.tex -> public/CV_HoangThaiHuy.pdf (giữ số điện thoại)
+  HIDE_PHONE=1 npm run cv    # nếu muốn bỏ số điện thoại khỏi bản PDF
+  ```
+
+  Cần `xelatex` (TinyTeX/TeX Live). Script làm trên bản sao, không sửa `CV_full.tex`.
 - `openToWork: true` để hiện dòng "Open to opportunities".
 
 ### Bản nháp
@@ -85,10 +92,30 @@ Sửa `src/content/profile/profile.md` (và `vi/profile.md`).
 
 ## Deploy (Cloudflare Pages)
 
-1. Đẩy repo lên GitHub.
-2. Cloudflare Dashboard → Workers & Pages → Create → Pages → kết nối repo.
-3. Build command: `npm run build` · Output directory: `dist`.
-4. Environment variables: `SITE_URL` = domain của site (VD `https://hth-portfolio.pages.dev`), `NODE_VERSION` = `22`.
-5. Mỗi lần push lên nhánh chính, site tự build lại.
+Site chạy ở **https://thaihuyhoang.me**, project Cloudflare Pages `hth-portfolio` (Direct Upload, production branch tên `production`).
 
-Vercel / Netlify làm tương tự (framework preset: Astro).
+### Tự động: GitHub Actions (`.github/workflows/deploy.yml`)
+
+| Sự kiện | Việc chạy |
+|---|---|
+| Push lên `main` | `npm ci` → `npm run build` (astro check + build) → deploy production → smoke test `/`, `/vi/`, CV |
+| Pull request vào `main` | Chỉ build để kiểm lỗi, không deploy |
+| Bấm **Run workflow** trong tab Actions | Deploy production |
+
+Push chỉ sửa `README.md`, `CLAUDE.md`, `SPEC.md`, `PORTFOLIO.md` hoặc file `.tex` thì không deploy.
+
+Cần 2 secret ở GitHub → repo → **Settings → Secrets and variables → Actions**:
+
+- `CLOUDFLARE_API_TOKEN`: Cloudflare → My Profile → API Tokens → Create Custom Token, quyền **Account → Cloudflare Pages → Edit**, chỉ cho tài khoản chứa project.
+- `CLOUDFLARE_ACCOUNT_ID`: Account ID của tài khoản đó (Workers & Pages → cột phải, hoặc trong URL dashboard).
+
+CI không build lại CV (không có LaTeX). Sửa `CV_full.tex` thì chạy `npm run cv` trên máy rồi commit cả `public/CV_HoangThaiHuy.pdf`.
+
+### Thủ công từ máy
+
+```bash
+npx wrangler login     # lần đầu
+npm run deploy         # build + upload lên production
+```
+
+`deploy:upload` luôn có `--branch production`. Bỏ cờ này thì wrangler lấy tên nhánh git (`main`) và bản deploy rơi vào Preview.

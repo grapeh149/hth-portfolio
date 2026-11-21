@@ -51,6 +51,7 @@ const profile = defineCollection({
     headline: z.string(),
     location: z.string(),
     email: z.email().optional(),
+    phone: z.string().optional(), // hiện dạng chữ, link tel: tự bỏ khoảng trắng
     avatar: z.string().optional(),
     cv: z.string().optional(),
     openToWork: z.boolean().default(false),

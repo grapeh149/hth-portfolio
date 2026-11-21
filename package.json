@@ -9,7 +9,9 @@
     "preview": "astro preview",
     "check": "astro check",
     "format": "prettier --write .",
-    "deploy": "npm run build && wrangler pages deploy dist --project-name hth-portfolio"
+    "deploy": "npm run build && npm run deploy:upload",
+    "deploy:upload": "wrangler pages deploy dist --project-name hth-portfolio --branch production",
+    "cv": "node scripts/build-cv.mjs"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.6",

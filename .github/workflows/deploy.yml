@@ -1,0 +1,93 @@
+# CI/CD: push lên main -> build + deploy Cloudflare Pages (production)
+#        pull request    -> chỉ build để kiểm lỗi, không deploy
+#
+# Cần 2 repository secret (Settings → Secrets and variables → Actions):
+#   CLOUDFLARE_API_TOKEN   token quyền "Account → Cloudflare Pages → Edit"
+#   CLOUDFLARE_ACCOUNT_ID  Account ID của tài khoản Cloudflare chứa project hth-portfolio
+#
+# Lưu ý: CI không build lại CV (không có LaTeX). Sửa CV_full.tex thì chạy `npm run cv`
+# trên máy rồi commit cả public/CV_HoangThaiHuy.pdf.
+
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+    # Chỉ sửa tài liệu ở gốc repo thì không cần deploy lại
+    paths-ignore:
+      - "README.md"
+      - "CLAUDE.md"
+      - "SPEC.md"
+      - "PORTFOLIO.md"
+      - "*.tex"
+  pull_request:
+    branches: [main]
+  workflow_dispatch: # cho phép bấm chạy tay trong tab Actions
+
+permissions:
+  contents: read
+
+# Deploy production chạy lần lượt, không huỷ giữa chừng; PR thì huỷ lượt cũ khi có commit mới
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  ASTRO_TELEMETRY_DISABLED: "1"
+
+jobs:
+  check:
+    name: Build & check (PR)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Build (astro check + astro build)
+        run: npm run build
+
+  deploy:
+    name: Build & deploy (production)
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: production
+      url: https://thaihuyhoang.me
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: Check Cloudflare secrets
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Thiếu secret CLOUDFLARE_API_TOKEN hoặc CLOUDFLARE_ACCOUNT_ID (Settings → Secrets and variables → Actions)"
+            exit 1
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+
+      - name: Build (astro check + astro build)
+        run: npm run build
+
+      # Cùng lệnh với `npm run deploy` trên máy: wrangler pages deploy ... --branch production
+      - name: Deploy to Cloudflare Pages
+        run: npm run deploy:upload
+
+      - name: Smoke test
+        run: |
+          for path in / /vi/ /CV_HoangThaiHuy.pdf; do
+            code=$(curl -sS -o /dev/null -w "%{http_code}" --retry 3 --retry-delay 5 "https://thaihuyhoang.me${path}")
+            echo "https://thaihuyhoang.me${path} -> ${code}"
+            [ "$code" = "200" ] || { echo "::error::${path} trả về ${code}"; exit 1; }
+          done

@@ -10,7 +10,13 @@ npm run build     # astro check + astro build -> dist/ (ẩn bản nháp)
 npm run preview   # xem bản build
 npm run check     # kiểm type + schema content
 npm run format    # prettier
+npm run cv        # CV_full.tex -> public/CV_HoangThaiHuy.pdf (giữ số điện thoại; HIDE_PHONE=1 để bỏ)
+npm run deploy    # build + đẩy lên Cloudflare Pages (production) = build + deploy:upload
 ```
+
+CI/CD: `.github/workflows/deploy.yml` — push `main` thì build + deploy production (cần secret `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`), PR thì chỉ build. CI và máy local dùng chung `npm run deploy:upload`. Action được ghim theo commit SHA; nâng cấp thì đổi cả SHA lẫn comment phiên bản.
+
+`deploy:upload` phải giữ `--branch production`: production branch của project Pages tên là `production`. Thiếu cờ này thì wrangler lấy nhánh git hiện tại (`main`) và bản deploy rơi vào Preview, site thật không đổi.
 
 Luôn chạy `npm run build` sau khi sửa và sửa đến khi sạch lỗi.
 

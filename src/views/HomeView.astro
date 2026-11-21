@@ -20,6 +20,10 @@ const projects = await getProjects(lang);
 const featured = projects.filter((p) => p.data.featured).slice(0, 4);
 const recent = experience.slice(0, 3);
 const currentJob = experience.find((e) => !e.data.end);
+// Tên file khi người xem tải CV, VD "/CV_HoangThaiHuy.pdf" -> "CV_HoangThaiHuy.pdf"
+const cvFileName = profile.cv?.split("/").pop();
+// "+84 902 650 802" -> "+84902650802" cho link tel:
+const telHref = profile.phone?.replace(/[^+\d]/g, "");
 ---
 
 <BaseLayout lang={lang}>
@@ -73,6 +77,12 @@ const currentJob = experience.find((e) => !e.data.end);
             {profile.email}
           </a>
         )}
+        {profile.phone && telHref && (
+          <a href={`tel:${telHref}`} class="btn">
+            <Icon name="phone" />
+            {profile.phone}
+          </a>
+        )}
         {profile.links.map((l) => (
           <a href={l.url} class="btn" rel="me noopener">
             <Icon name={l.icon} />
@@ -80,7 +90,7 @@ const currentJob = experience.find((e) => !e.data.end);
           </a>
         ))}
         {profile.cv && (
-          <a href={profile.cv} class="btn" download>
+          <a href={profile.cv} class="btn" download={cvFileName}>
             <Icon name="download" />
             {t("home.downloadCv")}
           </a>
@@ -225,12 +235,24 @@ const currentJob = experience.find((e) => !e.data.end);
               {profile.email}
             </a>
           )}
+          {profile.phone && telHref && (
+            <a href={`tel:${telHref}`} class="btn">
+              <Icon name="phone" />
+              {profile.phone}
+            </a>
+          )}
           {profile.links.map((l) => (
             <a href={l.url} class="btn" rel="me noopener">
               <Icon name={l.icon} />
               {l.label}
             </a>
           ))}
+          {profile.cv && (
+            <a href={profile.cv} class="btn" download={cvFileName}>
+              <Icon name="download" />
+              {t("home.downloadCv")}
+            </a>
+          )}
         </div>
       </div>
     </div>
