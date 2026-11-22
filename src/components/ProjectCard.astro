@@ -2,7 +2,7 @@
 import StatusBadge from "./StatusBadge.astro";
 import TagList from "./TagList.astro";
 import Icon from "./Icon.astro";
-import { formatRange } from "@/lib/date";
+import { projectPeriod } from "@/lib/date";
 import { progressOf, type Project } from "@/lib/content";
 import { localePath, useTranslations, type Lang } from "@/i18n/ui";
 
@@ -28,7 +28,7 @@ const Heading = headingLevel;
   <div class="flex items-start justify-between gap-3">
     <StatusBadge status={data.status} lang={lang} draft={data.draft} />
     <span class="font-mono text-xs text-muted">
-      {formatRange(data.start, data.end, lang)}
+      {projectPeriod(data.status, data.start, data.end, lang)}
     </span>
   </div>
 
@@ -45,7 +45,7 @@ const Heading = headingLevel;
   {data.status !== "done" && progress.total > 0 && (
     <div class="mt-4">
       <div class="flex justify-between font-mono text-[0.7rem] text-muted">
-        <span>{t("roadmap.progress")}</span>
+        <span>{t("proj.progress")}</span>
         <span>
           {progress.done}/{progress.total}
         </span>

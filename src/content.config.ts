@@ -161,6 +161,17 @@ const knowledgeVi = defineCollection({
   }),
 });
 
+// ---------- now (trang "Hiện tại") ----------
+const now = defineCollection({
+  loader: glob({ base: "./src/content/now", pattern: "*.md" }),
+  schema: z.object({ updated: z.coerce.date() }),
+});
+
+const nowVi = defineCollection({
+  loader: glob({ base: "./src/content/now/vi", pattern: "*.md" }),
+  schema: z.object({}),
+});
+
 export const collections = {
   profile,
   profileVi,
@@ -170,4 +181,6 @@ export const collections = {
   projectsVi,
   knowledge,
   knowledgeVi,
+  now,
+  nowVi,
 };

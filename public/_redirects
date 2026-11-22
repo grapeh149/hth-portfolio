@@ -1,0 +1,6 @@
+# Cloudflare Pages: chuyển hướng đường dẫn cũ
+# Trang Roadmap đã bỏ (2026-11-22); checklist dự án vẫn xem ở trang chi tiết từng dự án.
+/roadmap      /projects     301
+/roadmap/     /projects/    301
+/vi/roadmap   /vi/projects  301
+/vi/roadmap/  /vi/projects/ 301

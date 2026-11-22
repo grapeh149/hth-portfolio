@@ -7,7 +7,6 @@ const en = {
     "DevOps engineer in Ho Chi Minh City working on CI/CD, Linux servers and AWS.",
   "nav.experience": "Experience",
   "nav.projects": "Projects",
-  "nav.roadmap": "Roadmap",
   "nav.skip": "Skip to content",
   "theme.toggle": "Toggle dark mode",
   "lang.switch": "Đọc bằng tiếng Việt",
@@ -58,12 +57,7 @@ const en = {
   "status.planned": "Planned",
   draft: "Draft",
 
-  "roadmap.title": "Roadmap",
-  "roadmap.intro":
-    "What I'm working on now and what I want to do next, with a checklist for each.",
-  "roadmap.progress": "Progress",
-  "roadmap.empty": "Nothing on the roadmap right now.",
-  "roadmap.tasks": "tasks",
+  "proj.progress": "Progress",
 
   "date.present": "Present",
   "date.from": "From",
@@ -80,6 +74,12 @@ const en = {
   "nav.backToTop": "Back to top",
   "contact.phone": "Phone",
   "nav.knowledge": "Knowledge",
+  "nav.now": "Now",
+  "now.title": "Now",
+  "now.intro":
+    "What I'm focused on at the moment. I update this page every few months.",
+  "now.what": "What is a now page?",
+  "now.updated": "Last updated",
   "kb.title": "Knowledge",
   "kb.intro":
     "Notes on systems, networking, containers and the rest of the stack. Mostly things I had to look up more than once.",
@@ -116,7 +116,6 @@ const vi: Record<UIKey, string> = {
   "site.description": "Kỹ sư DevOps ở TP.HCM, làm CI/CD, server Linux và AWS.",
   "nav.experience": "Kinh nghiệm",
   "nav.projects": "Dự án",
-  "nav.roadmap": "Lộ trình",
   "nav.skip": "Bỏ qua tới nội dung",
   "theme.toggle": "Bật/tắt chế độ tối",
   "lang.switch": "Read in English",
@@ -168,12 +167,7 @@ const vi: Record<UIKey, string> = {
   "status.planned": "Dự định",
   draft: "Bản nháp",
 
-  "roadmap.title": "Lộ trình",
-  "roadmap.intro":
-    "Những việc tôi đang làm và sắp làm, mỗi dự án kèm một checklist.",
-  "roadmap.progress": "Tiến độ",
-  "roadmap.empty": "Hiện chưa có mục nào trong lộ trình.",
-  "roadmap.tasks": "việc",
+  "proj.progress": "Tiến độ",
 
   "date.present": "Hiện tại",
   "date.from": "Từ",
@@ -190,6 +184,12 @@ const vi: Record<UIKey, string> = {
   "nav.backToTop": "Lên đầu trang",
   "contact.phone": "Điện thoại",
   "nav.knowledge": "Kiến thức",
+  "nav.now": "Hiện tại",
+  "now.title": "Hiện tại",
+  "now.intro":
+    "Những gì tôi đang tập trung lúc này. Trang này được cập nhật vài tháng một lần.",
+  "now.what": 'Trang "now" là gì?',
+  "now.updated": "Cập nhật lần cuối",
   "kb.title": "Kiến thức",
   "kb.intro":
     "Ghi chép về hệ thống, mạng, container và những phần khác của hạ tầng. Phần lớn là những thứ tôi đã phải tra lại hơn một lần.",

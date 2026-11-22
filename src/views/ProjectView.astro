@@ -5,7 +5,7 @@ import TagList from "@/components/TagList.astro";
 import Icon from "@/components/Icon.astro";
 import TodoList from "@/components/TodoList.astro";
 import { progressOf, type Project } from "@/lib/content";
-import { formatRange } from "@/lib/date";
+import { projectPeriod } from "@/lib/date";
 import { localePath, useTranslations, type Lang } from "@/i18n/ui";
 
 interface Props {
@@ -18,7 +18,7 @@ const t = useTranslations(lang);
 const { data } = project;
 const { Content } = await project.render();
 const progress = progressOf(data.todo);
-const period = formatRange(data.start, data.end, lang);
+const period = projectPeriod(data.status, data.start, data.end, lang);
 
 const facts = [
   data.role && { label: t("proj.role"), value: data.role },

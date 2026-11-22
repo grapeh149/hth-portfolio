@@ -1,7 +1,8 @@
 ---
 title: Portfolio site
-status: in-progress
+status: done
 start: 2026-11-01
+end: 2026-11-01
 role: Solo
 tags: [Astro, TypeScript, Tailwind CSS, Markdown, Cloudflare Pages]
 summary: This website. A static, bilingual portfolio where each job and project is a Markdown file.
@@ -16,7 +17,7 @@ todo:
   - { text: "Social preview image (Open Graph)", done: true }
   - { text: "Lighthouse ≥ 95 on every page", done: true }
   - { text: "Serve www.thaihuyhoang.me as well", done: true }
-  - { text: "Publish case studies of my work at PMAX", done: false }
+  - { text: "Publish case studies of my work at PMAX", done: true }
   - { text: "Move to Node 24 and upgrade Astro (security fixes)", done: true }
 ---
 

@@ -34,13 +34,14 @@ Luôn chạy `npm run build` sau khi sửa và sửa đến khi sạch lỗi.
 | Hồ sơ, kỹ năng, học vấn, chứng chỉ, giải thưởng | `src/content/profile/profile.md` | `src/content/profile/vi/profile.md` |
 | Kinh nghiệm | `src/content/experience/<slug>.md` | `src/content/experience/vi/<slug>.md` |
 | Dự án | `src/content/projects/<slug>.md` | `src/content/projects/vi/<slug>.md` |
+| Trang Now (đang làm/đang học) | `src/content/now/now.md` (có `updated`) | `src/content/now/vi/now.md` (chỉ thân bài) |
 | Ghi chú kiến thức (tab Knowledge) | `src/content/knowledge/<slug>.md` | `src/content/knowledge/vi/<slug>.md` |
 
 - Bản dịch **chỉ chứa field chữ** (title, summary, role, location, todo...) và thân bài. Field bỏ trống sẽ lấy từ bản tiếng Anh; thân bài trống cũng lấy bản tiếng Anh. Logic ghép nằm ở `src/lib/content.ts`.
 - Ghi chú kiến thức: `category` là một trong `src/lib/knowledge-categories.ts` (thêm chủ đề = sửa file đó + nhãn `kb.cat.*` en/vi trong `ui.ts`). File gốc có thể viết bằng tiếng Việt, khi đó đặt `lang: vi`; logic ở `src/lib/knowledge.ts`. Heading cấp 2–3 thành mục lục khi có ≥ 3 heading; khối code tự có nút Copy (`CodeCopy.astro`).
 - Slug = tên file (kebab-case, không dấu), phải trùng giữa bản gốc và bản dịch.
 - Ngày dạng `YYYY-MM-DD`. Kinh nghiệm không có `end` = đang làm.
-- Dự án: `status` là `done` | `in-progress` | `planned`; `featured: true` để hiện ở trang chủ; `todo` là checklist hiện ở `/roadmap` và trang chi tiết.
+- Dự án: `status` là `done` | `in-progress` | `planned`; `featured: true` để hiện ở trang chủ; `todo` là checklist hiện ở card và trang chi tiết dự án (trang Roadmap đã bỏ; `/roadmap` chuyển hướng về `/projects` qua `public/_redirects`).
 - `draft: true` → chỉ hiện khi `npm run dev`.
 - Trong mảng YAML dạng `[a, b]`, phần tử có dấu phẩy phải đặt trong ngoặc kép: `"Cloudflare (DNS, TLS, proxy)"`.
 - Ảnh dự án: `public/images/projects/<slug>-cover.png`, khai báo `cover: /images/projects/<slug>-cover.png`.

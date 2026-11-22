@@ -1,40 +1,36 @@
 ---
-# NHÁP case study (viết từ CV). Điền các ô TODO rồi đặt draft: false để hiện trên site.
-# Không ghi tên server nội bộ, IP, token hay số liệu công ty không muốn công khai.
 title: Self-hosted CI/CD for PMAX's internal platforms
 status: done
 start: 2026-09-01
 role: DevOps Engineer @ PMAX
-tags: [GitLab CI/CD, GitLab Runner, Docker, AWS ECR, AWS Lightsail, Bash]
+tags: [GitLab CI/CD, GitLab Runner, Docker, AWS ECR, AWS Lightsail, Cloudflare, Bash]
 summary: Self-hosted GitLab Runners and pipelines that build, push and deploy staging services for four internal platforms, cutting a release from about 20 minutes to about 5.
-draft: true
+draft: false
 ---
 
 ## Problem
 
-PMAX runs four internal platforms: CreativeOS, MediaOS, CompanyOS and FinOS. Staging services were built and deployed by hand, and pipelines on shared runners were limited by CI minutes and had no persistent Docker cache.
-
-> **TODO:** Trước đó build/deploy cụ thể diễn ra thế nào, ai làm, hay gặp lỗi gì? Một hai câu là đủ.
+PMAX runs four internal platforms: CreativeOS, MediaOS, CompanyOS and FinOS. Staging builds were done by hand, and the shared GitLab runners came with CI-minute limits and no Docker cache carried over between pipelines.
 
 ## What I did
 
-- Set up self-hosted **GitLab Runners** with the Docker executor on Linux VPS and **AWS Lightsail**, so pipelines get dedicated build capacity, Docker layer caching and no shared-runner minute limits.
-- Built the GitLab CI/CD pipelines for staging services: build the Docker image, push it to **AWS ECR**, deploy. Deploys run automatically on merge.
-- Scripted routine server and deployment tasks in Bash, and manage DNS, TLS and proxy settings on Cloudflare.
-- Wrote runbooks and incident notes for deployment, rollback and Runner recovery.
+**Runners.** I set up self-hosted GitLab Runners with the Docker executor on Linux VPS and AWS Lightsail. Pipelines get their own build capacity, Docker layers are cached between runs, and there is no shared-runner minute quota to watch.
+
+**Pipelines.** Every staging service goes through the same three steps: build the Docker image, push it to AWS ECR, deploy. Merging is the only manual step left.
 
 ```text
-merge to main ──► GitLab CI (self-hosted runner, Docker executor, layer cache)
-                     │
-                     ├─► docker build
-                     ├─► push image ──► AWS ECR
-                     └─► deploy ──► staging
+merge ──► GitLab CI on a self-hosted runner (Docker executor, layer cache)
+             ├─► docker build
+             ├─► docker push ──► AWS ECR
+             └─► deploy ──► staging
 ```
 
-> **TODO:** Bước "deploy" làm thế nào (VD: SSH + `docker compose pull`, hay cách khác)? Mỗi runner bao nhiêu CPU/RAM, chạy bao nhiêu job song song? Rollback làm ra sao?
+**Around the pipelines.** I manage DNS records, TLS and proxy settings on Cloudflare, and script routine server and deployment tasks in Bash.
+
+**Operations.** I wrote runbooks and incident notes in English for deployment, rollback and Runner recovery, so whoever is on call can bring a runner back or roll a release back by following the steps.
 
 ## Result
 
-- A release went from **about 20 minutes to about 5**, and nobody builds staging images by hand any more.
-
-> **TODO:** Có sự cố nào với runner đáng kể (đầy disk, cache hỏng...) và bạn xử lý thế nào? Một ví dụ thật sẽ làm bài này đáng đọc hơn nhiều.
+- A release takes **about 5 minutes instead of about 20**.
+- Nobody builds staging images by hand any more: merging deploys.
+- Builds run on capacity we control, with cached layers and no minute quota.

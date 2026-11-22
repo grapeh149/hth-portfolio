@@ -1,5 +1,6 @@
 ---
 title: SaaS ETL Platform
+role: Team Leader
 status: done
 start: 2025-03-01
 end: 2025-04-01

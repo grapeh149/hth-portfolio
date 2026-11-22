@@ -1,0 +1,48 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { getNow } from "@/lib/content";
+import { formatDate } from "@/lib/date";
+import { useTranslations, type Lang } from "@/i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = useTranslations(lang);
+const now = await getNow(lang);
+const Content = now?.Content;
+---
+
+<BaseLayout lang={lang} title={t("now.title")} description={t("now.intro")}>
+  <div class="container-page pt-14 sm:pt-20">
+    <p class="eyebrow">
+      <span class="text-accent">~/</span>now
+    </p>
+    <h1 class="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
+      {t("now.title")}
+    </h1>
+    <p class="mt-3 max-w-2xl text-muted">
+      {t("now.intro")}{" "}
+      <a
+        href="https://nownownow.com/about"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="link ext"
+      >
+        {t("now.what")}
+        <span class="sr-only"> {t("a11y.newTab")}</span>
+      </a>
+    </p>
+    {now && (
+      <p class="mt-4 font-mono text-xs text-muted">
+        {`${t("now.updated")} ${formatDate(now.updated, lang)}`}
+      </p>
+    )}
+    {Content && (
+      <div class="prose prose-site mt-10 max-w-3xl">
+        <Content />
+      </div>
+    )}
+  </div>
+</BaseLayout>

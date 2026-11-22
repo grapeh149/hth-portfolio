@@ -112,3 +112,13 @@ export function allTags(projects: Project[]) {
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
     .map(([tag]) => tag);
 }
+
+// ---------- now ----------
+/** Trang "Now": bản tiếng Việt nếu có thân bài, không thì tiếng Anh; ngày cập nhật luôn lấy từ bản gốc */
+export async function getNow(lang: Lang) {
+  const [base] = await getCollection("now");
+  if (!base) return undefined;
+  const tr = lang === "vi" ? (await getCollection("nowVi"))[0] : undefined;
+  const { Content } = await (tr && hasBody(tr) ? render(tr) : render(base));
+  return { updated: base.data.updated, Content };
+}

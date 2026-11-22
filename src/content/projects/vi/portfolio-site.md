@@ -13,7 +13,7 @@ todo:
   - { text: "Ảnh xem trước khi chia sẻ link (Open Graph)", done: true }
   - { text: "Lighthouse ≥ 95 trên mọi trang", done: true }
   - { text: "Cho cả www.thaihuyhoang.me vào được", done: true }
-  - { text: "Đăng case study công việc ở PMAX", done: false }
+  - { text: "Đăng case study công việc ở PMAX", done: true }
   - { text: "Chuyển sang Node 24 và nâng Astro (bản vá bảo mật)", done: true }
 ---
 

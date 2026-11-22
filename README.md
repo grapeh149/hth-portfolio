@@ -23,9 +23,9 @@ npm run preview    # xem bản build
 | `/experience` | Timeline kinh nghiệm và kỹ năng |
 | `/projects` | Tất cả dự án, lọc theo trạng thái và công nghệ |
 | `/projects/<slug>` | Chi tiết dự án |
+| `/now` | Đang làm gì, đang học gì lúc này (sửa `src/content/now/now.md`, đổi `updated`) |
 | `/knowledge` | Ghi chú kiến thức theo chủ đề, có tìm kiếm (gõ không dấu cũng được) |
 | `/knowledge/<slug>` | Một ghi chú: mục lục, nút Copy cho khối code |
-| `/roadmap` | Dự án đang làm / dự định làm, kèm checklist và % tiến độ |
 
 ## Sửa nội dung
 

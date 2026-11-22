@@ -61,3 +61,17 @@ export function formatDate(date: Date, lang: Lang) {
     timeZone: "UTC",
   }).format(date);
 }
+
+/** Thời gian của dự án: đã xong mà không ghi `end` thì chỉ hiện tháng bắt đầu, không ghi "Present" */
+export function projectPeriod(
+  status: "done" | "in-progress" | "planned",
+  start: Date | undefined,
+  end: Date | undefined,
+  lang: Lang,
+) {
+  return formatRange(
+    start,
+    end ?? (status === "done" ? start : undefined),
+    lang,
+  );
+}
