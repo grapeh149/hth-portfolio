@@ -78,6 +78,8 @@
   html {
     -webkit-text-size-adjust: 100%;
     scroll-behavior: smooth;
+    /* luôn chừa chỗ cho thanh cuộn: lọc Knowledge/Projects làm trang ngắn lại thì nội dung không bị xô ngang */
+    scrollbar-gutter: stable;
   }
   body {
     background-color: var(--bg);
@@ -192,6 +194,15 @@
 }
 .prose.prose-site :where(code):not(:where(pre *)) {
   @apply rounded bg-surface-2 px-1.5 py-0.5 font-mono text-[0.85em] font-normal;
+  /* đường dẫn, lệnh dài được xuống dòng trên màn hẹp thay vì làm tràn trang (kể cả trong bảng) */
+  overflow-wrap: anywhere;
+}
+/* Trên điện thoại, bảng rộng hơn màn hình thì cuộn ngang trong chính bảng thay vì làm tràn trang */
+@media (max-width: 40rem) {
+  .prose.prose-site :where(table) {
+    display: block;
+    overflow-x: auto;
+  }
 }
 .prose.prose-site :where(code):not(:where(pre *))::before,
 .prose.prose-site :where(code):not(:where(pre *))::after {

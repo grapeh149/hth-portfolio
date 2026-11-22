@@ -50,8 +50,15 @@ const groups = KNOWLEDGE_CATEGORIES.map((cat) => ({
               type="search"
               autocomplete="off"
               placeholder={t("kb.search")}
-              class="w-full rounded-lg border border-border bg-surface py-2 pr-3 pl-9 text-sm placeholder:text-muted focus:border-accent focus:outline-none"
+              aria-keyshortcuts="/"
+              class="peer w-full rounded-lg border border-border bg-surface py-2 pr-3 pl-9 text-sm placeholder:text-muted focus:border-accent focus:outline-none sm:pr-9"
             />
+            <kbd
+              aria-hidden="true"
+              class="pointer-events-none absolute top-1/2 right-3 hidden -translate-y-1/2 rounded border border-border px-1.5 font-mono text-[0.7rem] text-muted sm:block sm:peer-[:not(:placeholder-shown)]:hidden"
+            >
+              /
+            </kbd>
           </label>
           <div
             role="group"
@@ -79,7 +86,16 @@ const groups = KNOWLEDGE_CATEGORIES.map((cat) => ({
           </div>
         </div>
 
-        <div class="mt-8 space-y-12">
+        <div
+          id="kb-results"
+          class="mt-8 max-w-3xl"
+          hidden
+          data-src={localePath(lang, "/knowledge/search.json")}
+          data-top={t("kb.overview")}
+          data-more={t("kb.moreSections")}
+        />
+
+        <div id="kb-groups" class="mt-8 space-y-12">
           {groups.map((g) => (
             <section data-section={g.cat} aria-labelledby={`cat-${g.cat}`}>
               <h2
@@ -158,50 +174,246 @@ const groups = KNOWLEDGE_CATEGORIES.map((cat) => ({
 </style>
 
 <script>
+  // Mỗi ghi chú trong chỉ mục: [heading, anchor, nội dung] cho từng mục (xem src/lib/knowledge-search.ts)
+  type Section = [heading: string, anchor: string, text: string];
+  type IndexNote = {
+    title: string;
+    cat: string;
+    url: string;
+    sections: Section[];
+  };
+  type Prepared = IndexNote & { ft: string; fs: { h: string; t: string }[] };
+
   const filters = document.getElementById("kb-filters");
   const input = document.getElementById("kb-search") as HTMLInputElement | null;
+  const groupsEl = document.getElementById("kb-groups");
+  const results = document.getElementById("kb-results");
   const buttons = [
-    ...document.querySelectorAll<HTMLButtonElement>("[data-cat]"),
-  ].filter((el) => el.tagName === "BUTTON");
+    ...document.querySelectorAll<HTMLButtonElement>("button[data-cat]"),
+  ];
   const items = [...document.querySelectorAll<HTMLLIElement>("li[data-note]")];
   const sections = [
     ...document.querySelectorAll<HTMLElement>("section[data-section]"),
   ];
   const noMatch = document.getElementById("kb-no-match");
 
-  // Giống searchKey() ở src/lib/knowledge.ts
-  const normalize = (s: string) =>
-    s
-      .toLowerCase()
-      .normalize("NFD")
-      .replace(/[̀-ͯ]/g, "")
-      .replace(/đ/g, "d")
-      .trim();
+  // Gấp chữ để tìm không phân biệt hoa thường và dấu tiếng Việt (gõ "mang" vẫn ra "Mạng"), giống searchKey()
+  // ở src/lib/knowledge.ts. Mỗi ký tự thành đúng một ký tự, nên vị trí khớp dùng lại được trên chuỗi gốc.
+  const foldCache = new Map<string, string>();
+  const fold = (s: string) => {
+    let out = "";
+    for (let i = 0; i < s.length; i++) {
+      const c = s[i];
+      let f = foldCache.get(c);
+      if (f === undefined) {
+        const d = c
+          .toLowerCase()
+          .normalize("NFD")
+          .replace(/[̀-ͯ]/g, "")
+          .replace(/đ/g, "d");
+        f = d.length === 1 ? d : c;
+        foldCache.set(c, f);
+      }
+      out += f;
+    }
+    return out;
+  };
+  const toWords = (q: string) => fold(q).split(/\s+/).filter(Boolean);
+  const count = (hay: string, w: string) => {
+    let n = 0;
+    for (
+      let i = hay.indexOf(w);
+      i !== -1 && n < 5;
+      i = hay.indexOf(w, i + w.length)
+    )
+      n++;
+    return n;
+  };
 
-  if (filters && input) {
+  /** Đoạn chữ gốc, tô các chỗ khớp (dựa trên bản đã gấp, cùng độ dài) */
+  const highlight = (text: string, folded: string, words: string[]) => {
+    const ranges: [number, number][] = [];
+    for (const w of words)
+      for (
+        let i = folded.indexOf(w);
+        i !== -1;
+        i = folded.indexOf(w, i + w.length)
+      )
+        ranges.push([i, i + w.length]);
+    ranges.sort((a, b) => a[0] - b[0]);
+    const frag = document.createDocumentFragment();
+    let cur = 0;
+    for (const [a, b] of ranges) {
+      if (b <= cur) continue;
+      const from = Math.max(a, cur);
+      frag.append(text.slice(cur, from));
+      const m = document.createElement("mark");
+      m.className = "rounded-sm bg-accent-soft px-0.5 text-text";
+      m.textContent = text.slice(from, b);
+      frag.append(m);
+      cur = b;
+    }
+    frag.append(text.slice(cur));
+    return frag;
+  };
+
+  /** Trích khoảng 200 ký tự quanh chỗ khớp đầu tiên */
+  const snippet = (text: string, folded: string, words: string[]) => {
+    let pos = -1;
+    for (const w of words) {
+      const i = folded.indexOf(w);
+      if (i !== -1 && (pos === -1 || i < pos)) pos = i;
+    }
+    let start = Math.max(0, pos - 60);
+    let end = Math.min(text.length, start + 200);
+    if (start > 0) {
+      const sp = text.indexOf(" ", start);
+      if (sp !== -1 && sp < pos) start = sp + 1;
+    }
+    if (end < text.length) {
+      const sp = text.lastIndexOf(" ", end);
+      if (sp > Math.max(start, pos)) end = sp;
+    }
+    const el = document.createElement("span");
+    el.className = "mt-0.5 block text-sm leading-relaxed text-muted";
+    if (start > 0) el.append("… ");
+    el.append(
+      highlight(text.slice(start, end), folded.slice(start, end), words),
+    );
+    if (end < text.length) el.append(" …");
+    return el;
+  };
+
+  if (filters && input && groupsEl && results) {
     filters.hidden = false;
     const params = new URLSearchParams(location.search);
     let cat = params.get("c") ?? "all";
     if (!buttons.some((b) => b.dataset.cat === cat)) cat = "all";
     input.value = params.get("q") ?? "";
 
-    const apply = () => {
-      const words = normalize(input.value).split(/\s+/).filter(Boolean);
-      let visible = 0;
-      for (const li of items) {
-        const okCat = cat === "all" || li.dataset.cat === cat;
-        const hay = li.dataset.search ?? "";
-        const okText = words.every((w) => hay.includes(w));
-        li.hidden = !(okCat && okText);
-        if (!li.hidden) visible++;
+    // Chỉ mục toàn văn chỉ tải khi cần (focus hoặc gõ lần đầu). Tải lỗi thì vẫn lọc theo tiêu đề, tóm tắt, tag.
+    let index: Prepared[] | null = null;
+    let loading: Promise<void> | null = null;
+    let indexFailed = false;
+    const loadIndex = () =>
+      (loading ??= fetch(results.dataset.src ?? "")
+        .then((r) =>
+          r.ok ? r.json() : Promise.reject(new Error(String(r.status))),
+        )
+        .then((data: IndexNote[]) => {
+          index = data.map((n) => ({
+            ...n,
+            ft: fold(n.title),
+            fs: n.sections.map(([h, , t]) => ({ h: fold(h), t: fold(t) })),
+          }));
+          apply();
+        })
+        .catch(() => {
+          indexFailed = true;
+          apply();
+        }));
+
+    const MAX_PER_NOTE = 5;
+    const renderResults = (words: string[]) => {
+      const hits: { n: Prepared; secs: { i: number; score: number }[] }[] = [];
+      for (const n of index ?? []) {
+        if (cat !== "all" && n.cat !== cat) continue;
+        const secs: { i: number; score: number }[] = [];
+        n.fs.forEach((f, i) => {
+          const all = `${n.ft} ${f.h} ${f.t}`;
+          if (!words.every((w) => all.includes(w))) return;
+          // Từ chỉ khớp ở tiêu đề bài thì chỉ tính mục đầu, khỏi liệt kê mọi mục của bài
+          if (i > 0 && !words.some((w) => f.h.includes(w) || f.t.includes(w)))
+            return;
+          let score = 0;
+          for (const w of words)
+            score +=
+              (f.h.includes(w) ? 6 : 0) +
+              (n.ft.includes(w) ? 2 : 0) +
+              count(f.t, w);
+          secs.push({ i, score });
+        });
+        if (secs.length) {
+          secs.sort((a, b) => b.score - a.score || a.i - b.i);
+          hits.push({ n, secs });
+        }
       }
-      for (const s of sections) {
-        s.hidden = !s.querySelector("li[data-note]:not([hidden])");
+      hits.sort((a, b) => b.secs[0].score - a.secs[0].score);
+
+      results.replaceChildren(
+        ...hits.map(({ n, secs }) => {
+          const art = document.createElement("article");
+          art.className = "border-b border-border py-5 first:pt-0";
+          const h = document.createElement("h2");
+          h.className = "font-semibold tracking-tight";
+          const ha = document.createElement("a");
+          ha.href = n.url;
+          ha.className = "hover:text-accent";
+          ha.append(highlight(n.title, n.ft, words));
+          h.append(ha);
+          const ul = document.createElement("ul");
+          ul.className = "mt-2 space-y-1";
+          for (const { i } of secs.slice(0, MAX_PER_NOTE)) {
+            const [heading, anchor, text] = n.sections[i];
+            const li = document.createElement("li");
+            const a = document.createElement("a");
+            a.href = anchor ? `${n.url}#${anchor}` : n.url;
+            a.className =
+              "group -mx-2 block rounded-md px-2 py-1.5 hover:bg-surface";
+            const title = document.createElement("span");
+            title.className = "text-sm font-medium group-hover:text-accent";
+            title.append(
+              heading
+                ? highlight(heading, n.fs[i].h, words)
+                : (results.dataset.top ?? ""),
+            );
+            a.append(title, snippet(text, n.fs[i].t, words));
+            li.append(a);
+            ul.append(li);
+          }
+          art.append(h, ul);
+          if (secs.length > MAX_PER_NOTE) {
+            const more = document.createElement("p");
+            more.className = "mt-1 font-mono text-xs text-muted";
+            more.textContent = `+${secs.length - MAX_PER_NOTE} ${results.dataset.more ?? ""}`;
+            art.append(more);
+          }
+          return art;
+        }),
+      );
+      return hits.length;
+    };
+
+    const apply = () => {
+      const words = toWords(input.value);
+      let visible = 0;
+      if (words.length && index) {
+        visible = renderResults(words);
+        groupsEl.hidden = true;
+        results.hidden = false;
+      } else {
+        // Không có từ khoá, hoặc chỉ mục chưa tải xong: danh sách theo nhóm, lọc theo tiêu đề, tóm tắt, tag
+        results.hidden = true;
+        results.replaceChildren();
+        groupsEl.hidden = false;
+        for (const li of items) {
+          const okCat = cat === "all" || li.dataset.cat === cat;
+          const hay = li.dataset.search ?? "";
+          li.hidden = !(okCat && words.every((w) => hay.includes(w)));
+          if (!li.hidden) visible++;
+        }
+        for (const s of sections) {
+          s.hidden = !s.querySelector("li[data-note]:not([hidden])");
+        }
+        if (words.length) void loadIndex();
       }
       for (const b of buttons) {
         b.setAttribute("aria-pressed", String(b.dataset.cat === cat));
       }
-      if (noMatch) noMatch.hidden = visible > 0;
+      // Đang tải chỉ mục thì chưa báo "không có kết quả"
+      if (noMatch)
+        noMatch.hidden =
+          visible > 0 || (words.length > 0 && !index && !indexFailed);
 
       const url = new URL(location.href);
       cat === "all"
@@ -220,6 +432,19 @@ const groups = KNOWLEDGE_CATEGORIES.map((cat) => ({
       });
     }
     input.addEventListener("input", apply);
+    input.addEventListener("focus", () => void loadIndex(), { once: true });
+    // Phím "/" nhảy vào ô tìm kiếm (trừ khi đang gõ ở ô khác)
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
+      const el = e.target;
+      if (
+        el instanceof Element &&
+        el.closest("input, textarea, select, [contenteditable]")
+      )
+        return;
+      e.preventDefault();
+      input.focus();
+    });
     apply();
   }
 </script>

@@ -11,6 +11,8 @@ export type Note = {
   contentLang: Lang;
   /** Số phút đọc ước tính */
   minutes: number;
+  /** Thân bài Markdown đang hiển thị (dùng cho chỉ mục tìm kiếm) */
+  body: string;
   render: () => ReturnType<typeof render>;
 };
 
@@ -44,6 +46,7 @@ export async function getNotes(lang: Lang): Promise<Note[]> {
         },
         contentLang: translated ? "vi" : e.data.lang,
         minutes: readingMinutes(translated ? translated.body : e.body),
+        body: (translated ? translated.body : e.body) ?? "",
         render: () => (translated ? render(translated) : render(e)),
       };
     })

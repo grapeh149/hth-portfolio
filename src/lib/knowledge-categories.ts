@@ -6,6 +6,7 @@ export const KNOWLEDGE_CATEGORIES = [
   "networking",
   "containers",
   "cloud",
+  "iac",
   "cicd",
   "observability",
   "security",

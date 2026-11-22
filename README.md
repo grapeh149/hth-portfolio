@@ -24,7 +24,7 @@ npm run preview    # xem bản build
 | `/projects` | Tất cả dự án, lọc theo trạng thái và công nghệ |
 | `/projects/<slug>` | Chi tiết dự án |
 | `/now` | Đang làm gì, đang học gì lúc này (sửa `src/content/now/now.md`, đổi `updated`) |
-| `/knowledge` | Ghi chú kiến thức theo chủ đề, có tìm kiếm (gõ không dấu cũng được) |
+| `/knowledge` | Ghi chú kiến thức theo chủ đề; tìm toàn văn tới từng mục trong bài (gõ không dấu cũng được, phím `/` để tìm) |
 | `/knowledge/<slug>` | Một ghi chú: mục lục, nút Copy cho khối code |
 
 ## Sửa nội dung
