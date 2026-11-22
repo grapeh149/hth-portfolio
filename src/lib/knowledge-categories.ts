@@ -9,8 +9,10 @@ export const KNOWLEDGE_CATEGORIES = [
   "iac",
   "cicd",
   "observability",
+  "reliability",
   "security",
   "database",
+  "storage",
   "other",
 ] as const;
 

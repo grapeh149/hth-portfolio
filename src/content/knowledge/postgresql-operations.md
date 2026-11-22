@@ -6,7 +6,7 @@ tags: [PostgreSQL, RDS, SQL, Performance, Backup]
 created: 2026-11-22
 ---
 
-The SQL below is for PostgreSQL 13 and newer (it was written against PostgreSQL 18). Queries on `pg_stat_activity` need a role that can see other sessions: a superuser, `rds_superuser` on RDS, or a role granted `pg_monitor`.
+Every query, schema change and backup command below was run on PostgreSQL 18.7, including the lock, idle-in-transaction and replication-slot scenarios; the queries work on PostgreSQL 13 and newer. Queries on `pg_stat_activity` need a role that can see other sessions: a superuser, `rds_superuser` on RDS, or a role granted `pg_monitor`.
 
 ## How PostgreSQL works, in the parts that matter for operations
 
@@ -188,7 +188,7 @@ ALTER TABLE events SET (autovacuum_vacuum_scale_factor = 0.02, autovacuum_analyz
 -- Sessions with the oldest snapshots
 SELECT pid, state, now() - xact_start AS xact_age, backend_xmin, left(query, 60) AS query
 FROM pg_stat_activity
-WHERE backend_xmin IS NOT NULL
+WHERE backend_xmin IS NOT NULL AND pid <> pg_backend_pid()
 ORDER BY age(backend_xmin) DESC
 LIMIT 5;
 ```

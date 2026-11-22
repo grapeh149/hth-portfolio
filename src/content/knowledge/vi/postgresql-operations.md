@@ -3,7 +3,7 @@ title: "PostgreSQL cho vận hành: connection, lock, query chậm, vacuum, back
 summary: Những gì cần nắm để giữ PostgreSQL khoẻ trên production. Bên trong nó hoạt động thế nào, hết connection, tìm thứ đang chậm hoặc bị chặn, đổi schema an toàn, vacuum và transaction ID wraparound, backup restore được, replication, và những điểm khác trên Amazon RDS.
 ---
 
-SQL bên dưới dành cho PostgreSQL 13 trở lên (viết dựa trên PostgreSQL 18). Truy vấn `pg_stat_activity` cần role thấy được session của người khác: superuser, `rds_superuser` trên RDS, hoặc role được cấp `pg_monitor`.
+Mọi câu truy vấn, thay đổi schema và lệnh backup bên dưới đã được chạy trên PostgreSQL 18.7, kể cả các tình huống lock, idle in transaction và replication slot; các câu truy vấn dùng được trên PostgreSQL 13 trở lên. Truy vấn `pg_stat_activity` cần role thấy được session của người khác: superuser, `rds_superuser` trên RDS, hoặc role được cấp `pg_monitor`.
 
 ## PostgreSQL hoạt động thế nào, ở những phần liên quan tới vận hành
 
@@ -185,7 +185,7 @@ ALTER TABLE events SET (autovacuum_vacuum_scale_factor = 0.02, autovacuum_analyz
 -- Các session đang giữ snapshot cũ nhất
 SELECT pid, state, now() - xact_start AS xact_age, backend_xmin, left(query, 60) AS query
 FROM pg_stat_activity
-WHERE backend_xmin IS NOT NULL
+WHERE backend_xmin IS NOT NULL AND pid <> pg_backend_pid()
 ORDER BY age(backend_xmin) DESC
 LIMIT 5;
 ```

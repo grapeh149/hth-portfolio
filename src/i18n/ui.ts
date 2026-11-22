@@ -108,8 +108,10 @@ const en = {
   "kb.cat.iac": "Infrastructure as Code",
   "kb.cat.cicd": "CI/CD & GitOps",
   "kb.cat.observability": "Observability",
+  "kb.cat.reliability": "Reliability & Incidents",
   "kb.cat.security": "Security",
   "kb.cat.database": "Databases",
+  "kb.cat.storage": "Storage",
   "kb.cat.other": "Other",
 } as const;
 
@@ -221,8 +223,10 @@ const vi: Record<UIKey, string> = {
   "kb.cat.iac": "Hạ tầng dưới dạng code (IaC)",
   "kb.cat.cicd": "CI/CD & GitOps",
   "kb.cat.observability": "Giám sát (Observability)",
+  "kb.cat.reliability": "Độ tin cậy & sự cố",
   "kb.cat.security": "Bảo mật",
   "kb.cat.database": "Cơ sở dữ liệu",
+  "kb.cat.storage": "Lưu trữ",
   "kb.cat.other": "Khác",
 };
 
