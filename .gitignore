@@ -5,3 +5,6 @@ dist/
 .env.*
 !.env.example
 .DS_Store
+
+# Dữ liệu tạm của wrangler pages dev
+.wrangler/

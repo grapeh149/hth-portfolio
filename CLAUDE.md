@@ -11,12 +11,13 @@ npm run preview   # xem bản build
 npm run check     # kiểm type + schema content
 npm run format    # prettier
 npm run cv        # CV_full.tex -> public/CV_HoangThaiHuy.pdf (giữ số điện thoại; HIDE_PHONE=1 để bỏ)
+npm run og        # scripts/og/og.html -> public/og.png (ảnh xem trước khi chia sẻ link, 1200×630)
 npm run deploy    # build + đẩy lên Cloudflare Pages (production) = build + deploy:upload
 ```
 
 CI/CD: `.github/workflows/deploy.yml` — push `main` thì build + deploy production (cần secret `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`), PR thì chỉ build. CI và máy local dùng chung `npm run deploy:upload`. Action được ghim theo commit SHA; nâng cấp thì đổi cả SHA lẫn comment phiên bản.
 
-`deploy:upload` phải giữ `--branch production`: production branch của project Pages tên là `production`. Thiếu cờ này thì wrangler lấy nhánh git hiện tại (`main`) và bản deploy rơi vào Preview, site thật không đổi.
+`deploy:upload` dùng `--branch main`: production branch của project Pages là `main` (đổi từ `production` ngày 2026-11-22 khi project bị nối Git). Sai tên nhánh thì bản deploy rơi vào Preview, site thật không đổi. **Tự build của Cloudflare (Git integration) phải luôn tắt**: chỉ GitHub Actions deploy. Mỗi trang có `<meta name="build-sha">` (CI truyền `PUBLIC_COMMIT_SHA`), smoke test trong CI chờ site thật chạy đúng commit vừa build.
 
 Luôn chạy `npm run build` sau khi sửa và sửa đến khi sạch lỗi.
 
@@ -50,10 +51,11 @@ Luôn chạy `npm run build` sau khi sửa và sửa đến khi sạch lỗi.
 - Chuỗi giao diện: `src/i18n/ui.ts` (thêm key vào cả `en` và `vi`).
 - Màu dùng token CSS (`bg-bg`, `bg-surface`, `text-muted`, `text-accent`, `border-border`...) định nghĩa ở `src/styles/global.css`; dark mode qua `data-theme="dark"` trên `<html>`. Không hard-code màu.
 - Link ra ngoài site luôn mở tab mới: `target="_blank" rel="noopener noreferrer"` + `<span class="sr-only"> {t("a11y.newTab")}</span>` (link chỉ có icon thì ghi vào `aria-label`). Link dạng chữ thêm class `ext` để hiện ↗, trừ link công ty trong mục kinh nghiệm và dòng "Currently" (công ty hiển thị màu `text-accent`, vai trò màu chữ chính, không ↗). Link trong Markdown được plugin `externalLinks` (Sätteri, trong `astro.config.mjs`) tự xử lý. Link nội bộ, `mailto:`, `tel:`, nút tải CV giữ cùng tab.
+- Bảo mật: CSP do Astro tạo dạng `<meta>` (`security.csp` trong `astro.config.mjs`): script chỉ từ `'self'` hoặc theo hash. Script chọn theme nội tuyến nằm trong `src/lib/theme-init.mjs`, hash của nó được tính trong `astro.config.mjs`. Không thêm `<script is:inline>` mới (Astro không tự hash loại này); nếu bắt buộc phải thêm thì làm giống `theme-init.mjs`. `style-src` có `'unsafe-inline'` vì Shiki dùng style nội tuyến. Header còn lại (HSTS, frame-ancestors, Permissions-Policy, cache `/_astro/`) ở `public/_headers`. Kiểm thử header bằng `npx wrangler pages dev dist` (`astro preview` không áp `_headers`).
 - Icon: `src/components/Icon.astro` (SVG inline, không dùng thư viện icon).
 - Import alias `@/` = `src/`.
 
 ## Lưu ý môi trường
 
-- Astro đang ghim **7.4.1** vì máy dev chạy Node 22.23.1; Astro ≥ 7.4.2 đòi Node ≥ 22.23.4. Sau khi nâng Node: `npm i astro@latest` rồi build lại (bản mới có bản vá bảo mật).
+- Node **24** (`.nvmrc`, CI dùng cùng bản). Astro ghim **7.4.12**, `@astrojs/markdown-satteri` ghim đúng bản Astro dùng (hiện 0.4.10) để không có hai bản song song; nâng Astro thì nâng cả gói này. Trên Fedora, Node 24 là gói `nodejs24`; nếu `node -v` vẫn ra 22 thì lệnh `node` mặc định chưa được chuyển (`node-24`/`npm-24` vẫn dùng được).
 - Khi deploy, đặt biến môi trường `SITE_URL` (VD: `https://example.pages.dev`) để canonical, hreflang, sitemap, robots dùng đúng domain.

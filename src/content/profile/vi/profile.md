@@ -1,6 +1,6 @@
 ---
 # Bản tiếng Việt — chỉ ghi field chữ cần dịch; field bỏ trống sẽ lấy từ ../profile.md
-role: Kỹ sư DevOps
+# role: bỏ trống để dùng chung với bản tiếng Anh (DevOps / System / Infrastructure)
 headline: Tôi vận hành server Linux, pipeline CI/CD và hạ tầng cloud, và thích xây những hệ thống mở rộng được, chạy ổn định.
 location: TP. Hồ Chí Minh, Việt Nam
 focus:

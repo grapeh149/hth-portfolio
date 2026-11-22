@@ -1,0 +1,83 @@
+<!doctype html>
+<!--
+  Mẫu ảnh xem trước khi chia sẻ link (Open Graph), 1200×630.
+  Sửa chữ ở đây rồi chạy `npm run og` để tạo lại public/og.png.
+  Màu lấy theo token chế độ tối của site (src/styles/global.css).
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      @font-face {
+        font-family: "Inter";
+        src: url("../../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2") format("woff2");
+        font-weight: 100 900;
+      }
+      @font-face {
+        font-family: "JetBrains Mono";
+        src: url("../../node_modules/@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2") format("woff2");
+        font-weight: 100 800;
+      }
+      :root {
+        --bg: #0c0e0d;
+        --text: #e7e9e6;
+        --muted: #9ba29e;
+        --border: #272c29;
+        --accent: #4fd1a5;
+      }
+      * { box-sizing: border-box; margin: 0; }
+      html, body { width: 1200px; height: 630px; overflow: hidden; }
+      body {
+        position: relative;
+        background: var(--bg);
+        color: var(--text);
+        font-family: "Inter", sans-serif;
+        padding: 72px 80px;
+        display: flex;
+        flex-direction: column;
+      }
+      .grid {
+        position: absolute; inset: 0;
+        background-image:
+          linear-gradient(rgb(231 233 230 / 0.06) 1px, transparent 1px),
+          linear-gradient(90deg, rgb(231 233 230 / 0.06) 1px, transparent 1px);
+        background-size: 40px 40px;
+        mask-image: radial-gradient(ellipse 85% 75% at 25% 25%, #000 35%, transparent 100%);
+      }
+      .glow {
+        position: absolute; right: -160px; bottom: -220px; width: 620px; height: 620px;
+        background: radial-gradient(circle, rgb(79 209 165 / 0.16), transparent 65%);
+      }
+      .content { position: relative; display: flex; flex-direction: column; height: 100%; }
+      .mono { font-family: "JetBrains Mono", monospace; }
+      .logo { font-size: 30px; font-weight: 700; letter-spacing: -0.02em; }
+      .logo span { color: var(--accent); }
+      h1 { margin-top: 64px; font-size: 92px; font-weight: 650; letter-spacing: -0.035em; line-height: 1; }
+      .role { margin-top: 22px; font-size: 32px; color: var(--accent); }
+      .headline { margin-top: 30px; max-width: 900px; font-size: 30px; line-height: 1.4; color: var(--muted); }
+      .footer {
+        margin-top: auto; display: flex; justify-content: space-between; align-items: center;
+        border-top: 1px solid var(--border); padding-top: 26px; font-size: 24px; color: var(--muted);
+      }
+      .footer b { color: var(--text); font-weight: 500; }
+      .dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); margin-right: 12px; }
+    </style>
+  </head>
+  <body>
+    <div class="grid"></div>
+    <div class="glow"></div>
+    <div class="content">
+      <div class="logo mono"><span>~/</span>hth</div>
+      <h1>Hoang Thai Huy</h1>
+      <div class="role mono">DevOps / System / Infrastructure</div>
+      <p class="headline">
+        I run Linux servers, CI/CD pipelines and cloud infrastructure, and I like
+        building systems that scale and stay up.
+      </p>
+      <div class="footer mono">
+        <span><span class="dot"></span><b>thaihuyhoang.me</b></span>
+        <span>CI/CD · Linux · AWS · Cloudflare</span>
+      </div>
+    </div>
+  </body>
+</html>

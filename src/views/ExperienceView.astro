@@ -28,7 +28,7 @@ const experience = await getExperience(lang);
 
     <div class="relative mt-12 space-y-12 before:absolute before:top-2 before:bottom-2 before:left-[5px] before:w-px before:bg-border">
       {experience.map((e) => (
-        <ExperienceItem item={e} lang={lang} />
+        <ExperienceItem item={e} lang={lang} headingLevel="h2" />
       ))}
     </div>
 

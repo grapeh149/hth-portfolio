@@ -1,0 +1,15 @@
+# Cloudflare Pages: header HTTP gửi kèm mọi trang.
+# - CSP chính nằm trong <meta> do Astro tạo (astro.config.mjs → security.csp).
+#   Ở đây chỉ thêm frame-ancestors vì <meta> không đặt được directive này.
+# - X-Content-Type-Options và Referrer-Policy: Cloudflare Pages đã tự gửi, không lặp lại.
+# - HSTS chưa có includeSubDomains: chỉ thêm khi mọi subdomain đều chạy HTTPS.
+/*
+  Strict-Transport-Security: max-age=31536000
+  Content-Security-Policy: frame-ancestors 'none'
+  X-Frame-Options: DENY
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()
+  Cross-Origin-Opener-Policy: same-origin
+
+# File trong /_astro/ có hash trong tên (đổi nội dung là đổi tên) nên cache dài hạn được
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable

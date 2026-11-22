@@ -14,7 +14,7 @@ Bước deploy:
 
 ```yaml
 - name: Deploy to Cloudflare Pages
-  run: npx wrangler pages deploy dist --project-name hth-portfolio --branch production
+  run: npx wrangler pages deploy dist --project-name hth-portfolio --branch main
   env:
     CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
     CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -49,10 +49,27 @@ npx wrangler pages deployment list --project-name hth-portfolio
 # Cột Environment phải là Production
 ```
 
+Hôm sau, trong lúc thêm `www`, project được nối với GitHub. Việc đó đổi production branch thành `main` và bật chế độ Cloudflare tự build mỗi lần push, và bản build đầu tiên của nó trả 404 cho mọi trang. Một site mà có hai đường deploy là thừa một: tôi tắt phần tự build của Cloudflare, giữ GitHub Actions, và đổi lệnh deploy sang `--branch main`.
+
+## Kiểm tra phiên bản, không chỉ mã trạng thái
+
+Smoke test ban đầu chỉ kiểm site thật trả `200`. Khi bản deploy rơi vào Preview thì site cũ vẫn trả `200`, nên CI vẫn xanh dù chẳng có gì thay đổi.
+
+Giờ mỗi trang mang theo commit đã build ra nó, và smoke test chờ tới khi site thật phục vụ đúng commit đó:
+
+```html
+<meta name="build-sha" content="<git commit SHA>" />
+```
+
+```bash
+live=$(curl -s https://thaihuyhoang.me/ | grep -o 'name="build-sha" content="[^"]*"' | cut -d'"' -f4)
+[ "$live" = "$GITHUB_SHA" ] || exit 1
+```
+
 ## Nên giữ trong mọi pipeline
 
 - Ghim action bên ngoài theo commit SHA, ghi phiên bản trong comment.
 - Dừng sớm với thông báo rõ ràng khi thiếu secret.
-- Smoke test URL thật sau khi deploy: `curl` phải trả `200`.
+- Smoke test URL thật sau khi deploy, và kiểm tra nó đang chạy đúng commit vừa build, không chỉ kiểm mã `200`.
 - Dùng `concurrency` để hai lần push không deploy cùng lúc.
 - Máy local và CI dùng chung một lệnh deploy (ở đây là `npm run deploy:upload`), để hai bên không lệch nhau.

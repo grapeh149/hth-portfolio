@@ -6,7 +6,7 @@ Portfolio của Hoàng Thái Huy — site tĩnh song ngữ (English / Tiếng Vi
 
 ## Chạy thử
 
-Cần Node.js ≥ 22.12 (khuyến nghị ≥ 22.23.4, xem `.nvmrc`).
+Cần Node.js 24 (xem `.nvmrc`). Fedora: `sudo dnf install nodejs24`, rồi chuyển `node` mặc định sang bản 24 (xem phần cuối CLAUDE.md).
 
 ```bash
 npm install
@@ -115,13 +115,17 @@ Sửa `src/content/profile/profile.md` (và `vi/profile.md`).
   Cần `xelatex` (TinyTeX/TeX Live). Script làm trên bản sao, không sửa `CV_full.tex`.
 - `openToWork: true` để hiện dòng "Open to opportunities".
 
+### Ảnh xem trước khi chia sẻ link
+
+`public/og.png` (1200×630) được tạo từ `scripts/og/og.html`. Đổi tên, vai trò hay headline thì sửa file HTML đó rồi chạy `npm run og` (cần Google Chrome).
+
 ### Bản nháp
 
 `draft: true` → chỉ hiện khi chạy `npm run dev`, bị ẩn khi build. Có sẵn 3 dự án gợi ý (homelab, Ceph, Kubernetes) ở dạng nháp: sửa cho đúng kế hoạch rồi đặt `draft: false`, hoặc xoá file.
 
 ## Deploy (Cloudflare Pages)
 
-Site chạy ở **https://thaihuyhoang.me**, project Cloudflare Pages `hth-portfolio` (Direct Upload, production branch tên `production`).
+Site chạy ở **https://thaihuyhoang.me** và **https://www.thaihuyhoang.me**, project Cloudflare Pages `hth-portfolio` (production branch `main`). Chỉ GitHub Actions deploy; tự build của Cloudflare (Git integration) phải tắt.
 
 ### Tự động: GitHub Actions (`.github/workflows/deploy.yml`)
 
@@ -148,4 +152,4 @@ npx wrangler login     # lần đầu
 npm run deploy         # build + upload lên production
 ```
 
-`deploy:upload` luôn có `--branch production`. Bỏ cờ này thì wrangler lấy tên nhánh git (`main`) và bản deploy rơi vào Preview.
+`deploy:upload` luôn có `--branch main` (production branch của project). Sai tên nhánh thì bản deploy rơi vào Preview; smoke test trong CI sẽ báo lỗi vì site thật không chạy đúng commit (`<meta name="build-sha">`).

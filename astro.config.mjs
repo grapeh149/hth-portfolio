@@ -3,10 +3,17 @@ import { defineConfig } from "astro/config";
 import sitemap from "@astrojs/sitemap";
 import tailwindcss from "@tailwindcss/vite";
 import { satteri } from "@astrojs/markdown-satteri";
+import { createHash } from "node:crypto";
+import { THEME_INIT_SCRIPT } from "./src/lib/theme-init.mjs";
 
 // Domain chính của site — dùng cho sitemap, canonical, hreflang, OG.
 // Muốn build cho domain khác thì đặt biến môi trường SITE_URL.
 const site = process.env.SITE_URL ?? "https://thaihuyhoang.me";
+
+// Hash của script chọn theme nội tuyến (Astro không tự hash script is:inline)
+const themeInitHash = /** @type {`sha256-${string}`} */ (
+  `sha256-${createHash("sha256").update(THEME_INIT_SCRIPT).digest("base64")}`
+);
 
 /**
  * Plugin cho bộ xử lý Markdown Sätteri (mặc định của Astro 7):
@@ -46,6 +53,30 @@ export default defineConfig({
     shikiConfig: {
       themes: { light: "github-light", dark: "github-dark" },
       defaultColor: "light",
+    },
+  },
+  // Content Security Policy: Astro chèn <meta http-equiv="content-security-policy"> vào mỗi trang,
+  // script nội tuyến được cho phép bằng hash (tự tính lúc build).
+  // style-src cần 'unsafe-inline' vì Shiki tô màu code bằng style nội tuyến.
+  // static.cloudflareinsights.com / cloudflareinsights.com: cho Cloudflare Web Analytics.
+  // frame-ancestors không đặt được trong <meta>, nằm ở public/_headers.
+  security: {
+    csp: {
+      directives: [
+        "default-src 'self'",
+        "img-src 'self' data:",
+        "font-src 'self' data:", // Vite nhúng font nhỏ (< 4KB) dạng data: vào CSS
+        "connect-src 'self' https://cloudflareinsights.com",
+        "object-src 'none'",
+        "base-uri 'self'",
+        "form-action 'self'",
+        "upgrade-insecure-requests",
+      ],
+      scriptDirective: {
+        resources: ["'self'", "https://static.cloudflareinsights.com"],
+        hashes: [themeInitHash],
+      },
+      styleDirective: { resources: ["'self'", "'unsafe-inline'"] },
     },
   },
   vite: { plugins: [tailwindcss()] },

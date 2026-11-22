@@ -4,6 +4,7 @@ import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
 import BackToTop from "@/components/BackToTop.astro";
 import { getProfile } from "@/lib/content";
+import { THEME_INIT_SCRIPT } from "@/lib/theme-init.mjs";
 import {
   languages,
   localePath,
@@ -32,6 +33,8 @@ const pageDescription =
 const site = Astro.site ?? new URL("http://localhost:4321");
 const basePath = stripLang(Astro.url.pathname);
 const canonical = new URL(Astro.url.pathname, site);
+// Ảnh xem trước khi chia sẻ link (tạo bằng `npm run og` từ scripts/og/og.html)
+const ogImage = new URL("/og.png", site).href;
 const alternates = (Object.keys(languages) as Lang[]).map((l) => ({
   lang: l,
   href: new URL(localePath(l, basePath), site).href,
@@ -46,6 +49,11 @@ const alternates = (Object.keys(languages) as Lang[]).map((l) => ({
     <title>{pageTitle}</title>
     <meta name="description" content={pageDescription} />
     <meta name="author" content={profile.name} />
+    <!-- Commit đã build ra trang này; CI dùng để kiểm tra site thật đã lên đúng bản -->
+    <meta
+      name="build-sha"
+      content={import.meta.env.PUBLIC_COMMIT_SHA || "local"}
+    />
     <link rel="canonical" href={canonical.href} />
     {!noAlternates &&
       alternates.map((a) => (
@@ -73,22 +81,15 @@ const alternates = (Object.keys(languages) as Lang[]).map((l) => ({
     <meta property="og:description" content={pageDescription} />
     <meta property="og:url" content={canonical.href} />
     <meta property="og:locale" content={lang === "vi" ? "vi_VN" : "en_US"} />
-    <meta name="twitter:card" content="summary" />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={siteName} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content={ogImage} />
 
     <!-- Áp theme trước khi vẽ trang để không bị nháy -->
-    <script is:inline>
-      (function () {
-        var stored = null;
-        try {
-          stored = localStorage.getItem("theme");
-        } catch (e) {}
-        var dark =
-          stored === "dark" ||
-          (stored !== "light" &&
-            window.matchMedia("(prefers-color-scheme: dark)").matches);
-        document.documentElement.dataset.theme = dark ? "dark" : "light";
-      })();
-    </script>
+    <script is:inline set:html={THEME_INIT_SCRIPT} />
   </head>
   <body class="flex min-h-dvh flex-col">
     <div id="top" tabindex="-1" class="outline-none"></div>

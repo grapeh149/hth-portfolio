@@ -85,13 +85,25 @@ jobs:
 
       - name: Build (astro check + astro build)
         run: npm run build
+        env:
+          PUBLIC_COMMIT_SHA: ${{ github.sha }} # ghi vào <meta name="build-sha">
 
-      # Cùng lệnh với `npm run deploy` trên máy: wrangler pages deploy ... --branch production
+      # Cùng lệnh với `npm run deploy` trên máy: wrangler pages deploy ... --branch main
+      # (main = production branch của project Pages; sai tên nhánh thì bản deploy rơi vào Preview)
       - name: Deploy to Cloudflare Pages
         run: npm run deploy:upload
 
       - name: Smoke test
         run: |
+          # 1) Site thật phải đang chạy đúng commit vừa build (bắt lỗi deploy rơi vào Preview)
+          for i in $(seq 1 12); do
+            live=$(curl -sS --max-time 15 "https://thaihuyhoang.me/" | grep -o 'name="build-sha" content="[^"]*"' | cut -d'"' -f4 || true)
+            [ "$live" = "$GITHUB_SHA" ] && break
+            echo "site đang chạy build ${live:-?}, chờ ${GITHUB_SHA}..."; sleep 5
+          done
+          [ "$live" = "$GITHUB_SHA" ] || { echo "::error::Site thật chưa lên commit $GITHUB_SHA (đang là ${live:-không rõ}). Kiểm tra production branch của project Pages."; exit 1; }
+          echo "Site thật đang chạy commit $live"
+          # 2) Các đường dẫn chính trả 200
           for path in / /vi/ /CV_HoangThaiHuy.pdf; do
             code=$(curl -sS -o /dev/null -w "%{http_code}" --retry 3 --retry-delay 5 "https://thaihuyhoang.me${path}")
             echo "https://thaihuyhoang.me${path} -> ${code}"
