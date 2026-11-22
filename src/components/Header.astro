@@ -1,5 +1,6 @@
 ---
 import Icon from "./Icon.astro";
+import Flag from "./Flag.astro";
 import { localePath, stripLang, useTranslations, type Lang } from "@/i18n/ui";
 
 interface Props {
@@ -59,11 +60,30 @@ const isActive = (href: string) =>
         hreflang={otherLang}
         lang={otherLang}
         title={t("lang.switch")}
-        class="rounded-md px-2 py-1.5 font-mono text-xs text-muted uppercase transition-colors hover:bg-surface-2 hover:text-text"
+        class="group inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 font-mono text-xs text-muted uppercase transition-colors hover:bg-surface-2 hover:text-text"
       >
-        <span class={lang === "en" ? "text-text" : ""}>en</span>
+        {/* Cờ của ngôn ngữ đang xem rõ nét, ngôn ngữ còn lại mờ (rõ lại khi rê chuột) */}
+        <span class="inline-flex items-center gap-1">
+          <Flag
+            code="en"
+            class:list={[
+              "h-3 w-[18px] transition-opacity",
+              lang !== "en" && "opacity-50 group-hover:opacity-100",
+            ]}
+          />
+          <span class={lang === "en" ? "text-text" : ""}>en</span>
+        </span>
         <span aria-hidden="true">/</span>
-        <span class={lang === "vi" ? "text-text" : ""}>vi</span>
+        <span class="inline-flex items-center gap-1">
+          <Flag
+            code="vi"
+            class:list={[
+              "h-3 w-[18px] transition-opacity",
+              lang !== "vi" && "opacity-50 group-hover:opacity-100",
+            ]}
+          />
+          <span class={lang === "vi" ? "text-text" : ""}>vi</span>
+        </span>
         <span class="sr-only">({t("lang.switch")})</span>
       </a>
       <button

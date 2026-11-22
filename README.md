@@ -19,8 +19,8 @@ npm run preview    # xem bản build
 
 | Đường dẫn | Nội dung |
 |---|---|
-| `/` · `/vi` | Giới thiệu, dự án tiêu biểu, kinh nghiệm gần đây, kỹ năng, liên hệ |
-| `/experience` | Timeline kinh nghiệm, học vấn, chứng chỉ, giải thưởng |
+| `/` · `/vi` | Giới thiệu, kinh nghiệm gần đây, dự án tiêu biểu, học vấn / chứng chỉ / giải thưởng, liên hệ |
+| `/experience` | Timeline kinh nghiệm và kỹ năng |
 | `/projects` | Tất cả dự án, lọc theo trạng thái và công nghệ |
 | `/projects/<slug>` | Chi tiết dự án |
 | `/knowledge` | Ghi chú kiến thức theo chủ đề, có tìm kiếm (gõ không dấu cũng được) |

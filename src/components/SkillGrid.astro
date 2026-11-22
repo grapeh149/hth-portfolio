@@ -1,0 +1,27 @@
+---
+/* Lưới kỹ năng theo nhóm (dữ liệu: `skills` trong src/content/profile/profile.md). */
+interface Props {
+  skills: { group: string; items: string[] }[];
+}
+
+const { skills } = Astro.props;
+---
+
+<dl class="grid gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-2">
+  {skills.map((g, i, all) => (
+    <div
+      class:list={[
+        "bg-surface p-5",
+        // Số nhóm lẻ: ô cuối trải hết 2 cột để lưới không bị hở
+        all.length % 2 === 1 && i === all.length - 1 && "sm:col-span-2",
+      ]}
+    >
+      <dt class="eyebrow">{g.group}</dt>
+      <dd class="mt-3 flex flex-wrap gap-1.5">
+        {g.items.map((s) => (
+          <span class="chip text-text">{s}</span>
+        ))}
+      </dd>
+    </div>
+  ))}
+</dl>

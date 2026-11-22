@@ -28,7 +28,7 @@ const en = {
   "home.downloadCv": "Download CV",
 
   "exp.title": "Experience",
-  "exp.intro": "Where I've worked and what I did there.",
+  "exp.intro": "Where I've worked, what I did there, and the skills I use.",
   "exp.education": "Education",
   "exp.certifications": "Certifications",
   "exp.awards": "Awards",
@@ -137,7 +137,8 @@ const vi: Record<UIKey, string> = {
   "home.downloadCv": "Tải CV",
 
   "exp.title": "Kinh nghiệm",
-  "exp.intro": "Những nơi tôi đã làm và công việc cụ thể ở từng nơi.",
+  "exp.intro":
+    "Những nơi tôi đã làm, công việc cụ thể ở từng nơi và các kỹ năng tôi dùng.",
   "exp.education": "Học vấn",
   "exp.certifications": "Chứng chỉ",
   "exp.awards": "Thành tích",
@@ -185,7 +186,7 @@ const vi: Record<UIKey, string> = {
   "404.title": "Không tìm thấy trang",
   "404.text": "Trang bạn tìm không tồn tại hoặc đã được chuyển đi.",
   "404.home": "Về trang chủ",
-  "footer.built": "Dựng bằng Astro · Nội dung viết bằng Markdown",
+  "footer.built": "All rights reserved",
   "nav.backToTop": "Lên đầu trang",
   "contact.phone": "Điện thoại",
   "nav.knowledge": "Kiến thức",

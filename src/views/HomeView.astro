@@ -4,6 +4,7 @@ import Icon from "@/components/Icon.astro";
 import ProjectCard from "@/components/ProjectCard.astro";
 import ExperienceItem from "@/components/ExperienceItem.astro";
 import SectionHeading from "@/components/SectionHeading.astro";
+import EducationAwards from "@/components/EducationAwards.astro";
 import { getExperience, getProfile, getProjects } from "@/lib/content";
 import { localePath, useTranslations, type Lang } from "@/i18n/ui";
 
@@ -149,11 +150,33 @@ const telHref = profile.phone?.replace(/[^+\d]/g, "");
     )}
   </section>
 
+  <!-- Recent experience -->
+  <section class="container-page py-8" aria-labelledby="recent">
+    <SectionHeading
+      index="02"
+      label="experience"
+      title={t("home.recent")}
+      id="recent"
+    >
+      <a
+        href={localePath(lang, "/experience")}
+        class="link inline-flex items-center gap-1 text-sm"
+      >
+        {t("home.allExperience")} <Icon name="arrow-right" class="size-3.5" />
+      </a>
+    </SectionHeading>
+    <div class="relative space-y-8 before:absolute before:top-2 before:bottom-2 before:left-[5px] before:w-px before:bg-border">
+      {recent.map((e) => (
+        <ExperienceItem item={e} lang={lang} compact />
+      ))}
+    </div>
+  </section>
+
   <!-- Featured projects -->
   {featured.length > 0 && (
-    <section class="container-page py-8" aria-labelledby="featured">
+    <section class="container-page py-16" aria-labelledby="featured">
       <SectionHeading
-        index="02"
+        index="03"
         label="projects"
         title={t("home.featured")}
         id="featured"
@@ -178,56 +201,10 @@ const telHref = profile.phone?.replace(/[^+\d]/g, "");
     </section>
   )}
 
-  <!-- Recent experience -->
-  <section class="container-page py-16" aria-labelledby="recent">
-    <SectionHeading
-      index="03"
-      label="experience"
-      title={t("home.recent")}
-      id="recent"
-    >
-      <a
-        href={localePath(lang, "/experience")}
-        class="link inline-flex items-center gap-1 text-sm"
-      >
-        {t("home.allExperience")} <Icon name="arrow-right" class="size-3.5" />
-      </a>
-    </SectionHeading>
-    <div class="relative space-y-8 before:absolute before:top-2 before:bottom-2 before:left-[5px] before:w-px before:bg-border">
-      {recent.map((e) => (
-        <ExperienceItem item={e} lang={lang} compact />
-      ))}
-    </div>
-  </section>
-
-  <!-- Skills -->
-  {profile.skills.length > 0 && (
-    <section class="container-page py-8" aria-labelledby="skills">
-      <SectionHeading
-        index="04"
-        label="skills"
-        title={t("home.skills")}
-        id="skills"
-      />
-      <dl class="grid gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-2">
-        {profile.skills.map((g, i, all) => (
-          <div
-            class:list={[
-              "bg-surface p-5",
-              all.length % 2 === 1 && i === all.length - 1 && "sm:col-span-2",
-            ]}
-          >
-            <dt class="eyebrow">{g.group}</dt>
-            <dd class="mt-3 flex flex-wrap gap-1.5">
-              {g.items.map((s) => (
-                <span class="chip text-text">{s}</span>
-              ))}
-            </dd>
-          </div>
-        ))}
-      </dl>
-    </section>
-  )}
+  <!-- Education, certifications, awards (chuyển từ trang Experience về) -->
+  <div class="container-page py-8">
+    <EducationAwards lang={lang} profile={profile} index="04" />
+  </div>
 
   <!-- Contact -->
   <section class="container-page py-16" aria-labelledby="contact">
