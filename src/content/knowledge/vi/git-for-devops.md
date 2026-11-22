@@ -3,7 +3,7 @@ title: "Git cho DevOps: hoàn tác sai lầm, cứu lại công việc bị mấ
 summary: Git lưu lịch sử thế nào, bảng "cần hoàn tác X" với đúng lệnh cho từng trường hợp, cứu commit và branch bằng reflog, revert một merge và cái bẫy theo sau, rebase so với merge và force-push an toàn, xung đột và việc ours/theirs bị đảo nghĩa, bisect, tag và hotfix, chiến lược branch, và những thiết lập nên bật.
 ---
 
-Các hành vi mô tả trong bài đúng với Git 2.56. Lệnh nào cần Git mới hơn khoảng 2.30 đều được ghi rõ.
+Mọi tình huống trong bài (cứu lại bằng reflog, revert một merge, ours/theirs, autosquash, bisect, cherry-pick, force-with-lease, worktree) đã được chạy với Git 2.56 trong các repo nháp, và các output trích dẫn lấy từ những lần chạy đó. Lệnh nào cần Git mới hơn khoảng 2.30 đều được ghi rõ.
 
 ## Git lưu lịch sử thế nào
 
@@ -45,7 +45,7 @@ Cách này cũng dùng được cho branch bị xoá (`git branch -D` in ra SHA 
 
 `git revert -m 1 <merge-sha>` hoàn tác mọi thứ mà một lần merge đã mang vào. `-m 1` nghĩa là "giữ cha thứ nhất", tức branch bạn đã merge vào.
 
-Cái bẫy: Git giờ coi các commit của branch đó là **đã được merge**. Merge lại chính branch đó không mang gì trở lại, và Git trả lời `Already up to date.` Sửa lỗi trên branch rồi merge lại cũng chỉ mang vào bản sửa, không mang công việc ban đầu. Muốn khôi phục tính năng, hãy **revert chính commit revert** (`git revert <sha-của-commit-revert>`), rồi merge các bản sửa lên trên.
+Cái bẫy: Git giờ coi các commit của branch đó là **đã được merge**. Merge lại chính branch đó không mang gì trở lại, và Git trả lời `Already up to date.` Sửa lỗi trên branch rồi merge lại cũng chỉ mang vào bản sửa, không mang công việc ban đầu. Muốn khôi phục tính năng, hãy **revert chính commit revert** (`git revert <sha-của-commit-revert>`; Git đặt tên commit đó là `Reapply "Merge feature/login"`), rồi merge các bản sửa lên trên.
 
 ## Rebase, merge, và force-push an toàn
 
@@ -75,7 +75,12 @@ phiên bản đang được merge vào
 ```
 
 - `git status` liệt kê các file xung đột; sửa, `git add`, rồi `git merge --continue` hoặc `git rebase --continue`. `--abort` đưa bạn về chỗ ban đầu.
-- **`--ours` và `--theirs` đổi nghĩa khi rebase.** Khi merge, `ours` là branch bạn đang đứng. Khi rebase, Git đang phát lại commit của bạn lên branch kia, nên `ours` là branch bạn rebase **lên**, còn `theirs` là **commit của chính bạn**. `git checkout --theirs file` trong lúc rebase là giữ phiên bản của bạn.
+- **`--ours` và `--theirs` đổi nghĩa khi rebase.** Khi merge, `ours` là branch bạn đang đứng. Khi rebase, Git đang phát lại commit của bạn lên branch kia, nên `ours` là branch bạn rebase **lên**, còn `theirs` là **commit của chính bạn**. `git checkout --theirs file` trong lúc rebase là giữ phiên bản của bạn. Thử với branch `topic` xung đột với `main`:
+
+```text
+merge  --ours   = topic        rebase --ours   = main
+merge  --theirs = main         rebase --theirs = topic
+```
 - `git config --global merge.conflictStyle zdiff3` (Git 2.35+) hiện tổ tiên chung trong mỗi xung đột, khiến phần lớn xung đột dễ giải quyết hơn nhiều.
 - `git config --global rerere.enabled true` ghi nhớ cách bạn đã giải một xung đột và tự áp lại khi cùng xung đột đó xuất hiện lần nữa, ví dụ khi rebase nhiều lần.
 
@@ -97,7 +102,7 @@ git bisect run ./scripts/test.sh   # thoát 0 = tốt, 1-127 = lỗi, 125 = bỏ
 git bisect reset
 ```
 
-Với một nghìn commit ở giữa, chỉ cần khoảng mười lần chạy test.
+Với một nghìn commit ở giữa, chỉ cần khoảng mười lần chạy test. Trong thử nghiệm, `git bisect run` đi qua 20 commit và dừng đúng ở `change 13`, commit đã gây ra lỗi, và `git log -S 'bug'` cũng chỉ ra đúng commit đó.
 
 ## Tag, release và hotfix
 

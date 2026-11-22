@@ -6,7 +6,7 @@ tags: [Git, Version control, CI/CD, Troubleshooting]
 created: 2026-11-22
 ---
 
-The behavior described here matches Git 2.56. Commands that need a newer Git than about 2.30 say so.
+Every scenario in this note (reflog rescues, reverting a merge, ours/theirs, autosquash, bisect, cherry-pick, force-with-lease, worktrees) was run with Git 2.56 in throwaway repositories, and the outputs quoted come from those runs. Commands that need a newer Git than about 2.30 say so.
 
 ## How Git stores history
 
@@ -48,7 +48,7 @@ The same works for a deleted branch (`git branch -D` prints the SHA it deleted, 
 
 `git revert -m 1 <merge-sha>` undoes everything a merge brought in. `-m 1` says "keep the first parent", which is the branch you merged into.
 
-The trap: Git now considers that branch's commits **already merged**. Merging the same branch again brings nothing back, and Git answers `Already up to date.` Fixing the problem on the branch and merging again only brings in the fix, not the original work. To restore the feature, **revert the revert** (`git revert <sha-of-the-revert-commit>`), then merge any fixes on top.
+The trap: Git now considers that branch's commits **already merged**. Merging the same branch again brings nothing back, and Git answers `Already up to date.` Fixing the problem on the branch and merging again only brings in the fix, not the original work. To restore the feature, **revert the revert** (`git revert <sha-of-the-revert-commit>`; Git names that commit `Reapply "Merge feature/login"`), then merge any fixes on top.
 
 ## Rebase, merge, and force-pushing safely
 
@@ -78,7 +78,12 @@ the version being merged in
 ```
 
 - `git status` lists the conflicted files; edit, `git add`, then `git merge --continue` or `git rebase --continue`. `--abort` returns to where you started.
-- **`--ours` and `--theirs` swap meaning during a rebase.** In a merge, `ours` is your current branch. In a rebase, Git is replaying your commits onto the other branch, so `ours` is the branch you're rebasing **onto** and `theirs` is **your own** commit. `git checkout --theirs file` during a rebase keeps your version.
+- **`--ours` and `--theirs` swap meaning during a rebase.** In a merge, `ours` is your current branch. In a rebase, Git is replaying your commits onto the other branch, so `ours` is the branch you're rebasing **onto** and `theirs` is **your own** commit. `git checkout --theirs file` during a rebase keeps your version. Tested on a branch `topic` conflicting with `main`:
+
+```text
+merge  --ours   = topic        rebase --ours   = main
+merge  --theirs = main         rebase --theirs = topic
+```
 - `git config --global merge.conflictStyle zdiff3` (Git 2.35+) shows the common ancestor in each conflict, which makes most conflicts much easier to resolve.
 - `git config --global rerere.enabled true` records how you resolved a conflict and replays it when the same conflict appears again, for instance on repeated rebases.
 
@@ -100,7 +105,7 @@ git bisect run ./scripts/test.sh   # exit 0 = good, 1-127 = bad, 125 = skip this
 git bisect reset
 ```
 
-With a thousand commits in between, that's about ten test runs.
+With a thousand commits in between, that's about ten test runs. In the test, `git bisect run` went through 20 commits and stopped at `change 13`, the one that introduced the bug, and `git log -S 'bug'` pointed at the same commit.
 
 ## Tags, releases and hotfixes
 
