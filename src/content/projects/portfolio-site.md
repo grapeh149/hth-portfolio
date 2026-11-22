@@ -6,19 +6,6 @@ end: 2026-11-01
 role: Solo
 tags: [Astro, TypeScript, Tailwind CSS, Markdown, Cloudflare Pages]
 summary: This website. A static, bilingual portfolio where each job and project is a Markdown file.
-todo:
-  - { text: "Build the static site with Astro content collections", done: true }
-  - { text: "English and Vietnamese content", done: true }
-  - { text: "Push the repository to GitHub", done: true }
-  - { text: "CI/CD: GitHub Actions deploys to Cloudflare Pages on every push", done: true }
-  - { text: "Custom domain with Cloudflare DNS and TLS", done: true }
-  - { text: "Publish the first note (a runbook or post-mortem)", done: true }
-  - { text: "Security headers and a Content Security Policy", done: true }
-  - { text: "Social preview image (Open Graph)", done: true }
-  - { text: "Lighthouse ≥ 95 on every page", done: true }
-  - { text: "Serve www.thaihuyhoang.me as well", done: true }
-  - { text: "Publish case studies of my work at PMAX", done: true }
-  - { text: "Move to Node 24 and upgrade Astro (security fixes)", done: true }
 ---
 
 ## Why
