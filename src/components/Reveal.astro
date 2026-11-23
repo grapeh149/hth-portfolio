@@ -12,10 +12,14 @@
   if (els.length && !reduce && "IntersectionObserver" in window) {
     const io = new IntersectionObserver(
       (entries) => {
+        // Các khối vào màn hình cùng một lượt (card cùng hàng, mục cùng danh sách) hiện cách nhau 60ms
+        let n = 0;
         for (const e of entries) {
           if (!e.isIntersecting) continue;
-          io.unobserve(e.target);
-          e.target.classList.remove("reveal-pending");
+          const el = e.target as HTMLElement;
+          io.unobserve(el);
+          el.style.setProperty("--reveal-delay", `${Math.min(n++, 5) * 60}ms`);
+          el.classList.remove("reveal-pending");
         }
       },
       { rootMargin: "0px 0px -6% 0px" },

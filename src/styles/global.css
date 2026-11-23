@@ -365,19 +365,51 @@ html:not(.js) .js-only {
 @media (prefers-reduced-motion: no-preference) {
   [data-reveal] {
     transition:
-      opacity 450ms cubic-bezier(0.22, 1, 0.36, 1),
-      translate 450ms cubic-bezier(0.22, 1, 0.36, 1);
+      opacity 450ms cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms),
+      translate 450ms cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms),
+      transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
   }
   [data-reveal].reveal-pending {
     opacity: 0;
     translate: 0 0.75rem;
   }
-  .stagger-grid > :nth-child(even) > [data-reveal],
-  .stagger-grid > [data-reveal]:nth-child(even) {
+
+  /* Chi tiết bên trong khối, chạy khi khối hiện ra (khối đã nằm trong màn hình lúc tải thì đứng yên):
+     vạch nhấn và thanh tiến độ dài ra từ trái, chấm timeline nở ra với nhịp nảy nhẹ */
+  .reveal-bar {
+    transform-origin: left;
+    transition: scale 600ms cubic-bezier(0.22, 1, 0.36, 1)
+      calc(var(--reveal-delay, 0ms) + 150ms);
+  }
+  .reveal-pending .reveal-bar {
+    scale: 0 1;
+  }
+  .timeline-dot {
     transition:
-      opacity 450ms cubic-bezier(0.22, 1, 0.36, 1) 70ms,
-      translate 450ms cubic-bezier(0.22, 1, 0.36, 1) 70ms,
-      transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+      scale 450ms cubic-bezier(0.34, 1.56, 0.64, 1)
+        calc(var(--reveal-delay, 0ms) + 100ms),
+      opacity 300ms ease-out calc(var(--reveal-delay, 0ms) + 100ms);
+  }
+  .reveal-pending .timeline-dot {
+    scale: 0.3;
+    opacity: 0;
+  }
+
+  /* Hero: badge, vai trò, địa điểm, nút hiện lần lượt một lần khi tải.
+     Tên và đoạn giới thiệu (ứng viên LCP) hiện ngay, không animate. */
+  .hero-in {
+    animation: hero-in 400ms cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0ms) both;
+  }
+
+  /* Nút: lún nhẹ khi nhấn */
+  .btn:active {
+    scale: 0.97;
+  }
+}
+@keyframes hero-in {
+  from {
+    opacity: 0;
+    translate: 0 0.375rem;
   }
 }
 
@@ -408,8 +440,8 @@ html:not(.js) .js-only {
 .card-lift {
   transition:
     transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 450ms cubic-bezier(0.22, 1, 0.36, 1),
-    translate 450ms cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 450ms cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms),
+    translate 450ms cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms);
 }
 .card-lift::before {
   content: "";
@@ -433,7 +465,8 @@ html:not(.js) .js-only {
     color 150ms,
     background-color 150ms,
     border-color 150ms,
-    opacity 150ms;
+    opacity 150ms,
+    scale 100ms ease-out;
 }
 
 /* Menu: gạch chân chạy ra từ trái khi rê chuột, giữ nguyên ở trang hiện tại */
