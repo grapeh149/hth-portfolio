@@ -26,8 +26,12 @@ const t = useTranslations(Astro.props.lang);
 <script>
   const btn = document.getElementById("back-to-top");
   if (btn) {
+    // Chỉ ghi DOM khi trạng thái đổi: ghi attribute ở mỗi sự kiện scroll bắt trình duyệt tính lại style liên tục
+    let shown: boolean | undefined;
     const update = () => {
       const visible = window.scrollY > 400;
+      if (visible === shown) return;
+      shown = visible;
       btn.dataset.visible = String(visible);
       btn.tabIndex = visible ? 0 : -1;
       btn.setAttribute("aria-hidden", String(!visible));
