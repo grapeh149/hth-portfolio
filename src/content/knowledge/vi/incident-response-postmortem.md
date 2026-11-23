@@ -3,7 +3,20 @@ title: "Xử lý sự cố và postmortem: mức độ nghiêm trọng, mười 
 summary: Cách điều hành một sự cố để nó kết thúc nhanh hơn, từ tuyên bố sự cố và đặt mức độ, giảm thiểu thiệt hại trước khi tìm nguyên nhân gốc, incident commander và các vai trò khác, những bản cập nhật người khác dùng được, giữ lại bằng chứng, cho tới postmortem không đổ lỗi với các việc cần làm thật sự được hoàn thành, và trực on-call một cách bền vững.
 ---
 
-Bài này đi theo các thực hành trong sách *Site Reliability Engineering* của Google (các chương "Managing Incidents" và "Postmortem Culture") và hướng dẫn xử lý sự cố công khai của PagerDuty, điều chỉnh cho team nhỏ. Các lệnh kỹ thuật cho từng tầng nằm trong các bài khác: [xử lý server Linux](/vi/knowledge/linux-server-essentials/#năm-phút-đầu-tiên-với-một-server-có-vấn-đề), [Kubernetes](/vi/knowledge/kubernetes-essentials/#khi-pod-không-chạy), [mạng](/vi/knowledge/networking-fundamentals/#debug-theo-từng-tầng), [nginx 502/504](/vi/knowledge/nginx-reverse-proxy/#khi-có-sự-cố-mã-trạng-thái-và-dòng-log-tương-ứng).
+Dành cho kỹ sư trực on-call và trưởng nhóm muốn sự cố kết thúc nhanh hơn và ít xảy ra hơn; không cần công cụ gì. Các thực hành đi theo sách *Site Reliability Engineering* của Google (các chương "Managing Incidents" và "Postmortem Culture") và hướng dẫn xử lý sự cố công khai của PagerDuty, đọc lại tháng 11/2026 và điều chỉnh cho team nhỏ. Bài không có lệnh để chạy: các bước kỹ thuật cho từng tầng nằm ở [xử lý server Linux](/vi/knowledge/linux-server-essentials/#năm-phút-đầu-tiên-với-một-server-có-vấn-đề), [Kubernetes](/vi/knowledge/kubernetes-essentials/#khi-pod-không-chạy), [mạng](/vi/knowledge/networking-fundamentals/#debug-theo-từng-tầng) và [nginx 502/504](/vi/knowledge/nginx-reverse-proxy/#khi-có-sự-cố-mã-trạng-thái-và-dòng-log-tương-ứng).
+
+## Hình dạng của một sự cố
+
+```plaintext
+    bắt đầu   cảnh báo   ack tuyên bố   giảm thiểu   kết thúc
+ ──────┬──────────┬───────┬──────┬───────────┬───────────┬────▶
+       │◀ detect ▶│
+       │◀────── thời gian giảm thiểu ───────▶│
+       │◀───────────── thời gian của sự cố ─────────────▶│
+```
+
+- **Phát hiện (detect)** là khoảng từ lúc người dùng bị ảnh hưởng tới lúc có người được báo; khoảng này dài nghĩa là thiếu giám sát, và bản thân điều đó đã là lý do để viết postmortem.
+- **Đã giảm thiểu** nghĩa là người dùng không còn bị ảnh hưởng, dù chưa biết nguyên nhân. **Đã kết thúc** nghĩa là tình trạng đó đã giữ ổn và các biện pháp tạm thời đã được nắm rõ. Phần còn lại của bài là cách thu ngắn từng khoảng, rồi làm cho sự cố tiếp theo khó xảy ra hơn.
 
 ## Thế nào là sự cố, và nghiêm trọng tới đâu
 
@@ -122,6 +135,17 @@ Việc cần làm         Mỗi việc có người phụ trách, mức ưu tiê
 - **Tabletop exercise**: đi qua một kịch bản ("database chính mất rồi") trong một buổi họp, dùng runbook thật.
 - **Game day**: cố ý làm hỏng một thứ trong môi trường an toàn và chạy toàn bộ quy trình xử lý sự cố.
 - **Luân phiên vai trò incident commander**, để quy trình không phụ thuộc vào một người.
+
+## Khi chính việc xử lý sự cố trục trặc
+
+| Triệu chứng | Nguyên nhân | Cách xử lý |
+|---|---|---|
+| Ai cũng đang debug, chưa ai gửi cập nhật | Không có incident commander | Chỉ định một người, kể cả tạm thời; IC thôi debug |
+| Hai người cùng đổi production một lúc và tình hình tệ hơn | Không ai điều phối thay đổi | Mọi thay đổi đi qua IC và được báo trong channel trước |
+| Các bên liên quan liên tục hỏi "có gì mới chưa?" trong channel sự cố | Cập nhật không đều hoặc không có | Nhịp cập nhật cố định, đăng ở một channel riêng cho các bên liên quan |
+| Sự cố đóng rồi, một giờ sau lại xảy ra | Đóng ngay khi biểu đồ đầu tiên xanh lại | Chỉ đóng sau một khoảng ổn định, và giữ biện pháp giảm thiểu tới khi bản sửa được deploy |
+| Cùng sự cố đó lặp lại vài tháng sau | Action item của postmortem không bao giờ được làm | Mỗi action item có người phụ trách và hạn, được theo dõi tới khi đóng |
+| Người trực on-call kiệt sức và phản ứng chậm | Quá nhiều lần gọi mà không cần làm gì | Rà cảnh báo hằng tuần; xoá hoặc hạ mức các cảnh báo không ai cần xử lý |
 
 ## Đi xa hơn
 

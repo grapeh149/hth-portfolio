@@ -198,19 +198,7 @@ That's a home fiber line using PPPoE; test your own path by replacing `1.1.1.1` 
 
 ## DNS and TLS
 
-The DNS records you'll actually use:
-
-| Record | Use |
-|---|---|
-| `A` / `AAAA` | Name to IPv4 / IPv6 address |
-| `CNAME` | Name to another name. It can't share a name with other records, so it can't sit at the zone apex (`example.com`); providers offer flattening or alias records for that |
-| `MX` | Mail servers for the domain |
-| `TXT` | Free text: SPF, DKIM, domain verification |
-| `NS` | The nameservers that are authoritative for a zone |
-| `PTR` | Reverse lookup, IP to name |
-| `CAA` | Which certificate authorities may issue certificates for the domain |
-
-Before a migration, lower the TTL (to 300 seconds, for example) at least one old TTL ahead of time, so the switch takes effect quickly. And remember that `dig` asks DNS servers directly, while applications go through `/etc/nsswitch.conf`, which normally reads `/etc/hosts` first. To see what an application will get, use `getent hosts name`.
+The DNS records you'll use, how a resolver finds an answer, TTLs during a migration and why `dig` and applications can disagree are in [DNS debugging](/knowledge/dns-debugging-cloudflare/).
 
 TLS failures are almost always one of four: an expired certificate, a name that doesn't match, a wrong clock, or a server that doesn't send its intermediate certificate (browsers often fill that gap, curl and most libraries don't, so "it works in the browser" proves little). How to check each one is in [TLS certificates and secrets](/knowledge/tls-certificates-secrets/#the-commands-youll-use).
 

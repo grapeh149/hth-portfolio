@@ -6,7 +6,20 @@ tags: [Incident response, Postmortem, SRE, On-call]
 created: 2026-11-22
 ---
 
-This note follows the practices in Google's *Site Reliability Engineering* book (the chapters "Managing Incidents" and "Postmortem Culture") and PagerDuty's public incident response guide, adapted to small teams. The technical commands for each layer are in the other notes: [Linux triage](/knowledge/linux-server-essentials/#the-first-five-minutes-on-a-sick-server), [Kubernetes](/knowledge/kubernetes-essentials/#when-a-pod-wont-run), [networking](/knowledge/networking-fundamentals/#debugging-layer-by-layer), [nginx 502/504](/knowledge/nginx-reverse-proxy/#when-it-breaks-status-codes-and-their-log-lines).
+For on-call engineers and team leads who want incidents to end faster and happen less often; no tooling is assumed. The practices follow Google's *Site Reliability Engineering* book (the chapters "Managing Incidents" and "Postmortem Culture") and PagerDuty's public incident response guide, re-read in November 2026 and adapted to small teams. There are no commands to run here: the technical steps for each layer are in [Linux triage](/knowledge/linux-server-essentials/#the-first-five-minutes-on-a-sick-server), [Kubernetes](/knowledge/kubernetes-essentials/#when-a-pod-wont-run), [networking](/knowledge/networking-fundamentals/#debugging-layer-by-layer) and [nginx 502/504](/knowledge/nginx-reverse-proxy/#when-it-breaks-status-codes-and-their-log-lines).
+
+## The shape of an incident
+
+```plaintext
+    impact      alert    ack declared    mitigated   resolved
+ ──────┬──────────┬───────┬──────┬───────────┬───────────┬────▶
+       │◀ detect ▶│
+       │◀──────── time to mitigate ─────────▶│
+       │◀────────────── incident duration ──────────────▶│
+```
+
+- **Detection** is the gap between users being hurt and someone being alerted; a long one means monitoring is missing, and is itself a reason for a postmortem.
+- **Mitigated** means users are no longer hurt, even if the cause is unknown. **Resolved** means it has stayed that way and temporary measures are understood. The rest of this note is about shrinking each span, then making the next incident less likely.
 
 ## What counts as an incident, and how bad it is
 
@@ -126,6 +139,17 @@ Action items       Each with an owner, a priority and a due date, labelled
 - **Tabletop exercises**: walk through a scenario ("the primary database is gone") in a meeting, using the real runbooks.
 - **Game days**: break something on purpose in a safe environment and run the full incident process.
 - **Rotate the incident commander role**, so the process doesn't depend on one person.
+
+## When the response itself goes wrong
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| Everyone is debugging, nobody has sent an update | No incident commander | Name one, even temporarily; the IC stops debugging |
+| Two people change production at the same time and the picture gets worse | Nobody coordinates changes | Every change goes through the IC and is announced in the channel first |
+| Stakeholders keep asking "any news?" in the incident channel | Updates are irregular or missing | A fixed update rhythm, posted to a separate stakeholder channel |
+| The incident is closed and comes back an hour later | Closed when the first graph turned green | Close only after a stable period, and keep the mitigation until the fix ships |
+| The same incident happens again months later | Postmortem action items were never done | Owners and due dates on every action item, reviewed until closed |
+| On-call people are exhausted and slow to respond | Too many pages that need no action | Weekly alert review; delete or downgrade alerts nobody acts on |
 
 ## Going further
 

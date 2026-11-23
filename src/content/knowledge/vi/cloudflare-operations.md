@@ -3,101 +3,123 @@ title: "Cloudflare cho vận hành: proxy, chế độ SSL, cache, lỗi 52x, IP
 summary: Điều gì thay đổi khi một bản ghi DNS được proxy, nên dùng chế độ SSL/TLS nào và vì sao Flexible gây vòng lặp chuyển hướng, Cloudflare quyết định cache cái gì, ý nghĩa của từng lỗi 52x và nên tìm ở đâu, lấy IP thật của người dùng ở origin, và ngăn kẻ tấn công đi vòng qua Cloudflare bằng firewall, authenticated origin pull hoặc Tunnel.
 ---
 
-Các giới hạn và hành vi trong bài đã được đối chiếu với tài liệu Cloudflare vào tháng 11/2026; các header response lấy từ chính site này, vốn chạy sau Cloudflare, và cấu hình Tunnel đã được kiểm bằng `cloudflared` 2026.11. Sự cố uỷ quyền DNS và lỗi 1000 xem ở [Debug DNS](/vi/knowledge/dns-debugging-cloudflare/); deploy lên Pages xem ở [Cloudflare Pages với GitHub Actions](/vi/knowledge/cloudflare-pages-github-actions/).
+Dành cho người chạy site hay API phía sau proxy của Cloudflare; cần biết DNS và TLS cơ bản ([Debug DNS](/vi/knowledge/dns-debugging-cloudflare/), [Chứng chỉ TLS](/vi/knowledge/tls-certificates-secrets/)). Các giới hạn và hành vi được đối chiếu lại với tài liệu Cloudflare ngày 2026-11-23; header response lấy từ chính site này, vốn chạy sau Cloudflare, và cấu hình Tunnel được kiểm bằng `cloudflared` 2026.11.1. Deploy lên Pages nằm ở [Deploy lên Cloudflare Pages bằng GitHub Actions](/vi/knowledge/cloudflare-pages-github-actions/).
 
 ## "Proxied" thay đổi những gì
 
-Bản ghi DNS có đám mây cam (**proxied**) hoạt động rất khác với bản ghi đám mây xám (**DNS only**):
+Bản ghi DNS có đám mây cam (**proxied**) hành xử rất khác bản ghi đám mây xám (**DNS only**): câu trả lời DNS là **địa chỉ IP của Cloudflare**, và mỗi request đi qua hai kết nối tách biệt.
 
-- DNS trả về **địa chỉ IP của Cloudflare**, không phải IP của origin. Người dùng kết nối tới data center Cloudflare gần nhất, rồi Cloudflare mở một **kết nối riêng** tới origin. TLS, cache, WAF và rate limit đều diễn ra ở giữa.
-- Chỉ HTTP và HTTPS trên một số cổng nhất định được proxy: 80, 8080, 8880, 2052, 2082, 2086, 2095 cho HTTP và 443, 2053, 2083, 2087, 2096, 8443 cho HTTPS. **SSH, database, mail (đích của MX) và các giao thức khác phải để DNS only**, không thì đơn giản là không kết nối được.
-- IP của origin chỉ được giấu chừng nào không có gì khác làm lộ nó: một bản ghi đám mây xám trên cùng server, lịch sử DNS cũ, hoặc server tự gửi email đi.
-- Mọi response đều có header `cf-ray` (ID của request, kết thúc bằng mã data center) và `server: cloudflare`. Đưa ray ID khi hỏi Cloudflare support về một request cụ thể.
+```plaintext
+ người dùng
+   │ kết nối 1: TLS với chứng chỉ edge của Cloudflare
+   ▼
+┌───────────────────────────────┐  cache, WAF, rate limit,
+│ edge Cloudflare (PoP gần nhất)│  Access; thêm cf-ray
+└───────────────┬───────────────┘
+                │ kết nối 2: do chế độ SSL/TLS quyết định
+                │ (Flexible = HTTP trần); lỗi ở đây = 52x
+                ▼
+┌───────────────────────────────┐  thấy IP của Cloudflare;
+│ origin: nginx, app, Tunnel    │  IP người dùng nằm trong
+└───────────────────────────────┘  CF-Connecting-IP
+```
 
-```bash
-curl -sI https://thaihuyhoang.me/ | grep -iE '^(server|cf-ray|cf-cache-status):'
-# server: cloudflare
-# cf-cache-status: DYNAMIC
-# cf-ray: a5e8ee0acad10960-HKG
+- **PoP** (point of presence) là một data center của Cloudflare; người dùng tới PoP gần nhất.
+- Chỉ HTTP và HTTPS trên một số cổng được proxy: 80, 8080, 8880, 2052, 2082, 2086, 2095 cho HTTP và 443, 2053, 2083, 2087, 2096, 8443 cho HTTPS. Mặc định chỉ cổng 80, 443 và 8080 được cache. **SSH, database, mail (đích của MX) và các giao thức khác phải để DNS only**, nếu không sẽ không kết nối được.
+- IP của origin chỉ được giấu chừng nào không có gì khác làm lộ nó: một bản ghi đám mây xám trên cùng server, lịch sử DNS cũ, hoặc server tự gửi email trực tiếp.
+- Response nào cũng có header `cf-ray` (ID của request, kết thúc bằng mã data center) và `server: cloudflare`. Đưa ray ID khi hỏi support của Cloudflare về một request.
+
+```text
+$ curl -sI https://thaihuyhoang.me/ | grep -iE '^(server|cf-ray|cf-cache-status):'
+server: cloudflare
+cf-cache-status: DYNAMIC
+cf-ray: a5ef15746a3ba8d5-SIN
 ```
 
 ## Các chế độ mã hoá SSL/TLS
 
-Có hai kết nối TLS: người dùng → Cloudflare và Cloudflare → origin. Chế độ mã hoá quyết định kết nối thứ hai.
+Chế độ mã hoá quyết định kết nối 2. Các zone đang được chuyển dần sang **Automatic SSL/TLS**, chế độ mặc định, tự chọn chế độ an toàn nhất mà origin hỗ trợ và không bao giờ hạ một thiết lập đang có. Các chế độ tự chọn:
 
 | Chế độ | Cloudflare → origin | Có nên dùng? |
 |---|---|---|
-| Off | HTTP thường, và người dùng cũng chỉ có HTTP | Không |
-| Flexible | HTTP thường tới origin, trong khi người dùng thấy HTTPS | Tránh: traffic tới origin không được mã hoá |
-| Full | HTTPS tới origin, chứng chỉ nào cũng được chấp nhận (kể cả tự ký hay hết hạn) | Chỉ là bước trung gian ngắn để lên Full (strict) |
-| **Full (strict)** | HTTPS tới origin, chứng chỉ phải hợp lệ và khớp hostname | **Có** |
+| Off | HTTP trần, và người dùng cũng nhận HTTP | Không |
+| Flexible | HTTP trần tới origin, trong khi người dùng thấy HTTPS | Tránh: traffic tới origin không được mã hoá |
+| Full | HTTPS tới origin khi người dùng dùng HTTPS, **không kiểm** chứng chỉ (tự ký, hết hạn, sai tên đều được chấp nhận) | Chỉ là bước tạm để tiến tới Full (strict) |
+| **Full (strict)** | Như Full, nhưng chứng chỉ phải hợp lệ (CA công khai hoặc Cloudflare Origin CA) và khớp tên host | **Có** |
+| Strict (SSL-Only Origin Pull) | Luôn HTTPS tới origin và kiểm chứng chỉ, kể cả khi người dùng vào bằng HTTP | Khi origin không bao giờ được nhận HTTP trần |
 
-- **Vòng lặp chuyển hướng kinh điển**: ở chế độ Flexible, Cloudflare nói chuyện với origin bằng HTTP; origin chuyển hướng HTTP sang HTTPS; Cloudflare lại đi tiếp bằng HTTP; trình duyệt kết thúc với `ERR_TOO_MANY_REDIRECTS`. Chuyển sang Full (strict) với một chứng chỉ trên origin sẽ hết.
-- Chứng chỉ origin cho Full (strict) có thể là chứng chỉ công khai (Let's Encrypt) hoặc chứng chỉ **Cloudflare Origin CA**. Chứng chỉ Origin CA chỉ được Cloudflare tin, trình duyệt thì không, nên dùng tốt khi đứng sau proxy và vô dụng nếu có lúc bạn tắt proxy.
-- Bật **Always Use HTTPS** ở edge thay vì chuyển hướng ở origin, và đặt HSTS hoặc ở Cloudflare hoặc ở origin, đừng đặt cả hai với giá trị khác nhau.
+- **Vòng lặp chuyển hướng kinh điển**: ở chế độ Flexible, Cloudflare nói HTTP với origin; origin chuyển hướng HTTP sang HTTPS; Cloudflare lại theo bằng HTTP; trình duyệt dừng với `ERR_TOO_MANY_REDIRECTS`. Chuyển sang Full (strict) kèm chứng chỉ trên origin là hết.
+- Chứng chỉ origin cho Full (strict): dùng chứng chỉ công khai (Let's Encrypt) hoặc chứng chỉ **Cloudflare Origin CA**. Chứng chỉ Origin CA chỉ Cloudflare tin, trình duyệt thì không, nên dùng sau proxy thì ổn và vô dụng nếu có ngày bạn tắt proxy.
+- Bật **Always Use HTTPS** ở edge thay vì chuyển hướng trên origin (site này: `http://` trả `301` sang `https://`), và chỉ đặt HSTS ở một nơi.
 
 ## Cache
 
-- Mặc định Cloudflare cache theo **phần mở rộng của file** (ảnh, CSS, JS, font, file nén…), và **không cache HTML hay JSON**. Cloudflare tôn trọng `Cache-Control` của origin; `private`, `no-store`, `no-cache`, `max-age=0` và header `Set-Cookie` đều khiến response không được cache.
-- Header response `cf-cache-status` cho biết chuyện gì đã xảy ra:
+- Mặc định Cloudflare cache theo **phần mở rộng của file** (ảnh, CSS, JS, font, file nén…) và **không cache HTML hay JSON**. Nó tôn trọng `Cache-Control` của origin: `private`, `no-store` và header `Set-Cookie` làm response không được cache; `no-cache` và `max-age=0` thì vẫn lưu nhưng mỗi lần đều xác thực lại với origin.
+- Header `cf-cache-status` của response cho biết chuyện gì đã xảy ra:
 
 | Giá trị | Ý nghĩa |
 |---|---|
 | `HIT` | Lấy từ cache của Cloudflare |
-| `MISS` | Không có trong cache; lấy từ origin (và có lẽ giờ đã được cache) |
-| `EXPIRED` / `REVALIDATED` | Có trong cache nhưng đã cũ; lấy lại / xác nhận không đổi |
-| `STALE` / `UPDATING` | Phục vụ nội dung cũ trong lúc (hoặc vì) origin không tới được hoặc đang được làm mới |
-| `BYPASS` | Origin hoặc một rule bảo không cache response này |
-| `DYNAMIC` | Mặc định không đủ điều kiện cache (HTML, response của API) |
+| `MISS` | Đủ điều kiện nhưng chưa có trong cache; lấy từ origin |
+| `EXPIRED` | Có trong cache nhưng đã hết hạn; lấy lại từ origin |
+| `REVALIDATED` | Có trong cache và đã cũ, nhưng origin xác nhận chưa đổi |
+| `UPDATING` | Đã hết hạn, vẫn trả từ cache trong khi origin làm mới ở nền |
+| `STALE` | Đã hết hạn, trả từ cache vì không liên lạc được origin |
+| `BYPASS` | Đủ điều kiện lúc nhận request, nhưng response của origin không cache được (do header hoặc rule) |
+| `DYNAMIC` | Mặc định không đủ điều kiện (HTML, response API); không tra cache chút nào |
+| `NONE` / `UNKNOWN` | Cloudflare tự tạo response (một Worker, WAF chặn, một lần chuyển hướng) |
 
-Trên site này, các trang trả về `DYNAMIC`, còn các asset có fingerprint trả về `HIT` với `cache-control: public, max-age=31536000, immutable`. Đó là mẫu nên hướng tới: **đặt hash nội dung vào tên file asset** và cache chúng một năm; không bao giờ phải purge.
-- Để cache HTML hay response của API, hoặc bỏ qua cache cho một đường dẫn, dùng **Cache Rules**. Purge theo URL sau khi deploy nếu HTML được cache; "Purge everything" đổ một đợt traffic lớn về origin.
-- **Page Rules là cơ chế cũ.** Cloudflare đang chuyển chúng sang Cache Rules, Configuration Rules, Redirect Rules và Origin Rules; dùng những loại này cho mọi thứ mới.
+Trên site này, các trang trả `DYNAMIC` (`cache-control: public, max-age=0, must-revalidate`), còn asset có fingerprint trả `HIT` với `cache-control: public, max-age=31536000, immutable`. Đó là mẫu nên nhắm tới: **đưa hash nội dung vào tên file asset** và cache chúng một năm; không bao giờ phải purge.
 
-## Lỗi 52x: ý nghĩa và nên tìm ở đâu
+- Muốn cache HTML hay response API, hoặc bỏ cache cho một đường dẫn, dùng **Cache Rules**. Nếu HTML được cache thì purge theo URL sau mỗi lần deploy; "Purge everything" dội một đợt traffic về origin.
+- **Page Rules đã deprecated.** Việc gì mới thì dùng Cache Rules, Configuration Rules, Redirect Rules và Origin Rules.
 
-| Lỗi | Ý nghĩa | Nguyên nhân thường gặp |
+## Lỗi: ý nghĩa và nên tìm ở đâu
+
+| Lỗi hoặc triệu chứng | Ý nghĩa | Nguyên nhân thường gặp |
 |---|---|---|
-| 520 | Origin trả về response lạ hoặc rỗng | Ứng dụng crash giữa chừng, reset kết nối, hoặc gửi header quá lớn |
-| 521 | Origin từ chối kết nối | Web server chết, hoặc firewall từ chối các dải IP của Cloudflare |
-| 522 | Kết nối tới origin bị timeout | Security group hoặc firewall âm thầm bỏ gói từ IP Cloudflare, origin quá tải, hoặc bản ghi DNS trỏ nhầm IP |
-| 523 | Không tới được origin | Sai địa chỉ IP, hoặc mạng/định tuyến của origin đang hỏng |
-| 524 | Kết nối được nhưng không có response HTTP trong proxy read timeout (mặc định 125 giây) | Request chậm: export, báo cáo, query dài |
-| 525 | Bắt tay TLS với origin thất bại (Full hoặc Full (strict)) | Không có gì lắng nghe TLS trên cổng 443, sai SNI, không có phiên bản TLS hay cipher chung |
+| 520 | Origin trả về response lạ hoặc rỗng | App crash giữa chừng, reset kết nối, hoặc gửi header quá lớn |
+| 521 | Origin từ chối kết nối | Web server đang tắt, hoặc firewall chặn dải IP của Cloudflare |
+| 522 | Kết nối tới origin bị timeout | Security group hay firewall lặng lẽ bỏ gói từ IP Cloudflare, origin quá tải, hoặc bản ghi trỏ sai IP |
+| 523 | Không tới được origin | Sai địa chỉ IP, hoặc mạng hay routing của origin đang hỏng |
+| 524 | Đã kết nối, nhưng không có HTTP response trong Proxy Read Timeout (125 giây) | Request chậm: export, báo cáo, query dài |
+| 525 | Bắt tay TLS với origin thất bại (Full hoặc Full (strict)) | Không có gì nghe TLS ở cổng 443, sai SNI, không chung phiên bản TLS hay cipher |
 | 526 | Chứng chỉ của origin không hợp lệ (Full (strict)) | Hết hạn, tự ký, hoặc cấp cho tên khác |
-| 530 | Đi kèm với một lỗi 1xxx | Với Cloudflare Tunnel, thường là tunnel chưa kết nối |
+| 530 | Hiện kèm một lỗi 1xxx | Với Cloudflare Tunnel, thường là tunnel chưa kết nối |
+| `ERR_TOO_MANY_REDIRECTS` | Vòng lặp chuyển hướng | Chế độ Flexible cộng với chuyển hướng HTTP sang HTTPS trên origin |
+| Lỗi 1000 | Bản ghi được proxy trỏ về IP của Cloudflare | [Debug DNS](/vi/knowledge/dns-debugging-cloudflare/) |
+| `413` khi upload file lớn | Body của request vượt giới hạn gói: 100 MB với Free và Pro, 200 MB với Business | Upload thẳng lên storage (presigned URL của S3/R2) |
 
-Cách khoanh vùng:
+Khoanh vùng một lỗi 52x:
 
-1. **Hỏi thẳng origin, bỏ qua Cloudflare**, từ một máy được phép tới origin: `curl -sv --resolve app.example.com:443:<ip-origin> https://app.example.com/health`. Nếu cách này cũng lỗi, vấn đề nằm ở origin, không phải Cloudflare.
-2. **Xem log của origin** tìm request từ IP của Cloudflare ở thời điểm đó. Không có dòng log nào chỉ ra vấn đề mạng (521, 522, 523); có lỗi trong log chỉ ra vấn đề ứng dụng (520, 524).
-3. **Với 524**, việc chạy lâu không nên nằm trong một request HTTP: hãy khởi động một job chạy nền rồi hỏi kết quả sau. (Gói Enterprise có thể tăng timeout.)
-4. **Với 525/526**, kiểm chứng chỉ của origin như Cloudflare thấy: `openssl s_client -connect <ip-origin>:443 -servername app.example.com` ([đọc output](/vi/knowledge/tls-certificates-secrets/#các-lệnh-sẽ-dùng)).
+1. **Hỏi thẳng origin, bỏ qua Cloudflare**, từ một máy được phép tới nó: `curl -sv --resolve app.example.com:443:<origin-ip> https://app.example.com/health`. Nếu cũng lỗi thì vấn đề ở origin, không phải Cloudflare.
+2. **Xem log của origin** tìm request từ IP Cloudflare vào thời điểm đó. Không có dòng log nào là dấu hiệu lỗi mạng (521, 522, 523); có lỗi trong log là dấu hiệu lỗi ứng dụng (520, 524).
+3. **Với 524**, việc chạy lâu không nên là một HTTP request duy nhất: khởi động job chạy nền rồi hỏi kết quả định kỳ. Chỉ gói Enterprise mới nâng được timeout (tới 6.000 giây).
+4. **Với 525/526**, kiểm chứng chỉ của origin theo cách Cloudflare nhìn thấy: `openssl s_client -connect <origin-ip>:443 -servername app.example.com` ([đọc output](/vi/knowledge/tls-certificates-secrets/#các-lệnh-sẽ-dùng)).
 
-Vài giới hạn khác đáng biết: body request giới hạn 100 MB ở gói Free và Pro (200 MB ở Business), khiến upload lớn hỏng với lỗi 413; WebSocket được proxy; HTTP/3 có ở edge bất kể origin có hỗ trợ hay không.
+WebSocket được proxy, và HTTP/3 có sẵn ở edge bất kể origin hỗ trợ gì.
 
 ## IP thật của người dùng ở origin
 
-Đứng sau proxy, mọi request tới origin đều từ địa chỉ của Cloudflare. IP của người dùng nằm trong header **`CF-Connecting-IP`** (và được nối vào `X-Forwarded-For`). Trong nginx, khôi phục nó bằng module real IP, chỉ tin header này khi đến từ các dải của Cloudflare:
+Phía sau proxy, mọi request tới origin đều từ địa chỉ của Cloudflare. IP của người dùng nằm trong header **`CF-Connecting-IP`** (và được nối thêm vào `X-Forwarded-For`). Trong nginx, khôi phục nó bằng module real IP, chỉ tin header này khi tới từ dải IP của Cloudflare:
 
 ```nginx
-# Các dải của Cloudflare: https://www.cloudflare.com/ips-v4 và /ips-v6 (giữ danh sách luôn đồng bộ)
+# Dải IP của Cloudflare: https://www.cloudflare.com/ips-v4 và /ips-v6 (luôn giữ đồng bộ)
 set_real_ip_from 173.245.48.0/20;
 set_real_ip_from 103.21.244.0/22;
-set_real_ip_from 103.22.200.0/22;
 # ... mọi dải trong cả hai danh sách
 real_ip_header CF-Connecting-IP;
 ```
 
-Danh sách thỉnh thoảng thay đổi, nên hãy sinh file này từ hai URL trên bằng công cụ quản lý cấu hình thay vì dán một lần rồi thôi. Thiếu nó, log, rate limit và allowlist IP ở origin đều thấy Cloudflare thay vì người dùng ([chi tiết với nginx](/vi/knowledge/nginx-reverse-proxy/#một-cấu-hình-reverse-proxy-đầy-đủ)).
+Hãy sinh file này từ hai URL trên bằng công cụ quản lý cấu hình, vì danh sách thỉnh thoảng thay đổi. Vì sao tin header này từ bất kỳ ai khác sẽ cho client giả IP, kèm phép thử: [Nginx làm reverse proxy](/vi/knowledge/nginx-reverse-proxy/#một-cấu-hình-reverse-proxy-đầy-đủ).
 
 ## Không cho ai đi vòng qua Cloudflare
 
-Nếu origin nhận traffic từ mọi nơi, kẻ tấn công tìm ra IP của nó sẽ bỏ qua được WAF, rate limit và chống DDoS. Ba cách để chặn, từ đơn giản tới chặt chẽ nhất:
+Nếu origin nhận traffic từ mọi nơi, kẻ tấn công tìm được IP của nó sẽ bỏ qua WAF, rate limit và chống DDoS. Ba cách bịt lỗ hổng đó, từ đơn giản tới mạnh nhất:
 
-- **Firewall chỉ cho IP của Cloudflare**: chỉ mở 80/443 trên security group hoặc firewall của origin cho các dải đã công bố của Cloudflare.
-- **Authenticated Origin Pulls**: Cloudflare trình một chứng chỉ client cho origin (mTLS), và origin từ chối kết nối không có nó. Dùng chứng chỉ dùng chung của Cloudflare thì request đi qua các tài khoản Cloudflare khác vẫn lọt; hãy upload chứng chỉ riêng (per-hostname) để chặn cả những request đó.
-- **Cloudflare Tunnel**: `cloudflared` chạy cạnh ứng dụng và mở các kết nối **chỉ đi ra** tới Cloudflare. Origin không cần IP công khai và không cần mở bất kỳ cổng chiều vào nào.
+- **Firewall chỉ cho IP của Cloudflare**: chỉ mở 80/443 trên security group hay firewall của origin cho các dải IP Cloudflare công bố.
+- **Authenticated Origin Pulls**: Cloudflare trình một chứng chỉ client cho origin (mTLS), và origin từ chối kết nối không có nó. Chứng chỉ global được mọi tài khoản Cloudflare dùng chung, nên nó chỉ chứng minh request đi qua Cloudflare; muốn chứng minh request đến từ **tài khoản của bạn** thì tải chứng chỉ riêng lên (mức zone hoặc theo hostname). Nó không áp dụng ở chế độ Off hay Flexible, và không dùng được cùng Tunnel.
+- **Cloudflare Tunnel**: `cloudflared` chạy cạnh app và chỉ mở kết nối **đi ra** tới Cloudflare. Origin không cần IP công khai và không cần mở cổng vào nào.
 
 ```yaml
 # /etc/cloudflared/config.yml
@@ -112,25 +134,29 @@ ingress:
   - service: http_status:404 # rule bắt-tất-cả bắt buộc ở cuối
 ```
 
-```bash
-cloudflared tunnel --config /etc/cloudflared/config.yml ingress validate
-cloudflared tunnel --config /etc/cloudflared/config.yml ingress rule https://grafana.example.com/d/abc   # rule nào khớp?
+```text
+$ cloudflared tunnel --config /etc/cloudflared/config.yml ingress validate
+OK
+$ cloudflared tunnel --config /etc/cloudflared/config.yml ingress rule https://grafana.example.com/d/abc
+Matched rule #1
+	hostname: grafana.example.com
+	service: http://localhost:3000
 ```
 
-Thiếu rule bắt-tất-cả ở cuối, bước kiểm sẽ báo `The last ingress rule must match all URLs`. Tunnel cũng có thể tạo và cấu hình hoàn toàn từ dashboard, khi đó `cloudflared` chỉ cần token.
+Thiếu rule bắt-tất-cả ở cuối, việc kiểm tra thất bại với `The last ingress rule must match all URLs (i.e. it should not have a hostname or path filter)`. Tunnel cũng có thể được tạo và cấu hình hoàn toàn từ dashboard, khi đó `cloudflared` chỉ cần token.
 
-**Công cụ nội bộ** (Grafana, trang quản trị, staging) không nên nằm trên internet mở, kể cả khi đứng sau Cloudflare. Hãy đặt chúng sau **Cloudflare Access** (Zero Trust): người dùng đăng nhập bằng identity provider của công ty trước khi bất kỳ request nào tới được ứng dụng.
+**Công cụ nội bộ** (Grafana, trang admin, staging) không nên nằm trên internet mở kể cả khi đứng sau Cloudflare. Đặt chúng sau **Cloudflare Access** (Zero Trust): người dùng đăng nhập bằng identity provider của bạn trước khi bất kỳ request nào tới được app.
 
 ## Những thiết lập bảo mật nên biết
 
-- **WAF managed rules** chặn các kiểu tấn công phổ biến (SQL injection, các CVE đã biết); với API, bắt đầu ở chế độ ghi log, rồi mới chặn.
-- **Rate limiting rules** bảo vệ trang đăng nhập và endpoint tốn kém, ngay ở edge trước khi traffic tới origin.
-- **Under Attack Mode** đặt một bước thử thách trước mọi người dùng trong lúc bị tấn công; nó làm hỏng client API, nên giới hạn phạm vi bằng rule khi có thể.
-- Giới hạn API token chỉ với các zone và quyền mà công cụ cần, và quản lý zone, bản ghi, rule bằng Cloudflare Terraform provider để thay đổi được review như code ([Terraform](/vi/knowledge/terraform-essentials/)).
+- **WAF managed rules** chặn các kiểu tấn công phổ biến (SQL injection, CVE đã biết); với API, bắt đầu ở chế độ log rồi mới chặn.
+- **Rate limiting rules** bảo vệ trang đăng nhập và các endpoint tốn kém ngay ở edge, trước khi traffic tới origin.
+- **Under Attack Mode** đặt một thử thách trước mọi người dùng trong lúc bị tấn công; nó làm hỏng client API, nên giới hạn phạm vi bằng rule khi có thể.
+- Giới hạn API token ở đúng các zone và quyền mà công cụ cần, và quản lý zone, bản ghi, rule bằng Terraform provider của Cloudflare, để thay đổi được review như code ([Terraform](/vi/knowledge/terraform-essentials/)).
 
 ## Đi xa hơn
 
-- **Workers** cho logic chạy ở edge (chuyển hướng, sửa header, A/B test), và **R2** cho lưu trữ tương thích S3 không tính phí dữ liệu đi ra.
-- **Load Balancing** với health check giữa nhiều origin hoặc region.
-- **Logpush** để gửi log request (kèm ray ID, trạng thái cache và thời gian origin) về S3 hoặc nền tảng log.
+- **Workers** cho logic ở edge (chuyển hướng, sửa header, A/B test), và **R2** làm storage tương thích S3 không tính phí egress.
+- **Load Balancing** có health check giữa nhiều origin hoặc region.
+- **Logpush** để đẩy log request (kèm ray ID, trạng thái cache và thời gian của origin) sang S3 hoặc nền tảng log.
 - **Spectrum** để proxy các giao thức không phải HTTP (SSH, game server, MQTT) ở các gói trả phí.

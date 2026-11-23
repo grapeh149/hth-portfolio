@@ -195,19 +195,7 @@ $ tracepath -n 1.1.1.1                # path MTU, từng hop
 
 ## DNS và TLS
 
-Các bản ghi DNS hay dùng:
-
-| Bản ghi | Dùng cho |
-|---|---|
-| `A` / `AAAA` | Tên sang địa chỉ IPv4 / IPv6 |
-| `CNAME` | Tên sang một tên khác. Không được đứng chung tên với bản ghi khác, nên không đặt được ở đỉnh zone (`example.com`); nhà cung cấp có flattening hoặc alias record cho trường hợp đó |
-| `MX` | Mail server của domain |
-| `TXT` | Văn bản tuỳ ý: SPF, DKIM, xác minh domain |
-| `NS` | Nameserver có thẩm quyền cho một zone |
-| `PTR` | Tra ngược, IP sang tên |
-| `CAA` | Những CA nào được phép cấp chứng chỉ cho domain |
-
-Trước khi chuyển hệ thống, hạ TTL (ví dụ xuống 300 giây) sớm ít nhất bằng một TTL cũ, để lúc chuyển thì thay đổi có hiệu lực nhanh. Và nhớ rằng `dig` hỏi thẳng DNS server, còn ứng dụng đi qua `/etc/nsswitch.conf`, thường đọc `/etc/hosts` trước. Muốn biết ứng dụng sẽ nhận được gì, dùng `getent hosts name`.
+Các bản ghi DNS hay dùng, resolver tìm câu trả lời thế nào, TTL khi chuyển hệ thống và vì sao `dig` với ứng dụng có thể ra khác nhau nằm ở [Debug DNS](/vi/knowledge/dns-debugging-cloudflare/).
 
 Lỗi TLS gần như luôn là một trong bốn: chứng chỉ hết hạn, tên không khớp, đồng hồ sai, hoặc server không gửi chứng chỉ trung gian (intermediate; trình duyệt thường tự bù, còn curl và phần lớn thư viện thì không, nên "trình duyệt mở được" chẳng chứng minh được bao nhiêu). Cách kiểm từng lỗi nằm trong [Chứng chỉ TLS và secret](/vi/knowledge/tls-certificates-secrets/#các-lệnh-sẽ-dùng).
 

@@ -1,19 +1,35 @@
 ---
 title: "Ansible in practice: inventories, idempotent playbooks, safe rollouts, vault, and roles"
-summary: How Ansible works over SSH, an inventory and variable layout that scales, a playbook that's safe to run twice and safe to run on production one host at a time, previewing changes with check and diff, validating config before it goes live, secrets with ansible-vault, roles, and the mistakes that make playbooks lie.
+summary: How Ansible works over SSH, an inventory and variable layout that scales, a playbook that's safe to run twice and safe to run on production one host at a time, previewing changes with check and diff, validating config before it goes live, secrets with ansible-vault, roles, the mistakes that make playbooks lie, and a table of the errors you'll meet.
 category: iac
 tags: [Ansible, IaC, Configuration management, Linux, Automation]
 created: 2026-11-22
 ---
 
-Everything here was run with ansible-core 2.20 against two Debian 13 hosts (containers driven through the `community.docker` connection). The outputs quoted below are from those runs. Terraform creates the infrastructure; Ansible configures what runs on it. For the Terraform side, see [Terraform in practice](/knowledge/terraform-essentials/).
+For anyone who configures more than a couple of Linux servers and is tired of doing it by hand over SSH; it assumes basic Linux and YAML ([Linux for ops work](/knowledge/linux-server-essentials/)). Everything here was re-run on 2026-11-23 with ansible-core 2.20.11 against two Debian 13 containers driven through the `community.docker` connection instead of SSH, and the outputs quoted are from those runs. The SSH-specific parts (`pipelining`, `ProxyJump`) follow the documentation. Terraform creates the infrastructure; Ansible configures what runs on it ([Terraform in practice](/knowledge/terraform-essentials/)).
 
 ## How Ansible works
 
-- **Agentless**: the control machine (your laptop or a CI job) connects to each host over SSH, copies a small Python module, runs it, and reads back a JSON result. Hosts need SSH and Python, nothing else.
-- **Push model**: changes happen when you run a playbook, not continuously. Running it on a schedule or from CI is how you keep hosts from drifting.
-- **Modules are idempotent**: they describe a state ("nginx installed", "this file has this content") and change something only when the host isn't in that state yet. Running a good playbook twice changes nothing the second time. That property is what makes Ansible safe to rerun.
-- **Parallelism**: by default Ansible works on 5 hosts at a time (`forks`).
+```plaintext
+ control node (your laptop or a CI job)
+ ansible-playbook site.yml
+   │ 1. read the inventory and group_vars, decrypt vault
+   │ 2. for each task, on up to `forks` hosts at once:
+   │    SSH in, copy the module, run it with Python,
+   │    read back a JSON result
+   ▼
+┌──────────────┐   ┌──────────────┐   ┌──────────────┐
+│ web1         │   │ web2         │   │ db1          │
+│ sshd, python │   │ sshd, python │   │ sshd, python │
+│ no agent     │   │              │   │              │
+└──────────────┘   └──────────────┘   └──────────────┘
+ each task reports: ok (already right), changed, failed
+```
+
+- **Agentless**: hosts need SSH and Python, nothing else.
+- **Push model**: changes happen when you run a playbook, not continuously. Running it on a schedule or from CI keeps hosts from drifting.
+- **Modules are idempotent**: they describe a state ("nginx installed", "this file has this content") and change something only when the host isn't in that state yet. A good playbook run twice changes nothing the second time, which is what makes Ansible safe to rerun. Think of a checklist that says "the door is locked", not "turn the key twice".
+- **Parallelism**: Ansible works on 5 hosts at a time by default (`forks`).
 
 ## Inventory and variables
 
@@ -46,7 +62,7 @@ host_vars/
 ```
 
 - One inventory file per environment, so `-i inventory/staging.yml` can never touch production by accident.
-- Put variables in `group_vars/` rather than in playbooks. The rule of thumb for precedence: role defaults are the weakest, then inventory and group variables, then play and task variables, and **extra vars (`-e`) always win**.
+- Put variables in `group_vars/` rather than in playbooks. Precedence, in short: role defaults are the weakest, then inventory and group variables, then play and task variables, and **extra vars (`-e`) always win**. Values from `-e key=value` are strings: in the test, `-e worker_connections=9` made the variable `"9"`, not `9`. Pass `-e '{"worker_connections": 9}'` when the type matters.
 - For cloud hosts that come and go, use a dynamic inventory plugin (for example `amazon.aws.aws_ec2`, grouping instances by tags) instead of a static list.
 
 `ansible.cfg` in the project directory keeps everyone's settings the same:
@@ -63,7 +79,8 @@ pipelining = True
 ssh_args = -o ControlMaster=auto -o ControlPersist=60s
 ```
 
-Ansible reads the first config it finds: `$ANSIBLE_CONFIG`, then `./ansible.cfg`, `~/.ansible.cfg`, `/etc/ansible/ansible.cfg`. It refuses to load `ansible.cfg` from a world-writable directory, a common surprise on shared machines. `pipelining = True` (off by default) cuts the number of SSH operations per task and speeds things up a lot; it needs `requiretty` to be disabled in sudoers, which is the default on current distributions.
+- Ansible reads the first config it finds: `$ANSIBLE_CONFIG`, then `./ansible.cfg`, `~/.ansible.cfg`, `/etc/ansible/ansible.cfg`. It **ignores** `ansible.cfg` in a world-writable directory: after `chmod 777` on the project, it printed `Ansible is being run in a world writable directory (…), ignoring it as an ansible.cfg source` and fell back to `/etc/ansible/ansible.cfg`.
+- `pipelining = True` (off by default) cuts the number of SSH operations per task and speeds things up a lot; it needs `requiretty` to be disabled in sudoers, the default on current distributions.
 
 ## A playbook that's safe to run twice
 
@@ -119,10 +136,17 @@ events {
 
 What the test runs showed:
 
-- **First run**: with `serial: 1`, web1 went through every task and its handler before web2 started.
-- **Second run**: `ok=4 changed=0` on both hosts. Nothing was reinstalled, rewritten or reloaded. If a rerun reports changes, something in the playbook isn't idempotent.
-- **Handlers** run once, at the end of the play, and only if a task that notifies them reported a change. nginx is reloaded when the config changes, and not otherwise. Use `ansible.builtin.meta: flush_handlers` when a later task needs the reload to have happened already.
-- **`validate`** runs a command against the new file before it replaces the old one. With a deliberately broken template, the task failed with `failed to validate` and nginx's `unknown directive` error, and the file on the host was left untouched. Use it for nginx, sshd (`/usr/sbin/sshd -t -f %s`), sudoers (`visudo -cf %s`) and anything else with a config checker.
+- **First run**: with `serial: 1`, web1 went through every task and its handler before web2 started; each host ended with `ok=5 changed=4`.
+- **Second run**: `ok=4 changed=0` on both hosts (the handler didn't run). Nothing was reinstalled, rewritten or reloaded. If a rerun reports changes, something in the playbook isn't idempotent.
+- **Handlers** run once, at the end of the play, and only if a task that notifies them reported a change. Use `ansible.builtin.meta: flush_handlers` when a later task needs the reload to have happened already.
+- **`validate`** runs a command against the new file before it replaces the old one. With a deliberately broken template, the task failed and the file on the host was left untouched:
+
+```text
+fatal: [web1]: FAILED! => {"changed": false, ... "msg": "failed to validate",
+  "stderr": "... [emerg] ... unknown directive \"wrong_directive\" in /root/.ansible/tmp/..."
+```
+
+  Use it for nginx, sshd (`/usr/sbin/sshd -t -f %s`), sudoers (`visudo -cf %s`) and anything else with a config checker. Because of `serial: 1`, web2 was never touched: when every host in a batch fails, the play stops.
 - Use **fully qualified module names** (`ansible.builtin.template`, not `template`): it's unambiguous which collection a module comes from.
 
 ## See the change before you make it
@@ -139,15 +163,17 @@ ansible-playbook site.yml --check --diff --limit web1 -e worker_connections=2048
 -    worker_connections 1024;
 +    worker_connections 2048;
 changed: [web1]
+...
+web1 : ok=5    changed=2    unreachable=0    failed=0
 ```
 
-The file on web1 still contained `1024` afterwards. Two caveats: tasks that depend on an earlier task's real result (installing a package, then configuring it) may fail or mislead in check mode, and `command`/`shell` tasks are skipped unless they declare how to check.
-
-`--limit` narrows a run to some hosts, `--tags` to some tasks, and `--start-at-task "Deploy nginx.conf"` resumes a failed run.
+- The file on web1 still contained `1024` afterwards. `changed=2` counts the template and the handler it would have triggered.
+- Tasks that depend on an earlier task's real result (installing a package, then configuring it) may fail or mislead in check mode, and `command`/`shell` tasks are skipped in check mode (an ad-hoc `command` with `--check` printed `web1 | SKIPPED`).
+- `--limit` narrows a run to some hosts, `--tags` to some tasks, and `--start-at-task "Deploy nginx.conf"` resumes a failed run.
 
 ## command and shell: where idempotency breaks
 
-`command` and `shell` can't know whether their work is already done, so they report `changed` every time, which makes reports meaningless and handlers fire for nothing. Tell them how to decide:
+`command` and `shell` can't know whether their work is already done, so they report `changed` every time, which makes reports meaningless and fires handlers for nothing. Tell them how to decide:
 
 ```yaml
 - name: Create a swap file only once
@@ -155,13 +181,13 @@ The file on web1 still contained `1024` afterwards. Two caveats: tasks that depe
   args:
     creates: /swapfile-test # skipped when the file already exists
 
-- name: Read the app version without reporting a change
+- name: Read the nginx version without reporting a change
   ansible.builtin.command: nginx -v
   register: nginx_version
   changed_when: false
 ```
 
-The first task reported `changed` on the first run and `ok` on the second; the second task never reports a change. Better still, look for a module first (`ansible.builtin.user`, `ansible.posix.sysctl`, `community.general.timezone`…); there's one for most things people write shell commands for. Prefer `command` over `shell` unless you need pipes or redirection, because `shell` also interprets the string with `/bin/sh`.
+On the second run, the first task reported `ok` instead of `changed`, the second never reports a change, and a copy of the second task without `changed_when` still said `changed`. Better still, look for a module first (`ansible.builtin.user`, `ansible.posix.sysctl`, `community.general.timezone`…); there's one for most things people write shell commands for. Prefer `command` over `shell` unless you need pipes or redirection, because `shell` also interprets the string with `/bin/sh`.
 
 ## Secrets with ansible-vault
 
@@ -179,11 +205,11 @@ vault_db_password: "..."
 db_password: "{{ vault_db_password }}"
 ```
 
-- The encrypted file starts with `$ANSIBLE_VAULT;1.1;AES256` and is safe to commit. Without the password, a run fails with `Attempting to decrypt but no vault secrets found`.
-- The `vault_` prefix plus a plain alias is Ansible's recommended pattern: reviewers can see which variables exist without decrypting anything.
+- The encrypted file starts with `$ANSIBLE_VAULT;1.1;AES256` and is safe to commit. Without the password, any run that loads it fails with `Attempting to decrypt but no vault secrets found.`
+- The `vault_` prefix plus a plain alias is Ansible's recommended pattern: reviewers see which variables exist without decrypting anything.
 - Keep the password file outside the repository (mode `600`), or provide it in CI as a protected file variable. A script that prints the password from a secret manager also works as `--vault-password-file`.
-- Add `no_log: true` to tasks that handle secrets; otherwise values can appear in output and logs, especially with `-v` or `--diff`.
-- If secrets already live in AWS Secrets Manager or Vault, look them up at runtime (the `amazon.aws.secretsmanager_secret` lookup, `community.hashi_vault`) instead of copying them into vault files.
+- Add `no_log: true` to tasks that handle secrets; otherwise values can appear in output and logs, especially with `-v` or `--diff`. `ansible-inventory --host web1` with the vault password prints decrypted values in plain text, so don't paste its output into tickets.
+- If secrets already live in AWS Secrets Manager or Vault, look them up at runtime (the `amazon.aws.secretsmanager_secret` lookup, `community.hashi_vault`) instead of copying them into vault files ([secrets](/knowledge/tls-certificates-secrets/)).
 
 ## Roles
 
@@ -214,19 +240,28 @@ roles/nginx/
 
 ## Rolling changes on production
 
-- `serial: 1`, `serial: 2` or `serial: "25%"` updates hosts in batches. Combine with `max_fail_percentage: 0` (or `any_errors_fatal: true`) so the whole run stops at the first failed batch instead of carrying on.
-- For hosts behind a load balancer, take each host out before changing it and put it back after: `pre_tasks` and `post_tasks` with `delegate_to: localhost` calling the load balancer's module or API, and a health check (`ansible.builtin.uri` with `until`/`retries`) before re-adding it.
-- Run the same playbook on staging first, from CI, with the same inventory structure.
+1. **Batches**: `serial: 1`, `serial: 2` or `serial: "25%"`. With batches larger than one, add `max_fail_percentage: 0` (or `any_errors_fatal: true`) so the run stops at the first failed host instead of carrying on with the rest of the batch.
+2. **Out of the load balancer first**: in `pre_tasks`, take the host out (`delegate_to: localhost` calling the load balancer's module or API).
+3. **Change it**: the tasks above.
+4. **Health check before going back**: `ansible.builtin.uri` with `until`/`retries` against the host's health endpoint, then put it back in `post_tasks`.
+5. Run the same playbook on staging first, from CI, with the same inventory structure.
 
-## Troubleshooting
+## Errors you'll meet
 
-- **`UNREACHABLE`**: SSH itself failed. Try `ssh deploy@10.20.32.11` by hand; check the user, key, bastion (`ansible_ssh_common_args: '-o ProxyJump=bastion'`) and host key.
-- **`sudo: a password is required`** / **`Missing sudo password`**: the remote user needs passwordless sudo for automation, or pass `--ask-become-pass`. A host without sudo at all (minimal containers) fails with `sudo: not found`.
-- **Module failed with a Python error on the host**: the host's Python is missing or too old for the module; set `ansible_python_interpreter` for that group.
-- **A variable has the "wrong" value**: `ansible-inventory --host web1` lists the inventory and group variables a host gets, and `ansible web1 -m ansible.builtin.debug -a "var=worker_connections"` shows the final value after precedence. Both need the vault password if the variables include vault files.
-- **More detail**: `-v` shows task results, `-vvv` the SSH commands and module paths, `-vvvv` the connection debugging.
-- **`ansible web -m ansible.builtin.command -a "nginx -v"`** runs a quick ad-hoc command on a group. Note that the `-o` (one-line output) flag is deprecated in ansible-core 2.20.
-- **`ansible-config dump --only-changed`** shows which settings differ from the defaults and which file they came from.
+| Message | Cause | Fix |
+|---|---|---|
+| `UNREACHABLE!` with `Failed to connect to the host via ssh: ... Connection refused` (or `timed out`) | SSH itself failed | `ssh deploy@10.20.32.11` by hand; check the user, key, bastion (`ansible_ssh_common_args: '-o ProxyJump=bastion'`) and host key |
+| `Module result deserialization failed: No start of json char found` | The module never ran; `-v` shows why in `module_stderr` | See the next two rows |
+| `"module_stderr": "sudo: a password is required"` | The remote user needs a password for sudo | Passwordless sudo for the automation user, or `--ask-become-pass` |
+| `"module_stderr": "/bin/sh: 1: sudo: not found"` | `become: true` on a host without sudo (minimal images) | Install sudo, or connect as root without `become` |
+| `Attempting to decrypt but no vault secrets found.` | A vault file is loaded and no password was given | `--vault-password-file`, or `ANSIBLE_VAULT_PASSWORD_FILE` in CI |
+| `failed to validate` | The `validate` command rejected the new file | Read its `stderr` in the result; the old file is still in place |
+| A rerun reports `changed` every time | A `command`/`shell` task without `creates` or `changed_when` | Add them, or use a module |
+| A variable has the "wrong" value | Precedence, or an `-e` value that became a string | `ansible-inventory --host web1` lists the inventory and group variables; `ansible web1 -m ansible.builtin.debug -a "var=worker_connections"` shows the final value |
+| `ansible.cfg` settings seem ignored | A world-writable project directory, or another config found first | `ansible --version` shows `config file = …`; `ansible-config dump --only-changed` shows every changed setting and its source |
+
+- **More detail**: `-v` shows task results, `-vvv` the connection commands and module paths, `-vvvv` connection debugging.
+- **Ad-hoc commands**: `ansible web -m ansible.builtin.command -a "nginx -v"` runs one module on a group (`web1 | CHANGED | rc=0 >> nginx version: nginx/1.26.3`). The `-o` one-line flag prints a deprecation warning in ansible-core 2.20 and goes away in 2.23.
 
 ## Going further
 
