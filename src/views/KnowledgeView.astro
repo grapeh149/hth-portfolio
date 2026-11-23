@@ -3,9 +3,8 @@ import BaseLayout from "@/layouts/BaseLayout.astro";
 import PageHeader from "@/components/PageHeader.astro";
 import Icon from "@/components/Icon.astro";
 import TagList from "@/components/TagList.astro";
-import { getNotes, noteDate, searchKey } from "@/lib/knowledge";
+import { getNotes, searchKey } from "@/lib/knowledge";
 import { KNOWLEDGE_CATEGORIES } from "@/lib/knowledge-categories";
-import { formatDate } from "@/lib/date";
 import { localePath, useTranslations, type Lang } from "@/i18n/ui";
 
 interface Props {
@@ -119,21 +118,18 @@ const groups = KNOWLEDGE_CATEGORIES.map((cat) => ({
                     )}
                   >
                     <article class="group relative py-4">
-                      <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                        <h3 class="title text-lg leading-snug">
-                          <a
-                            href={localePath(lang, `/knowledge/${n.id}`)}
-                            class="after:absolute after:inset-0 group-hover:text-accent"
-                          >
-                            {n.data.title}
-                          </a>
-                        </h3>
-                        <p class="shrink-0 font-mono text-xs text-muted">
-                          {formatDate(noteDate(n), lang)} · {n.minutes}{" "}
-                          {t("kb.minRead")}
-                        </p>
-                      </div>
-                      <p class="mt-1 text-sm leading-relaxed text-muted">
+                      <h3 class="title text-lg leading-snug">
+                        <a
+                          href={localePath(lang, `/knowledge/${n.id}`)}
+                          class="after:absolute after:inset-0 group-hover:text-accent"
+                        >
+                          {n.data.title}
+                        </a>
+                      </h3>
+                      <p class="meta mt-1">
+                        {n.minutes} {t("kb.minRead")}
+                      </p>
+                      <p class="mt-2 text-sm leading-relaxed text-muted">
                         {n.data.summary}
                       </p>
                       <div class="mt-2 flex flex-wrap items-center gap-1.5">

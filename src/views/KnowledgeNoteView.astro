@@ -3,8 +3,7 @@ import BaseLayout from "@/layouts/BaseLayout.astro";
 import Icon from "@/components/Icon.astro";
 import TagList from "@/components/TagList.astro";
 import CodeCopy from "@/components/CodeCopy.astro";
-import { noteDate, type Note } from "@/lib/knowledge";
-import { formatDate } from "@/lib/date";
+import type { Note } from "@/lib/knowledge";
 import { localePath, useTranslations, type Lang } from "@/i18n/ui";
 
 interface Props {
@@ -49,23 +48,19 @@ const categoryLabel = t(`kb.cat.${data.category}`);
       >
         {data.title}
       </h1>
+      <p class="meta mt-3">
+        {note.minutes} {t("kb.minRead")}
+      </p>
       <p lang={contentLang} class="mt-4 text-lg leading-relaxed text-muted">
         {data.summary}
       </p>
-      <p class="mt-5 flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-xs text-muted">
-        <span>
-          {`${data.updated ? t("kb.updated") : t("kb.created")} ${formatDate(noteDate(note), lang)}`}
-        </span>
-        <span aria-hidden="true">·</span>
-        <span>
-          {note.minutes} {t("kb.minRead")}
-        </span>
+      <div class="mt-4 flex flex-wrap items-center gap-1.5">
         {data.draft && <span class="chip">{t("draft")}</span>}
         {contentLang && (
           <span class="chip">{t(`kb.writtenIn.${note.contentLang}`)}</span>
         )}
-      </p>
-      <TagList tags={data.tags} class="mt-3" />
+        <TagList tags={data.tags} />
+      </div>
     </header>
 
     {showToc && (
