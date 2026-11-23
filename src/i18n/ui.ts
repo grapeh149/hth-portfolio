@@ -236,11 +236,16 @@ export function useTranslations(lang: Lang) {
   return (key: UIKey) => dict[lang][key] ?? en[key];
 }
 
-/** Đường dẫn theo ngôn ngữ: localePath("vi", "/projects") -> "/vi/projects" */
+/** Đường dẫn theo ngôn ngữ: localePath("vi", "/projects") -> "/vi/projects/" */
 export function localePath(lang: Lang, path = "/") {
   const clean = path.startsWith("/") ? path : `/${path}`;
-  if (lang === defaultLang) return clean;
-  return clean === "/" ? `/${lang}` : `/${lang}${clean}`;
+  // Trang nằm ở thư mục (/knowledge/x/index.html): link thẳng tới URL có "/" cuối. Thiếu "/" thì
+  // Cloudflare Pages trả 308 rồi mới tới trang thật, mỗi lần bấm mất thêm một vòng mạng (~150–200ms).
+  // File (search.json, .pdf) giữ nguyên.
+  const page =
+    clean.endsWith("/") || /\.[a-z0-9]+$/i.test(clean) ? clean : `${clean}/`;
+  if (lang === defaultLang) return page;
+  return `/${lang}${page}`;
 }
 
 /** Bỏ tiền tố ngôn ngữ khỏi pathname: "/vi/projects" -> "/projects" */

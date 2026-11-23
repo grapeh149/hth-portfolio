@@ -5,15 +5,19 @@ import tailwindcss from "@tailwindcss/vite";
 import { satteri } from "@astrojs/markdown-satteri";
 import { createHash } from "node:crypto";
 import { THEME_INIT_SCRIPT } from "./src/lib/theme-init.mjs";
+import { VT_NAMES_SCRIPT } from "./src/lib/vt-names.mjs";
 
 // Domain chính của site — dùng cho sitemap, canonical, hreflang, OG.
 // Muốn build cho domain khác thì đặt biến môi trường SITE_URL.
 const site = process.env.SITE_URL ?? "https://thaihuyhoang.me";
 
-// Hash của script chọn theme nội tuyến (Astro không tự hash script is:inline)
-const themeInitHash = /** @type {`sha256-${string}`} */ (
-  `sha256-${createHash("sha256").update(THEME_INIT_SCRIPT).digest("base64")}`
-);
+// Hash của các script nội tuyến trong <head> (Astro không tự hash script is:inline)
+const inlineHash = (/** @type {string} */ src) =>
+  /** @type {`sha256-${string}`} */ (
+    `sha256-${createHash("sha256").update(src).digest("base64")}`
+  );
+const themeInitHash = inlineHash(THEME_INIT_SCRIPT);
+const vtNamesHash = inlineHash(VT_NAMES_SCRIPT);
 
 /**
  * Plugin cho bộ xử lý Markdown Sätteri (mặc định của Astro 7):
@@ -42,6 +46,11 @@ export default defineConfig({
     locales: ["en", "vi"],
     routing: { prefixDefaultLocale: false },
   },
+  // Chuyển trang không phải chờ mạng: trình duyệt dựng sẵn trang kế tiếp (Speculation Rules, "moderate" =
+  // khi rê chuột ~200ms hoặc khi bấm xuống). Astro sinh rule tĩnh và tự thêm hash của nó vào CSP.
+  // Trình duyệt không hỗ trợ thì Astro dùng <link rel="prefetch"> khi rê chuột.
+  prefetch: { prefetchAll: true, defaultStrategy: "hover" },
+  experimental: { clientPrerender: true },
   integrations: [
     sitemap({
       i18n: { defaultLocale: "en", locales: { en: "en", vi: "vi" } },
@@ -74,7 +83,7 @@ export default defineConfig({
       ],
       scriptDirective: {
         resources: ["'self'", "https://static.cloudflareinsights.com"],
-        hashes: [themeInitHash],
+        hashes: [themeInitHash, vtNamesHash],
       },
       styleDirective: { resources: ["'self'", "'unsafe-inline'"] },
     },

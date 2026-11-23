@@ -29,12 +29,12 @@ const telHref = profile.phone?.replace(/[^+\d]/g, "");
 
 <BaseLayout lang={lang}>
   <!-- Hero -->
-  <section class="hero-scroll relative overflow-hidden border-b border-border">
+  <section class="relative overflow-hidden border-b border-border">
     <div
-      class="bg-grid hero-grid pointer-events-none absolute inset-0"
+      class="bg-grid pointer-events-none absolute inset-0"
       aria-hidden="true"
     ></div>
-    <div class="stagger hero-content container-page relative py-16 sm:py-24">
+    <div class="container-page relative py-16 sm:py-24">
       {currentJob && (
         <p class="inline-flex items-baseline gap-2 rounded-lg border border-border bg-surface px-3 py-1 font-mono text-xs leading-5 text-muted sm:rounded-full">
           <span
@@ -165,7 +165,7 @@ const telHref = profile.phone?.replace(/[^+\d]/g, "");
         {t("home.allExperience")} <Icon name="arrow-right" class="size-3.5" />
       </a>
     </SectionHeading>
-    <div class="timeline-draw relative space-y-8 before:absolute before:top-2 before:bottom-2 before:left-[5px] before:w-px before:bg-border">
+    <div class="relative space-y-8 before:absolute before:top-2 before:bottom-2 before:left-[5px] before:w-px before:bg-border">
       {recent.map((e) => (
         <ExperienceItem item={e} lang={lang} compact />
       ))}
@@ -208,7 +208,7 @@ const telHref = profile.phone?.replace(/[^+\d]/g, "");
 
   <!-- Contact -->
   <section class="container-page py-16" aria-labelledby="contact">
-    <div class="reveal card relative overflow-hidden p-8 sm:p-10">
+    <div data-reveal class="card relative overflow-hidden p-8 sm:p-10">
       <div
         class="bg-grid pointer-events-none absolute inset-0"
         aria-hidden="true"

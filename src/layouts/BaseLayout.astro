@@ -3,8 +3,10 @@ import "@/styles/global.css";
 import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
 import BackToTop from "@/components/BackToTop.astro";
+import Reveal from "@/components/Reveal.astro";
 import { getProfile } from "@/lib/content";
 import { THEME_INIT_SCRIPT } from "@/lib/theme-init.mjs";
+import { VT_NAMES_SCRIPT } from "@/lib/vt-names.mjs";
 import {
   languages,
   localePath,
@@ -90,6 +92,8 @@ const alternates = (Object.keys(languages) as Lang[]).map((l) => ({
 
     <!-- Áp theme trước khi vẽ trang để không bị nháy -->
     <script is:inline set:html={THEME_INIT_SCRIPT} />
+    <!-- Chỉ tiêu đề vừa bấm mới "bay" khi chuyển trang (xem src/lib/vt-names.mjs) -->
+    <script is:inline set:html={VT_NAMES_SCRIPT} />
   </head>
   <body class="flex min-h-dvh flex-col">
     <div id="top" tabindex="-1" class="outline-none"></div>
@@ -105,5 +109,6 @@ const alternates = (Object.keys(languages) as Lang[]).map((l) => ({
     </main>
     <Footer lang={lang} profile={profile} />
     <BackToTop lang={lang} />
+    <Reveal />
   </body>
 </html>

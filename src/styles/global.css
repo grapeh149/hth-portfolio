@@ -225,12 +225,12 @@
 @keyframes pulse-ring {
   0% {
     opacity: 0.55;
-    scale: 1;
+    transform: scale(1);
   }
   80%,
   100% {
     opacity: 0;
-    scale: 3;
+    transform: scale(3);
   }
 }
 .status-dot {
@@ -243,7 +243,7 @@
   border-radius: inherit;
   background: var(--accent);
   opacity: 0;
-  animation: pulse-ring 2.2s ease-out infinite;
+  animation: pulse-ring 2.4s ease-out 3; /* nhấp nháy 3 lần rồi đứng yên: lặp vô hạn bắt trình duyệt làm việc mỗi frame */
 }
 
 /* Khối code: Shiki 2 theme. astro.config.mjs đặt light làm mặc định, dark mode đổi sang biến --shiki-dark */
@@ -297,40 +297,23 @@
 }
 
 /* ---------- Chuyển động ----------
-   Theo quy tắc chuyển động của osaf (ui-quality, UQ-M): chỉ animate transform và opacity; phản hồi khi rê chuột
-   ≤ 200ms; không hiệu ứng nào dài quá 400ms (MOTION_MAX_MS), trừ hiệu ứng gắn với vị trí cuộn vì nó chạy theo tay người dùng.
-   Cuộn có hiệu ứng ở trang giới thiệu (trang chủ, Experience, Projects); trang Knowledge giữ yên để tra cứu, chỉ có thanh tiến độ đọc.
-   Chỉ dùng CSS: không thêm script nên CSP không đổi.
-   - "Giảm chuyển động": khối reduced-motion ở @layer base tắt mọi animation/transition, và các hiệu ứng lớn
-     dưới đây chỉ khai báo trong (prefers-reduced-motion: no-preference).
-   - Trình duyệt chưa hỗ trợ view transition hay scroll-driven animation: nội dung hiện bình thường, chỉ không có hiệu ứng.
-   - Hiện dần khi cuộn dùng thuộc tính translate/scale, rê chuột dùng transform: thuộc tính riêng nên không đè nhau. */
-@keyframes rise-in {
-  from {
-    opacity: 0;
-    translate: 0 0.75rem;
-  }
-}
-@keyframes zoom-in {
-  from {
-    opacity: 0;
-    scale: 0.96;
-  }
-}
-@keyframes pop-in {
-  from {
-    opacity: 0;
-    scale: 0.3;
-  }
-}
+   Ưu tiên mượt trên mọi máy, kể cả máy yếu hay trình duyệt render bằng CPU:
+   - Không có hiệu ứng nào gắn với vị trí cuộn (trừ thanh tiến độ đọc 2px ở trang ghi chú): hiệu ứng theo cuộn
+     cập nhật mỗi frame và là nguồn giật chính.
+   - Khối dưới màn hình hiện dần khi cuộn tới nhờ IntersectionObserver (src/components/Reveal.astro): báo một lần,
+     transition chạy trên GPU rồi thôi, không tốn gì khi cuộn.
+   - Chỉ animate opacity và transform (≤ 300ms, riêng hiện khi cuộn tới 450ms), đường cong ease-out quint.
+   - Hero không animate: phần tử LCP bắt đầu từ opacity 0 làm LCP trễ.
+   - Không blur, không box-shadow động, không parallax.
+   - Tắt hết khi bật "giảm chuyển động" (khối reduced-motion ở @layer base). */
 @keyframes grow-x {
   from {
     scale: 0 1;
   }
 }
-@keyframes grow-y {
-  from {
-    scale: 1 0;
+@keyframes fade-out {
+  to {
+    opacity: 0;
   }
 }
 @keyframes fade-in {
@@ -338,47 +321,23 @@
     opacity: 0;
   }
 }
-@keyframes hero-exit {
-  to {
-    opacity: 0;
-    translate: 0 -3rem;
-  }
-}
-@keyframes grid-parallax {
-  to {
-    translate: 0 6rem;
-  }
-}
-@keyframes vt-fade-out {
-  to {
-    opacity: 0;
-  }
-}
-@keyframes vt-rise-in {
-  from {
-    opacity: 0;
-    translate: 0 0.5rem;
-  }
-}
 
 @media (prefers-reduced-motion: no-preference) {
-  /* Chuyển trang (cross-document view transition). Header đứng yên; tiêu đề dự án/ghi chú "bay" từ danh sách vào
-     trang chi tiết nhờ view-transition-name trùng nhau (đặt inline theo slug, xem ProjectCard và KnowledgeView). */
+  /* Chuyển trang: chỉ hoà mờ (không trượt), trang cũ mờ nhanh để không chồng hai lớp chữ.
+     Tiêu đề dự án/ghi chú "bay" sang trang chi tiết (xem src/lib/vt-names.mjs). */
   @view-transition {
     navigation: auto;
   }
   ::view-transition-old(root) {
-    animation: 150ms cubic-bezier(0.4, 0, 1, 1) both vt-fade-out;
+    animation: 120ms ease-out both fade-out;
   }
   ::view-transition-new(root) {
-    animation: 300ms cubic-bezier(0, 0, 0.2, 1) 50ms both vt-rise-in;
+    animation: 220ms cubic-bezier(0.22, 1, 0.36, 1) both fade-in;
   }
   ::view-transition-group(*) {
-    animation-duration: 350ms;
-    animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
+    animation-duration: 300ms;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   }
-  /* Tiêu đề ở danh sách và ở trang chi tiết khác số dòng (khác tỉ lệ khung): không co giãn ảnh chụp chữ,
-     chỉ di chuyển theo góc trên trái và hoà mờ, để chữ không bị kéo méo */
   ::view-transition-old(.morph),
   ::view-transition-new(.morph) {
     width: auto;
@@ -389,131 +348,38 @@
   .site-header {
     view-transition-name: site-header;
   }
-
-  /* Hero trang chủ: từng dòng lần lượt hiện lên khi tải trang (stagger 50ms, mỗi dòng 400ms) */
-  .stagger > * {
-    animation: rise-in 400ms cubic-bezier(0, 0, 0.2, 1) both;
-  }
-  .stagger > :nth-child(2) {
-    animation-delay: 50ms;
-  }
-  .stagger > :nth-child(3) {
-    animation-delay: 100ms;
-  }
-  .stagger > :nth-child(4) {
-    animation-delay: 150ms;
-  }
-  .stagger > :nth-child(5) {
-    animation-delay: 200ms;
-  }
-  .stagger > :nth-child(n + 6) {
-    animation-delay: 250ms;
+  [data-vt] {
+    view-transition-class: morph;
   }
 }
 
-/* Hiệu ứng theo vị trí cuộn (scroll-driven animations).
-   Viết bằng các thuộc tính riêng lẻ, không dùng shorthand "animation": Lightning CSS gộp chúng thành
-   "animation: … view()" và Chrome bỏ qua cả khai báo đó (animation-timeline không đặt được qua shorthand). */
+/* Hiện dần khi cuộn tới (src/components/Reveal.astro): một transition opacity/translate chạy một lần trên GPU.
+   Thứ tự transition-delay: card cột chẵn trong lưới trễ một nhịp, cả hàng như lần lượt bước vào. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-reveal] {
+    transition:
+      opacity 450ms cubic-bezier(0.22, 1, 0.36, 1),
+      translate 450ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  [data-reveal].reveal-pending {
+    opacity: 0;
+    translate: 0 0.75rem;
+  }
+  .stagger-grid > :nth-child(even) > [data-reveal],
+  .stagger-grid > [data-reveal]:nth-child(even) {
+    transition:
+      opacity 450ms cubic-bezier(0.22, 1, 0.36, 1) 70ms,
+      translate 450ms cubic-bezier(0.22, 1, 0.36, 1) 70ms,
+      transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+/* Thanh tiến độ đọc trên trang ghi chú: một dải 2px cố định, chỉ đổi scale */
 .reading-progress {
   display: none;
 }
-.timeline-draw::after {
-  content: none;
-}
-@supports (animation-timeline: view()) {
+@supports (animation-timeline: scroll()) {
   @media screen and (prefers-reduced-motion: no-preference) {
-    /* Khối nội dung hiện dần khi cuộn tới */
-    .reveal,
-    .reveal-zoom {
-      animation-name: rise-in;
-      animation-timing-function: linear;
-      animation-fill-mode: both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 80%;
-    }
-    .reveal-zoom {
-      animation-name: zoom-in;
-    }
-    /* Lưới card: card cột chẵn hiện trễ hơn một nhịp, cả hàng như lần lượt bước vào */
-    .stagger-grid > :nth-child(even) .reveal,
-    .stagger-grid > .reveal:nth-child(even) {
-      animation-range: entry 15% entry 95%;
-    }
-
-    /* Vạch nhấn dưới tiêu đề mục, thanh tiến độ dự án: dài ra khi cuộn tới */
-    .grow-on-view {
-      transform-origin: left;
-      animation-name: grow-x;
-      animation-timing-function: linear;
-      animation-fill-mode: both;
-      animation-timeline: view();
-      animation-range: entry 30% cover 40%;
-    }
-
-    /* Hero trang chủ: khi cuộn qua, chữ mờ dần và trôi lên, lưới nền trôi chậm hơn (parallax nhẹ).
-       Section hero có overflow-hidden nên tự là vùng cuộn; dùng timeline có tên đặt trên chính section. */
-    .hero-scroll {
-      view-timeline-name: --hero;
-    }
-    .hero-scroll .hero-content {
-      animation-name: hero-exit;
-      animation-timing-function: linear;
-      animation-fill-mode: both;
-      animation-timeline: --hero;
-      animation-range: exit 0% exit 80%;
-    }
-    .hero-scroll .hero-grid {
-      animation-name: grid-parallax;
-      animation-timing-function: linear;
-      animation-fill-mode: both;
-      animation-timeline: --hero;
-      animation-range: exit 0% exit 100%;
-    }
-
-    /* Timeline kinh nghiệm: vạch màu nhấn chạy dọc xuống theo vị trí cuộn, chấm bật ra khi tới */
-    .timeline-draw {
-      view-timeline-name: --timeline;
-    }
-    .timeline-draw::after {
-      content: "";
-      position: absolute;
-      top: 0.5rem;
-      bottom: 0.5rem;
-      left: 5px;
-      width: 1px;
-      background: var(--accent);
-      transform-origin: top;
-      animation-name: grow-y;
-      animation-timing-function: linear;
-      animation-fill-mode: both;
-      animation-timeline: --timeline;
-      animation-range: entry 20% cover 70%;
-    }
-    .timeline-dot {
-      animation-name: pop-in;
-      animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
-      animation-fill-mode: both;
-      animation-timeline: view();
-      animation-range: cover 5% cover 25%;
-    }
-
-    /* Header: bóng đổ (lớp giả, chỉ đổi opacity) hiện khi trang đã cuộn xuống */
-    .site-header::after {
-      content: "";
-      position: absolute;
-      inset-inline: 0;
-      top: 100%;
-      height: 0.75rem;
-      background: linear-gradient(var(--header-shade), transparent);
-      pointer-events: none;
-      animation-name: fade-in;
-      animation-timing-function: linear;
-      animation-fill-mode: both;
-      animation-timeline: scroll(root);
-      animation-range: 0 6rem;
-    }
-
-    /* Thanh tiến độ đọc trên trang ghi chú */
     .reading-progress {
       display: block;
       position: fixed;
@@ -531,9 +397,12 @@
   }
 }
 
-/* Rê chuột: card nhấc lên, bóng nằm ở lớp giả và chỉ đổi opacity */
+/* Rê chuột: card nhấc nhẹ, bóng nằm ở lớp giả và chỉ đổi opacity */
 .card-lift {
-  transition: transform 200ms cubic-bezier(0, 0, 0.2, 1);
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 450ms cubic-bezier(0.22, 1, 0.36, 1),
+    translate 450ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .card-lift::before {
   content: "";
@@ -543,11 +412,11 @@
   border-radius: inherit;
   box-shadow: var(--shadow-card);
   opacity: 0;
-  transition: opacity 200ms;
+  transition: opacity 180ms;
   pointer-events: none;
 }
 .card-lift:hover {
-  transform: translateY(-3px);
+  transform: translateY(-2px);
 }
 .card-lift:hover::before {
   opacity: 1;
@@ -557,14 +426,7 @@
     color 150ms,
     background-color 150ms,
     border-color 150ms,
-    opacity 150ms,
-    transform 150ms cubic-bezier(0, 0, 0.2, 1);
-}
-.btn:hover {
-  transform: translateY(-1px);
-}
-.btn:active {
-  transform: translateY(0);
+    opacity 150ms;
 }
 
 /* Menu: gạch chân chạy ra từ trái khi rê chuột, giữ nguyên ở trang hiện tại */
@@ -577,7 +439,7 @@
   background: var(--accent);
   scale: 0 1;
   transform-origin: left;
-  transition: scale 200ms cubic-bezier(0, 0, 0.2, 1);
+  transition: scale 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .nav-link:hover::after,
 .nav-link[aria-current="page"]::after {
@@ -596,7 +458,7 @@
 
 /* Nút đổi giao diện: icon xoay nhẹ */
 .theme-toggle svg {
-  transition: rotate 200ms cubic-bezier(0, 0, 0.2, 1);
+  transition: rotate 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .theme-toggle:hover svg {
   rotate: 25deg;
