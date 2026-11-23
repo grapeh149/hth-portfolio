@@ -1,9 +1,12 @@
-// Speculation Rules: chuyển trang gần như tức thì mà không làm giật khi cuộn.
-//   - Rê chuột (~200ms, "moderate"): chỉ PREFETCH = tải sẵn HTML qua mạng, không mở process, gần như không tốn CPU.
-//   - Nhấn chuột xuống / chạm ("conservative"): PRERENDER = dựng sẵn cả trang trong process riêng, từ HTML đã prefetch.
-// Không prerender khi rê chuột: lúc lăn chuột, danh sách trôi dưới con trỏ đứng yên nên trình duyệt tưởng đang rê
-// lần lượt qua từng link; trace 2026-11-24 cho thấy 6 lần mở/huỷ prerender trong 8 giây cuộn, mỗi lần kéo theo
-// 3 tác vụ ~100ms trên luồng chính của trình duyệt và 3 frame bị trễ ~100ms.
+// Speculation Rules: chuyển trang nhanh hơn mà không làm giật khi cuộn.
+// Chỉ tải trước khi NHẤN chuột xuống / chạm ("conservative"): prefetch HTML và prerender cả trang, trong khoảng
+// ~100ms giữa lúc nhấn và lúc thả chuột.
+// KHÔNG tải trước khi rê chuột ("moderate"): lúc lăn chuột qua danh sách, con trỏ đứng yên nhưng link trôi qua bên dưới,
+// nên trình duyệt tưởng đang rê lần lượt qua từng link.
+//   - Prerender khi rê (cấu hình mặc định của Astro): trace 2026-11-24 có 6 lần mở/huỷ prerender trong 8 giây cuộn.
+//   - Prefetch khi rê: 48 request trong 14 giây cuộn. Với extension chặn quảng cáo (AdBlock, Grammarly...), luồng chính
+//     của Chrome bị chiếm ~90–100ms từng cặp, cập nhật cuộn trễ tới 123ms. Đã thử: bỏ extension thì hết khựng, bỏ
+//     prefetch khi rê thì cũng hết khựng.
 // Chỉ áp cho trang trong site (đường dẫn kết thúc bằng "/"), bỏ link tải file, link mở tab mới.
 // Chuỗi này được dùng ở 2 nơi (giống theme-init.mjs):
 //   - src/layouts/BaseLayout.astro chèn nguyên văn vào <script type="speculationrules">
@@ -15,6 +18,6 @@ const pages = {
   ],
 };
 export const SPECULATION_RULES = JSON.stringify({
-  prefetch: [{ source: "document", where: pages, eagerness: "moderate" }],
+  prefetch: [{ source: "document", where: pages, eagerness: "conservative" }],
   prerender: [{ source: "document", where: pages, eagerness: "conservative" }],
 });
