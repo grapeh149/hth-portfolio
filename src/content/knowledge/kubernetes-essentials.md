@@ -6,7 +6,7 @@ tags: [Kubernetes, kubectl, Helm, EKS, Troubleshooting]
 created: 2026-11-22
 ---
 
-Everything here was run on a Kubernetes 1.37 cluster (k3s in Docker) with Helm 4.3. The error messages quoted below are copied from that cluster. For the container basics underneath, see [Docker in practice](/knowledge/docker-essentials/).
+Everything here was run on a Kubernetes 1.37 cluster (k3s in Docker) with Helm 4.3. The error messages quoted below are copied from that cluster. For the container basics underneath, see [Docker in practice](/knowledge/docker-essentials/). New to Kubernetes? Start with [Kubernetes basics](/knowledge/kubernetes-basics/), which explains the architecture and walks through a first Deployment and Service.
 
 ## How Kubernetes works
 

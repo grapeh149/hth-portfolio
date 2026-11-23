@@ -211,6 +211,10 @@
 .prose.prose-site :where(pre) {
   @apply border border-border font-mono text-[0.82rem];
 }
+/* Sơ đồ vẽ bằng ký tự khung: viết trong khối ```plaintext để dòng sát nhau, đường kẻ dọc liền mạch */
+.prose.prose-site :where(pre[data-language="plaintext"]) {
+  line-height: 1.2;
+}
 
 /* Chấm "đang hoạt động" */
 @keyframes pulse-ring {

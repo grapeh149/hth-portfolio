@@ -1,9 +1,9 @@
 ---
-title: "Kubernetes căn bản: các object dùng hằng ngày, và cách debug pod không chạy"
+title: "Kubernetes thực chiến: các object dùng hằng ngày, và cách debug pod không chạy"
 summary: Kubernetes hoạt động thế nào, một Deployment đầy đủ probe, resource và cấu hình bảo mật, Service và Ingress, ConfigMap và Secret, request và limit, rollout và rollback, hướng dẫn xử lý pod lỗi theo từng trạng thái kèm thông báo lỗi thật, NetworkPolicy, Helm 4, và những điểm riêng của EKS.
 ---
 
-Mọi thứ trong bài đã được chạy trên cụm Kubernetes 1.37 (k3s trong Docker) với Helm 4.3. Các thông báo lỗi trích dẫn bên dưới được chép từ chính cụm đó. Phần container bên dưới Kubernetes xem ở [Docker thực chiến](/vi/knowledge/docker-essentials/).
+Mọi thứ trong bài đã được chạy trên cụm Kubernetes 1.37 (k3s trong Docker) với Helm 4.3. Các thông báo lỗi trích dẫn bên dưới được chép từ chính cụm đó. Phần container bên dưới Kubernetes xem ở [Docker thực chiến](/vi/knowledge/docker-essentials/). Mới bắt đầu với Kubernetes? Hãy đọc [Kubernetes cơ bản](/vi/knowledge/kubernetes-basics/) trước: bài đó giải thích kiến trúc và đi từng bước qua Deployment và Service đầu tiên.
 
 ## Kubernetes hoạt động thế nào
 

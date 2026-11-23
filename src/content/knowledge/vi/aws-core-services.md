@@ -234,7 +234,7 @@ Cost Explorer nhóm theo dịch vụ và usage type sẽ tìm ra phần lớn c�
 ## Đi xa hơn
 
 - **Tổ chức nhiều tài khoản**: AWS Organizations, Control Tower, landing zone với các tài khoản riêng cho lưu log và bảo mật.
-- **Lựa chọn compute**: ECS trên Fargate để chạy container mà không quản lý node; EKS ([Kubernetes căn bản](/vi/knowledge/kubernetes-essentials/#những-điểm-riêng-của-eks)); Lambda cho việc chạy theo sự kiện.
+- **Lựa chọn compute**: ECS trên Fargate để chạy container mà không quản lý node; EKS ([Kubernetes thực chiến](/vi/knowledge/kubernetes-essentials/#những-điểm-riêng-của-eks)); Lambda cho việc chạy theo sự kiện.
 - **Tiết kiệm với mức dùng ổn định**: Savings Plans và Reserved Instance, instance Graviton, chọn lại kích thước với Compute Optimizer.
 - **Dịch vụ bảo mật**: GuardDuty (phát hiện mối đe doạ), Security Hub, AWS Config rule, KMS key policy.
 - **Hạ tầng dưới dạng code**: mọi thứ ở trên nên nằm trong Terraform hoặc CDK, không phải trong các cú click trên console.
