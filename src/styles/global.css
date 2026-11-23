@@ -115,6 +115,13 @@
   }
 }
 
+/* Phần chỉ dùng được khi có JS (thanh lọc, ô tìm kiếm): hiện ngay từ lần vẽ đầu nhờ class "js" mà
+   src/lib/theme-init.mjs gắn lên <html> trong <head>; không có JS thì ẩn. Đừng dùng thuộc tính hidden rồi
+   để script gỡ: phần tử chèn vào sau lần vẽ đầu đẩy cả nội dung bên dưới xuống (CLS). */
+html:not(.js) .js-only {
+  display: none;
+}
+
 /* ---------- Components ---------- */
 @layer components {
   .container-page {

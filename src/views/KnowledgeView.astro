@@ -38,7 +38,7 @@ const groups = KNOWLEDGE_CATEGORIES.map((cat) => ({
     ) : (
       <>
         {/* Bộ lọc: cần JS; không có JS thì vẫn hiện đủ danh sách */}
-        <div id="kb-filters" class="mt-10 space-y-3" hidden>
+        <div id="kb-filters" class="js-only mt-10 space-y-3">
           <label class="relative block max-w-md">
             <span class="sr-only">{t("kb.searchLabel")}</span>
             <Icon
