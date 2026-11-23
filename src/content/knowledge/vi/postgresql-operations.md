@@ -3,14 +3,14 @@ title: "PostgreSQL cho vận hành: connection, lock, query chậm, vacuum, back
 summary: Những gì cần nắm để giữ PostgreSQL khoẻ trên production. Bên trong nó hoạt động thế nào, hết connection, tìm thứ đang chậm hoặc bị chặn, đổi schema an toàn, vacuum và transaction ID wraparound, backup restore được, replication, và những điểm khác trên Amazon RDS.
 ---
 
-Mọi câu truy vấn, thay đổi schema và lệnh backup bên dưới đã được chạy trên PostgreSQL 18.7, kể cả các tình huống lock, idle in transaction và replication slot; các câu truy vấn dùng được trên PostgreSQL 13 trở lên. Truy vấn `pg_stat_activity` cần role thấy được session của người khác: superuser, `rds_superuser` trên RDS, hoặc role được cấp `pg_monitor`.
+Dành cho người vận hành PostgreSQL trên production, tự quản lý hoặc trên Amazon RDS; bài giả định bạn viết được SQL cơ bản. Mọi câu truy vấn, thay đổi schema và lệnh backup bên dưới đã được chạy trên PostgreSQL 18.7, kể cả các tình huống lock, idle in transaction và replication slot; các câu truy vấn dùng được trên PostgreSQL 13 trở lên. Truy vấn `pg_stat_activity` cần role thấy được session của người khác: superuser, `rds_superuser` trên RDS, hoặc role được cấp `pg_monitor`. Giá trị mặc định và giới hạn được đối chiếu với tài liệu PostgreSQL 18 và Amazon RDS vào tháng 11/2026.
 
 ## PostgreSQL hoạt động thế nào, ở những phần liên quan tới vận hành
 
 - **Mỗi connection một tiến trình.** Mỗi kết nối từ client có một backend process riêng. Connection không miễn phí: mỗi cái tốn bộ nhớ và CPU suốt thời gian tồn tại, kể cả khi rảnh.
 - **Bộ nhớ**: `shared_buffers` là page cache riêng của PostgreSQL, dùng chung cho mọi tiến trình; page cache của hệ điều hành đứng phía sau. `work_mem` tính theo từng thao tác chứ không theo connection: một query có thể chạy vài phép sort và hash join, mỗi phép được dùng tới `work_mem` (phép hash được tới `hash_mem_multiplier` lần con số đó).
 - **Write-ahead log (WAL)**: mọi thay đổi được ghi vào WAL trước, rồi mới ghi xuống file dữ liệu ở checkpoint. Khôi phục sau crash, replication và point-in-time recovery đều dựa trên WAL.
-- **MVCC**: `UPDATE` ghi ra một phiên bản mới của dòng và để lại bản cũ; `DELETE` chỉ đánh dấu. Người đọc không chặn người ghi và ngược lại. Cái giá là các phiên bản dòng chết (dead tuple) mà **VACUUM** phải dọn sau.
+- **MVCC**: `UPDATE` ghi ra một phiên bản mới của dòng và để lại bản cũ; `DELETE` chỉ đánh dấu. Mỗi câu lệnh (hoặc, ở mức `REPEATABLE READ`, mỗi transaction) đọc từ một **snapshot**: các phiên bản dòng đã commit vào lúc nó bắt đầu. Người đọc không chặn người ghi và ngược lại. Cái giá là các phiên bản dòng chết (dead tuple) mà **VACUUM** phải dọn sau.
 - **Lock**: đọc ghi thông thường chỉ lấy lock nhẹ, hiếm khi xung đột. Phần lớn thay đổi schema cần lock `ACCESS EXCLUSIVE` trên bảng, xung đột với mọi thứ, kể cả `SELECT` đơn giản.
 
 ## Connection
@@ -79,6 +79,18 @@ Giới hạn áp cho các session mới của role đó. Tránh đặt `statemen
 ## Đổi schema mà không gây sự cố
 
 Sự cố kinh điển: `ALTER TABLE` cần lock `ACCESS EXCLUSIVE` và phải xếp hàng sau một query chạy lâu. Trong lúc nó chờ, **mọi query mới trên bảng đó phải xếp hàng sau ALTER**, kể cả `SELECT` đơn giản. Một migration lẽ ra mất một mili giây làm sập cả ứng dụng.
+
+```plaintext
+          thời gian ────────────────────►
+A báo cáo ██████████████████████████      giữ ACCESS SHARE
+B ALTER       ······················██    cần ACCESS EXCL.
+C SELECT         ·····················██  chờ sau B
+D SELECT            ··················██  chờ sau B
+
+          █ đang chạy   · chờ trong hàng đợi lock
+```
+
+Có `lock_timeout`, B bỏ cuộc sau vài giây, C và D chạy ngay, và migration được thử lại sau:
 
 ```sql
 -- Bỏ cuộc nhanh thay vì chặn mọi người, rồi thử lại sau
@@ -268,6 +280,18 @@ SELECT now() - pg_last_xact_replay_timestamp() AS replay_delay;
 | `random_page_cost` | Thường hạ xuống khoảng 1.1 trên SSD | Mặc định 4.0 giả định đĩa quay và làm planner ngại dùng index |
 
 Mỗi lần đổi một tham số, rồi so `pg_stat_statements` trước và sau.
+
+## Triệu chứng và chỗ cần xem
+
+| Triệu chứng | Nguyên nhân thường gặp | Mục |
+|---|---|---|
+| `FATAL: sorry, too many clients already` | Số instance × kích thước pool vượt `max_connections`, hoặc ứng dụng rò connection | [Connection](#connection) |
+| Mọi query trên một bảng treo ngay sau khi deploy | `ALTER TABLE` của migration đang chờ sau một query chạy lâu | [Đổi schema](#đổi-schema-mà-không-gây-sự-cố) |
+| Database chậm đi dù không deploy gì | Một dạng query chiếm phần lớn `total_exec_time`, thống kê cũ, sort tràn xuống đĩa | [Tìm query chậm](#tìm-query-chậm) |
+| Bảng cứ phình ra dù đã xoá dòng | Autovacuum không theo kịp, hoặc một snapshot cũ khiến nó không xoá được dòng | [VACUUM](#vacuum-bloat-và-transaction-id-wraparound) |
+| Đĩa đầy WAL | Một replication slot không còn ai đọc | [VACUUM](#vacuum-bloat-và-transaction-id-wraparound) |
+| Lệnh ghi báo `database is not accepting commands …` | Cơ chế chống transaction ID wraparound: việc freeze bị chặn quá lâu | [VACUUM](#vacuum-bloat-và-transaction-id-wraparound) |
+| Replica trả dữ liệu cũ | Độ trễ của replication bất đồng bộ | [Replication](#replication-và-high-availability) |
 
 ## Đi xa hơn
 

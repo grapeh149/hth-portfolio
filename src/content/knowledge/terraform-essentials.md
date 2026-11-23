@@ -6,7 +6,7 @@ tags: [Terraform, IaC, AWS, CI/CD, State]
 created: 2026-11-22
 ---
 
-Everything here was run with Terraform 1.17 and the AWS provider 6.73: the configuration passes `terraform validate` and `terraform fmt`, the tests pass `terraform test` with a mock provider, and the plan output below comes from real runs. OpenTofu, the open-source fork, accepts the same configuration for nearly all of it.
+For anyone who manages cloud infrastructure with Terraform; it assumes basic AWS ([AWS core services](/knowledge/aws-core-services/)). Everything here was run with Terraform 1.17.2 and the AWS provider 6.73, re-checked on 2026-11-23: the configuration passes `terraform validate` and `terraform fmt`, the tests pass `terraform test` with a mock provider, and the plan output below comes from real runs. Nothing was applied to a real AWS account. OpenTofu, the open-source fork, accepts the same configuration for nearly all of it.
 
 ## How Terraform decides what to change
 
@@ -14,6 +14,20 @@ Everything here was run with Terraform 1.17 and the AWS provider 6.73: the confi
 - **State** records what Terraform created: which resource address (`aws_subnet.private["ap-southeast-1a"]`) corresponds to which real object (`subnet-0abc…`), plus the attributes it last saw.
 - **`plan`** refreshes the state from the real infrastructure, compares it with the configuration, and lists the API calls it would make. **`apply`** makes them, in dependency order (Terraform builds a graph from the references between resources).
 - Terraform only manages what's in its state. A resource created by hand doesn't exist for it; a resource removed from state is forgotten but keeps running.
+
+```plaintext
+ .tf files          state             real infrastructure
+ (what you want)    (what Terraform   (what the cloud API
+                     created)          reports)
+      │                  │                   │
+      └──────────────────┼───────────────────┘
+                         ▼
+ plan:  refresh the state from the API, compare it with
+        the .tf files, list the calls to make
+                         ▼
+ apply: make those calls in dependency order,
+        then write the new state
+```
 
 Consequences that matter: the state is the most important file in the project, two people applying at once can corrupt it, and anyone who can read it can read every secret in it.
 
@@ -76,6 +90,11 @@ provider "aws" {
 
 ```hcl
 # variables.tf
+variable "region" {
+  type    = string
+  default = "ap-southeast-1"
+}
+
 variable "environment" {
   type = string
 }
@@ -124,7 +143,7 @@ resource "aws_subnet" "private" {
 }
 ```
 
-This is the subnet plan from [VPC design](/knowledge/networking-fundamentals/#designing-a-vpc), computed instead of typed.
+This is the subnet plan from [Designing a VPC](/knowledge/vpc-design/#subnets-tiers--availability-zones), computed instead of typed.
 
 **Use `for_each`, not `count`, for anything that has an identity.** With `count`, resources are addressed by position. Removing the first item of a list shifts every index after it. Tested with three items (`an`, `binh`, `chi`) and then removing `an`:
 
@@ -199,7 +218,7 @@ moved {
 }
 ```
 
-The plan then shows `# (moved from terraform_data.user["an"])` and no destruction for the move itself. Keep `moved` blocks until every state that used the old address has been applied.
+The plan then shows `# terraform_data.user["an"] has moved to terraform_data.member["an"]` and `Plan: 0 to add, 0 to change, 0 to destroy` (if the moved resource also changes, its entry is marked `# (moved from …)` instead). Keep `moved` blocks until every state that used the old address has been applied.
 
 Bringing an existing resource under Terraform, and letting go of one:
 
@@ -311,8 +330,12 @@ run "rejects_a_vpc_that_is_not_a_16" {
 ```
 
 ```text
+tests/network.tftest.hcl... in progress
   run "subnets_follow_the_plan"... pass
   run "rejects_a_vpc_that_is_not_a_16"... pass
+tests/network.tftest.hcl... tearing down
+tests/network.tftest.hcl... pass
+
 Success! 2 passed, 0 failed.
 ```
 

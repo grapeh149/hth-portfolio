@@ -3,7 +3,7 @@ title: "Kubernetes cơ bản: nó là gì, các thành phần khớp với nhau 
 summary: Phần nền tảng nên đọc trước bài Kubernetes thực chiến. Kubernetes giải quyết vấn đề gì, kiến trúc của nó được vẽ ra kèm một phép so sánh đời thường, mỗi component làm gì và hỏng thì thấy gì, theo chân một lệnh kubectl apply đi qua cả cụm, và thực hành từ Pod tới Deployment và Service, kèm output thật.
 ---
 
-Mọi thứ bên dưới đã được chạy trên một cụm Kubernetes 1.37 (k3s trong Docker); các output được chép từ chính cụm đó. Bài giả định bạn đã biết container là gì ([Docker thực chiến](/vi/knowledge/docker-essentials/)). Học xong bài này, đi tiếp với [Kubernetes thực chiến](/vi/knowledge/kubernetes-essentials/): probe, resource, debug pod lỗi, NetworkPolicy, Helm và EKS.
+Dành cho người có nền tảng IT (server, IP, cổng, DNS) nhưng mới với Kubernetes. Bạn cần biết container là gì ([Docker thực chiến](/vi/knowledge/docker-essentials/)). Mọi lệnh bên dưới đã được chạy nguyên văn trên Kubernetes 1.37 (k3s trong Docker), và output được chép từ chính cụm đó. Học xong bài này, đi tiếp với [Kubernetes thực chiến](/vi/knowledge/kubernetes-essentials/): probe, resource, debug pod lỗi, NetworkPolicy, Helm và EKS.
 
 ## Kubernetes giải quyết vấn đề gì
 
@@ -32,9 +32,11 @@ Nếu đã biết Docker và Compose, phần lớn ý tưởng ánh xạ thẳng
 
 Kubernetes hoạt động như máy điều hoà. Bạn đặt nhiệt độ mong muốn; máy liên tục so với nhiệt độ trong phòng và bật tắt cho tới khi hai con số khớp nhau. Nó không bao giờ chạy "một lệnh làm mát căn phòng"; nó cứ kiểm tra mãi.
 
-Trong Kubernetes, bạn viết **trạng thái mong muốn** (một manifest YAML) và gửi lên. Các **controller** liên tục so nó với **trạng thái thực tế** và hành động để thu hẹp mọi khoảng cách. Vì thế xoá một Pod thuộc về một Deployment không có tác dụng lâu: Deployment muốn ba, thấy còn hai, nên tạo thêm một. Bạn sẽ thấy đúng điều đó trong phần thực hành bên dưới.
+Trong Kubernetes, bạn viết **trạng thái mong muốn** (một manifest YAML) và gửi lên. Các **controller** liên tục so nó với **trạng thái thực tế** và hành động để thu hẹp mọi khoảng cách. Vì thế xoá một Pod thuộc về một Deployment không có tác dụng lâu: Deployment muốn hai Pod, thấy thiếu, nên tạo Pod mới. Bạn sẽ thấy đúng điều đó trong phần thực hành bên dưới.
 
 ## Kiến trúc trong một hình
+
+**Cụm (cluster)** là một nhóm máy mà Kubernetes vận hành như một khối; mỗi máy là một **node**. **Control plane** là bộ chương trình quyết định cái gì chạy ở đâu. Các node chạy container của bạn, được bọc trong **Pod** (một hoặc nhiều container dùng chung một IP).
 
 ```plaintext
  bạn ──► kubectl apply -f deployment.yaml
@@ -101,48 +103,65 @@ Có hai điều nên để ý trong hình. **Mọi thứ đều đi qua API serv
 
 ```text
 $ kubectl get pods -n kube-system
-coredns-577d995dff-lk97b                  Running
-local-path-provisioner-56c6584955-ws8cr   Running
-metrics-server-778c4649b4-6tdlt           Running
-traefik-68df944ff7-pwmnz                  Running
+NAME                                      READY   STATUS      RESTARTS      AGE
+coredns-577d995dff-h6znp                  1/1     Running     0             4m12s
+helm-install-gateway-api-crd-wg67q        0/1     Completed   0             4m12s
+helm-install-traefik-bz56r                0/1     Completed   1 (87s ago)   4m12s
+helm-install-traefik-crd-qp985            0/1     Completed   0             4m12s
+local-path-provisioner-56c6584955-bpwqz   1/1     Running     0             4m12s
+metrics-server-778c4649b4-tcbmt           1/1     Running     0             4m12s
+svclb-traefik-35b3716d-hf5ll              2/2     Running     0             86s
+traefik-68df944ff7-xpw74                  0/1     Running     0             86s
 ```
+
+Các Pod `helm-install-*` là job chạy một lần để cài add-on; `Completed` là trạng thái kết thúc bình thường của chúng.
 
 Với dịch vụ managed như EKS, nhà cung cấp vận hành control plane và bạn chỉ thấy các node của mình.
 
 ## Theo chân một lệnh `kubectl apply` qua cả cụm
 
-Những gì xảy ra khi bạn tạo một Deployment, theo các sự kiện cụm ghi lại (`kubectl get events --sort-by=.lastTimestamp`):
+Những gì xảy ra khi bạn tạo Deployment ở bước thực hành 2 bên dưới, theo các sự kiện cụm ghi lại (`kubectl get events --sort-by=.lastTimestamp`):
 
 1. **kubectl** gửi manifest tới **API server**, nơi xác thực bạn, kiểm object hợp lệ rồi lưu vào **etcd**.
-2. **Deployment controller** thấy có Deployment mới và tạo một ReplicaSet cho nó:
-   `ScalingReplicaSet  deployment/events-demo  Scaled up replica set events-demo-5544745945 from 0 to 1`
-3. **ReplicaSet controller** thấy cần một Pod và tạo nó, lúc này chưa được gán node nào:
-   `SuccessfulCreate  replicaset/events-demo-5544745945  Created pod: events-demo-5544745945-2rf9c`
+2. **Deployment controller** thấy có Deployment mới và tạo một **ReplicaSet** cho nó (object giữ cho N Pod giống hệt nhau luôn chạy):
+   `ScalingReplicaSet  deployment/web  Scaled up replica set web-84db55964f from 0 to 2`
+3. **ReplicaSet controller** thấy cần hai Pod và tạo chúng, lúc này chưa được gán node nào:
+   `SuccessfulCreate  replicaset/web-84db55964f  Created pod: web-84db55964f-rb8lz`
 4. **Scheduler** thấy một Pod chưa có node, chọn một node và ghi lại:
-   `Scheduled  pod/events-demo-…-2rf9c  Successfully assigned default/events-demo-…-2rf9c to bdbed47704e5`
+   `Scheduled  pod/web-84db55964f-rb8lz  Successfully assigned default/web-84db55964f-rb8lz to 705892ac34ad`
 5. **kubelet** trên node đó thấy có Pod được giao cho mình, bảo **container runtime** kéo image và khởi động container:
-   `Pulled … Container image "nginx:1.30" already present on machine` → `Created` → `Started`
-6. kubelet báo Pod đang chạy, **endpoint** của mọi Service khớp với Pod được cập nhật, và traffic tới được nó.
+   `Pulled  Container image "nginx:1.30" already present on machine and can be accessed by the pod` → `Created` → `Started`
+6. kubelet báo Pod đang chạy, **endpoint** (danh sách IP Pod mà Service chuyển traffic tới) của mọi Service khớp với Pod được cập nhật, và traffic tới được nó.
 
-Không component nào ra lệnh cho component nào. Mỗi cái theo dõi API server để tìm những object ở trạng thái mà nó chịu trách nhiệm, rồi hành động. Đó là toàn bộ kiến trúc gói trong một câu.
+Không component nào ra lệnh cho component nào. Mỗi cái theo dõi API server để tìm những object ở trạng thái mà nó chịu trách nhiệm, rồi hành động.
 
 ## Một cụm để thực hành
 
-Bạn cần `kubectl` và một cụm nhỏ trên máy. Cách nào dưới đây cũng được:
+Bạn cần Docker và [kubectl](https://kubernetes.io/docs/tasks/tools/) trên máy; kubectl làm việc được với API server cũ hơn hoặc mới hơn nó tối đa một minor version, nên bản 1.36 đến 1.38 dùng được với cụm này. Bài dùng k3s, một bản phân phối Kubernetes gọn nhẹ, chạy trong một container Docker. Tạo một thư mục làm việc, `cd` vào đó rồi chạy:
 
-- **kind** (Kubernetes trong Docker): `kind create cluster --name lab`, rồi `kubectl cluster-info --context kind-lab`; xoá bằng `kind delete cluster --name lab`.
-- **k3d** (k3s trong Docker) hoặc **minikube**.
-- **k3s trong Docker**, dùng cho bài này: `docker run -d --name k3s --privileged --tmpfs /run --tmpfs /var/run rancher/k3s:v1.37.2-k3s1 server`, rồi chạy `kubectl` bên trong bằng `docker exec k3s kubectl get nodes`.
+```bash
+docker run -d --name k3s --privileged --tmpfs /run --tmpfs /var/run \
+  -p 6443:6443 rancher/k3s:v1.37.2-k3s1 server
+until docker cp k3s:/etc/rancher/k3s/k3s.yaml ./kubeconfig 2>/dev/null; do sleep 2; done
+export KUBECONFIG=$PWD/kubeconfig
+kubectl wait --for=condition=Ready node --all --timeout=120s
+```
+
+- File **kubeconfig** chứa địa chỉ của cụm và thông tin đăng nhập của bạn. File do k3s tạo trỏ tới `https://127.0.0.1:6443`, cổng mà `-p 6443:6443` mở ra trên máy bạn.
+- `KUBECONFIG` bảo kubectl dùng file đó và không đụng tới `~/.kube/config` của bạn. Mở terminal mới thì chạy lại lệnh `export`.
+- Lần kéo image đầu tiên mất một hai phút; trong lúc đó Pod ở trạng thái `ContainerCreating`.
 
 ```text
 $ kubectl get nodes
 NAME           STATUS   ROLES           AGE   VERSION
-bdbed47704e5   Ready    control-plane   3s    v1.37.2+k3s1
+705892ac34ad   Ready    control-plane   13s   v1.37.2+k3s1
 ```
+
+Node được đặt tên theo ID của container. kind, k3d và minikube cũng dùng được cho bài này và tự thiết lập kubeconfig; chúng không được dùng để kiểm bài.
 
 ## Cấu trúc của một manifest
 
-Mọi object trong Kubernetes đều có bốn phần giống nhau:
+Mọi object trong Kubernetes đều có bốn phần giống nhau. Lưu object này thành `pod.yaml` trong thư mục làm việc:
 
 ```yaml
 apiVersion: v1          # nhóm API và phiên bản định nghĩa loại object này
@@ -178,6 +197,7 @@ spec:
   selector:
     matchLabels:
       app: api
+  strategy: {}
   template:
     metadata:
       labels:
@@ -186,28 +206,46 @@ spec:
       containers:
       - image: nginx:1.30
         name: nginx
+        resources: {}
+status: {}
 ```
+
+Các dòng `{}` là chỗ trống giữ chỗ; xoá chúng khi lưu file.
 
 ## Thực hành: từ Pod tới Deployment và Service
 
 ### 1. Một Pod đơn lẻ
 
 ```bash
-kubectl apply -f pod.yaml        # manifest ở trên
+kubectl apply -f pod.yaml
+kubectl wait --for=condition=Ready pod/hello --timeout=300s
 kubectl get pod hello -o wide
-kubectl describe pod hello       # phần Events cho thấy từng bước
-kubectl delete pod hello
+kubectl describe pod hello       # phần Events ở cuối cho thấy từng bước
 ```
 
 ```text
-Normal  Scheduled  default-scheduler  Successfully assigned default/hello to bdbed47704e5
-Normal  Pulling    kubelet            spec.containers{web}: Pulling image "nginx:1.30"
-Normal  Pulled     kubelet            spec.containers{web}: Successfully pulled image "nginx:1.30" in 24.26s
-Normal  Created    kubelet            spec.containers{web}: Container created
-Normal  Started    kubelet            spec.containers{web}: Container started
+NAME    READY   STATUS    RESTARTS   AGE   IP           NODE           NOMINATED NODE   READINESS GATES
+hello   1/1     Running   0          1s    10.42.0.11   705892ac34ad   <none>           <none>
+
+Events:
+  Type    Reason     Age   From               Message
+  ----    ------     ----  ----               -------
+  Normal  Scheduled  1s    default-scheduler  Successfully assigned default/hello to 705892ac34ad
+  Normal  Pulled     1s    kubelet            spec.containers{web}: Container image "nginx:1.30" already present on machine and can be accessed by the pod
+  Normal  Created    1s    kubelet            spec.containers{web}: Container created
+  Normal  Started    1s    kubelet            spec.containers{web}: Container started
 ```
 
-Sau `kubectl delete pod hello`, `kubectl get pods` trả lời `No resources found in default namespace.` Không gì đưa nó trở lại, vì không có gì quản lý một Pod đơn lẻ. Đó là lý do hầu như không bao giờ tạo Pod trực tiếp.
+Lần chạy đầu tiên, bạn sẽ thấy `Pulling` và `Pulled … in 24s` trong lúc image được tải về. Giờ xoá Pod:
+
+```text
+$ kubectl delete pod hello
+pod "hello" deleted from default namespace
+$ kubectl get pods
+No resources found in default namespace.
+```
+
+Không gì đưa nó trở lại, vì không có gì quản lý một Pod đơn lẻ. Đó là lý do hầu như không bao giờ tạo Pod trực tiếp.
 
 ### 2. Một Deployment, và khả năng tự phục hồi
 
@@ -236,15 +274,24 @@ spec:
 
 ```text
 $ kubectl apply -f deployment.yaml
+deployment.apps/web created
+$ kubectl rollout status deployment/web
+deployment "web" successfully rolled out
 $ kubectl get replicasets,pods
-replicaset.apps/web-84db55964f   2   2   2   1s
-pod/web-84db55964f-cr8mx         1/1     Running   0          1s
-pod/web-84db55964f-sxmf7         1/1     Running   0          1s
+NAME                             DESIRED   CURRENT   READY   AGE
+replicaset.apps/web-84db55964f   2         2         2       1s
 
-$ kubectl delete pod web-84db55964f-cr8mx
+NAME                       READY   STATUS    RESTARTS   AGE
+pod/web-84db55964f-pr2hn   1/1     Running   0          1s
+pod/web-84db55964f-rb8lz   1/1     Running   0          1s
+
+$ kubectl delete pod -l app=web           # xoá mọi Pod có nhãn app=web
+pod "web-84db55964f-pr2hn" deleted from default namespace
+pod "web-84db55964f-rb8lz" deleted from default namespace
 $ kubectl get pods
-web-84db55964f-bwmjs   1/1     Running   0          6s     <- một Pod mới thay thế Pod vừa xoá
-web-84db55964f-sxmf7   1/1     Running   0          7s
+NAME                   READY   STATUS    RESTARTS   AGE
+web-84db55964f-v49zx   1/1     Running   0          1s     <- hai Pod mới, tên mới
+web-84db55964f-vrh7z   1/1     Running   0          1s
 ```
 
 Chuỗi quan hệ là **Deployment → ReplicaSet → Pod**: Deployment quản lý ReplicaSet (mỗi phiên bản của Pod template một ReplicaSet), còn ReplicaSet giữ đúng số lượng Pod. Tên Pod mang cả hai: `web` + hash của ReplicaSet + một đuôi ngẫu nhiên.
@@ -255,7 +302,7 @@ Scale chỉ là thay đổi con số mong muốn:
 $ kubectl scale deployment web --replicas=3
 $ kubectl get deployment web
 NAME   READY   UP-TO-DATE   AVAILABLE   AGE
-web    3/3     3            3           20s
+web    3/3     3            3           4s
 ```
 
 ### 3. Service: một tên cố định cho các Pod luôn thay đổi
@@ -277,28 +324,38 @@ spec:
 ```
 
 ```text
+$ kubectl apply -f service.yaml
+service/web created
 $ kubectl get service web
-NAME   TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)   AGE
-web    ClusterIP   10.43.234.154   <none>        80/TCP    0s
+NAME   TYPE        CLUSTER-IP     EXTERNAL-IP   PORT(S)   AGE
+web    ClusterIP   10.43.20.161   <none>        80/TCP    0s
 
 $ kubectl get endpointslices -l kubernetes.io/service-name=web
 NAME        ADDRESSTYPE   PORTS   ENDPOINTS                          AGE
-web-p5j2z   IPv4          80      10.42.0.14,10.42.0.12,10.42.0.13   0s
+web-6dldw   IPv4          80      10.42.0.14,10.42.0.15,10.42.0.16   0s
 ```
 
-Các endpoint chính là IP của ba Pod. Từ bất kỳ Pod nào khác trong cụm, Service gọi được bằng tên:
+**ClusterIP** là IP ảo của Service, chỉ gọi được từ bên trong cụm. Các **endpoint** của nó là IP của ba Pod mà nó đang chuyển traffic tới (`kubectl get pods -o wide` cho thấy đúng các IP này). Từ bất kỳ Pod nào trong cụm, Service gọi được bằng tên:
 
 ```text
 $ kubectl run tmp --rm -i --restart=Never --image=busybox:1.37 -- \
     sh -c 'wget -qO- http://web | grep -o "<title>.*</title>"; nslookup web.default.svc.cluster.local'
 <title>Welcome to nginx!</title>
-Address: 10.43.234.154
+Server:		10.43.0.10
+…
+Name:	web.default.svc.cluster.local
+Address: 10.43.20.161
+pod "tmp" deleted from default namespace
 ```
 
-Tên đầy đủ là `<service>.<namespace>.svc.cluster.local`; trong cùng namespace, chỉ cần `web`. Để truy cập từ máy của mình trong lúc học, chuyển tiếp một cổng cục bộ:
+Tên đầy đủ là `<service>.<namespace>.svc.cluster.local`; trong cùng namespace, chỉ cần `web`. Để truy cập từ máy của mình trong lúc học, chuyển tiếp một cổng cục bộ; lệnh chạy cho tới khi bạn bấm Ctrl+C, nên hãy kiểm từ terminal thứ hai:
 
-```bash
-kubectl port-forward svc/web 8080:80      # rồi mở http://localhost:8080
+```text
+$ kubectl port-forward svc/web 8080:80
+Forwarding from 127.0.0.1:8080 -> 80
+
+$ curl -s http://localhost:8080 | grep -o '<title>.*</title>'      # terminal thứ hai
+<title>Welcome to nginx!</title>
 ```
 
 Với traffic thật từ ngoài cụm, bạn sẽ dùng Ingress hoặc Service kiểu LoadBalancer ([cách làm](/vi/knowledge/kubernetes-essentials/#một-deployment-đầy-đủ)).
@@ -313,8 +370,8 @@ $ kubectl rollout status deployment/web
 deployment "web" successfully rolled out
 $ kubectl get replicasets
 NAME             DESIRED   CURRENT   READY   AGE
-web-69d5569566   3         3         3       13s     <- phiên bản mới
-web-84db55964f   0         0         0       45s     <- phiên bản cũ, giữ lại để rollback
+web-69d5569566   3         3         3       35s     <- phiên bản mới
+web-84db55964f   0         0         0       73s     <- phiên bản cũ, giữ lại để rollback
 ```
 
 ReplicaSet cũ được hạ về 0 chứ không bị xoá, nhờ vậy mới có `kubectl rollout undo deployment/web`.
@@ -324,17 +381,20 @@ ReplicaSet cũ được hạ về 0 chứ không bị xoá, nhờ vậy mới c�
 ```text
 $ kubectl create configmap web-config --from-literal=LOG_LEVEL=info
 $ kubectl set env deployment/web --from=configmap/web-config
-$ kubectl exec <một pod web đang chạy> -- printenv LOG_LEVEL
+$ kubectl rollout status deployment/web
+deployment "web" successfully rolled out
+$ kubectl exec deploy/web -- printenv LOG_LEVEL
 info
 ```
 
-Đổi biến môi trường là đổi Pod template, nên nó cũng kích hoạt một lần rolling update: Pod chỉ đọc biến môi trường lúc khởi động.
+**ConfigMap** lưu các thiết lập không bí mật dưới dạng key-value. Đổi biến môi trường là đổi Pod template, nên nó cũng kích hoạt một lần rolling update: Pod chỉ đọc biến môi trường lúc khởi động. `kubectl exec deploy/web` tự chọn một Pod của Deployment.
 
 ### Dọn dẹp
 
 ```bash
 kubectl delete -f deployment.yaml -f service.yaml
 kubectl delete configmap web-config
+docker rm -f k3s && rm kubeconfig     # xoá luôn cụm thực hành
 ```
 
 ## kubectl cho những tuần đầu
@@ -355,7 +415,7 @@ kubectl explain pod.spec.containers   # tài liệu cho từng trường
 
 - **Selector và label không khớp.** API server từ chối: ``The Deployment "broken" is invalid: spec.template.metadata.labels: Invalid value: {"app":"website"}: `selector` does not match template `labels` ``. Với Service, cùng sự không khớp đó lại im lặng: Service đơn giản là không có endpoint nào.
 - **Lọc theo một label mà object không có.** `kubectl get deployments,pods -l app=web` liệt kê các Pod nhưng không có Deployment, vì Deployment ở trên không có label của riêng nó; chỉ Pod template của nó có.
-- **Exec vào một Pod đang tắt.** Ngay sau khi cập nhật, `kubectl exec` chọn trúng một Pod cũ và báo lỗi `cannot exec into a container in a completed pod`. Hãy chọn Pod đang chạy (`--field-selector=status.phase=Running`) hoặc chờ rollout xong.
+- **Exec vào một Pod đang tắt.** Ngay sau khi cập nhật, `kubectl exec` với tên Pod chép từ trước có thể trúng một Pod cũ và báo lỗi `cannot exec into a container in a completed pod`. Chờ `kubectl rollout status` xong rồi dùng `kubectl exec deploy/web`.
 - **Sửa Pod thay vì sửa Deployment.** Thay đổi làm trực tiếp trên Pod sẽ mất ở lần Pod bị thay tiếp theo. Hãy sửa manifest rồi apply.
 - **Tag `latest`.** Không biết phiên bản nào đang chạy, và node có thể giữ một bản cache cũ. Dùng tag phiên bản rõ ràng.
 - **Tên các cổng.** `containerPort` là cổng container lắng nghe, `targetPort` là nơi Service gửi traffic tới (nên khớp với nó), `port` là cổng mà client của Service kết nối tới, còn `nodePort` chỉ có trên Service kiểu NodePort.

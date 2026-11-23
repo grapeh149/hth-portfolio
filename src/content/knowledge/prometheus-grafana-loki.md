@@ -6,7 +6,7 @@ tags: [Prometheus, Grafana, Loki, PromQL, Alerting, Monitoring]
 created: 2026-11-22
 ---
 
-Every PromQL and LogQL query in this note was run against Prometheus 3.16 with node_exporter and Loki 3.7. The alert rules pass `promtool test rules`, and the Alertmanager config passes `amtool check-config`.
+For anyone setting up or living with monitoring and alerting; it assumes Linux and Docker basics. Every PromQL and LogQL query in this note was run against Prometheus 3.16 with node_exporter and Loki 3.7.0, re-checked on 2026-11-23. The alert rules pass `promtool test rules` (promtool 3.16.0), and the Alertmanager config passes `amtool check-config` (amtool 0.35.0).
 
 ## What to monitor
 
@@ -17,6 +17,25 @@ Start from what users feel, then add what explains it:
 - **Alert on symptoms, investigate with causes.** "5% of checkout requests fail" deserves a page at 3 a.m. "CPU is at 90%" doesn't, unless users are affected; it belongs on a dashboard you open while investigating.
 
 ## How Prometheus works
+
+The pieces, and which way data flows between them:
+
+```plaintext
+ node_exporter, app /metrics, blackbox_exporter
+          ▲
+          │ scrape (pull), every 15–60 s
+ ┌────────┴───┐ alerts ┌──────────────┐ notify ┌─────────┐
+ │ Prometheus │───────►│ Alertmanager │───────►│ chat,   │
+ └────────▲───┘        │ groups,      │        │ on-call │
+          │ PromQL     │ routes,      │        └─────────┘
+          │            │ silences     │
+          │            └──────────────┘
+ ┌────────┴───┐ LogQL  ┌──────────────┐  push  ┌─────────┐
+ │ Grafana    │───────►│ Loki         │◄───────│ Alloy   │
+ └────────────┘        └──────────────┘        │ on each │
+                                               │ host    │
+                                               └─────────┘
+```
 
 - **Pull model**: Prometheus scrapes an HTTP endpoint (usually `/metrics`) on every target at a fixed interval, commonly 15 to 60 seconds. Every scrape also produces `up`: 1 if the scrape succeeded, 0 if not.
 - **Exporters** translate systems that don't speak Prometheus: `node_exporter` for Linux hosts, `postgres_exporter`, `blackbox_exporter` for probing URLs and ports from the outside, cAdvisor and kube-state-metrics on Kubernetes.
@@ -291,5 +310,4 @@ quantile_over_time(0.95, {app="api"} | json | unwrap duration_ms [5m]) by (app)
 - **Long-term and HA storage**: Thanos or Grafana Mimir on object storage, with deduplication between two Prometheus replicas.
 - **Tracing and OpenTelemetry**: traces (Tempo, Jaeger) to follow one request across services; OpenTelemetry for instrumenting once and sending metrics, logs and traces anywhere. Exemplars link a latency spike on a graph to the trace that caused it.
 - **Native histograms** in Prometheus 3: higher resolution without choosing buckets in advance.
-- **blackbox_exporter**: check from the outside that a URL answers, a TLS certificate isn't about to expire, a port is open.
 - **Kubernetes**: kube-prometheus-stack (Prometheus Operator, `ServiceMonitor`, kube-state-metrics) is the usual starting point.

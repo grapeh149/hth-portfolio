@@ -6,7 +6,7 @@ tags: [AWS, IAM, EC2, S3, CloudWatch, Cost]
 created: 2026-11-22
 ---
 
-Facts and limits here were checked against the AWS documentation in November 2026, and the CLI options against AWS CLI 2.36. Prices are on-demand list prices and differ by region. VPC and subnet design is in [Networking fundamentals](/knowledge/networking-fundamentals/#designing-a-vpc), and RDS in [PostgreSQL for operations](/knowledge/postgresql-operations/#what-is-different-on-rds).
+For engineers who build or run workloads on AWS; it assumes [networking basics](/knowledge/networking-fundamentals/). Nothing here was run against a real AWS account: facts and limits were checked against the AWS documentation in November 2026, and the CLI options against AWS CLI 2.36. Prices are on-demand list prices and differ by region. VPC and subnet design is in [Designing a VPC](/knowledge/vpc-design/), and RDS in [PostgreSQL for operations](/knowledge/postgresql-operations/#what-is-different-on-rds).
 
 ## Before anything else: account hygiene
 
@@ -25,6 +25,29 @@ Facts and limits here were checked against the AWS documentation in November 202
 3. Otherwise the request needs an **`Allow`** in an identity policy (attached to the user or role) or in a resource policy (a bucket policy, a KMS key policy, a Secrets Manager resource policy).
 4. Guardrails can only take permissions away: SCPs and resource control policies from Organizations, permission boundaries, and session policies. They never grant anything.
 5. **Across accounts, both sides must allow**: the caller's identity policy and the resource's policy (or the trust policy of the role being assumed).
+
+The same logic as a flow (simplified; the full order is in AWS's *Policy evaluation logic*):
+
+```plaintext
+ request (who, action, resource)
+    │
+    ▼
+ 1. Explicit Deny in any
+    applicable policy?         ── yes ─► DENY
+    │ no
+    ▼
+ 2. Guardrails allow it?
+    SCP, RCP, permissions
+    boundary, session policy   ── no ─► DENY
+    │ yes
+    ▼
+ 3. Allow in an identity policy
+    or the resource's policy?  ── no ─► DENY (implicit)
+    │ yes
+    ▼
+ ALLOW
+ Across accounts, step 3 must pass on both sides.
+```
 
 Roles have two separate policies: the **trust policy** decides who may assume the role, and the **permissions policies** decide what the role may do.
 
@@ -102,7 +125,7 @@ aws sts get-caller-identity --profile prod-deploy   # which account and role am 
 
 - **Instance names** read as family, generation, attributes and size: `m7g.large` is general purpose (`m`), 7th generation, Graviton/ARM (`g`). `c` is compute-optimized, `r` memory-optimized, `t` burstable.
 - **Burstable instances** (`t3`, `t3a`, `t4g`) **launch in unlimited mode by default**: a busy instance doesn't slow down when its CPU credits run out, it bills extra per vCPU-hour instead. A `t3` that sits at high CPU all month can cost more than a `c` or `m` instance of the same size.
-- **Require IMDSv2.** The instance metadata service at `169.254.169.254` hands out the instance role's credentials; IMDSv2 requires a session token, which blocks the classic SSRF attack that steals them. The token response has a hop limit of 1 by default, so containers on a bridge network can't reach IMDS; raise it to 2 only if they genuinely need the instance role.
+- **Require IMDSv2.** The instance metadata service at `169.254.169.254` hands out the instance role's credentials; IMDSv2 requires a session token, which blocks the classic SSRF attack that steals them. The hop limit of the token response decides whether containers on a bridge network can get the instance role's credentials: with 1 they can't, with 2 they can. At launch it defaults to 2 for AMIs flagged `ImdsSupport: v2.0`, such as Amazon Linux 2023, and to 1 otherwise, so set it explicitly: 1 unless containers genuinely need the instance role.
 
 ```bash
 aws ec2 modify-instance-metadata-options --instance-id i-0123456789abcdef0 \
@@ -181,7 +204,7 @@ aws s3 presign s3://my-app-bucket/reports/2026-11.pdf --expires-in 3600   # temp
 | IP addresses | Change over time; use the DNS name | One static IP per AZ, Elastic IPs possible |
 | Typical use | Web apps and APIs, TLS termination with ACM certificates | Non-HTTP traffic, static IPs for allowlists, very high throughput |
 
-- **Health checks decide who gets traffic.** Point them at a cheap endpoint; a health check that depends on the database takes every target out when the database blips.
+- **Health checks decide who gets traffic.** Point them at a cheap endpoint, never at one that queries the database ([why](/knowledge/networking-fundamentals/#load-balancers-and-firewalls)).
 - **Idle timeout** is 60 seconds by default on an ALB. Requests that take longer (exports, long polling) are cut off with a 504 unless you raise it; the backend's keep-alive timeout should be longer than the load balancer's, or you get sporadic 502s.
 - **Deregistration delay** is 300 seconds by default: when a target leaves (a deploy, a scale-in), the load balancer waits that long for in-flight requests. Lower it (30 to 60 seconds) for APIs with short requests, or every deployment takes five extra minutes per batch.
 - **Access logs** to S3 record every request with its target, status and timings; turn them on before you need them.
@@ -236,9 +259,8 @@ Cost Explorer grouped by service and usage type finds most of these within minut
 
 ## Going further
 
-- **Multi-account setup**: AWS Organizations, Control Tower, a landing zone with separate log-archive and security accounts.
+- **Multi-account setup and security services**: AWS Organizations, Control Tower, a landing zone with separate log-archive and security accounts; GuardDuty, Security Hub, AWS Config rules.
 - **Compute choices**: ECS on Fargate for containers without managing nodes; EKS ([Kubernetes essentials](/knowledge/kubernetes-essentials/#eks-specifics)); Lambda for event-driven work.
 - **Saving money on steady usage**: Savings Plans and Reserved Instances, Graviton instances, rightsizing with Compute Optimizer.
-- **Security services**: GuardDuty (threat detection), Security Hub, AWS Config rules, KMS key policies.
-- **Infrastructure as code**: everything above belongs in Terraform or CDK, not in console clicks.
+- **Infrastructure as code**: everything above belongs in [Terraform](/knowledge/terraform-essentials/) or CDK, not in console clicks.
 - **The Well-Architected Framework**, and the Solutions Architect Associate, SysOps Administrator and DevOps Engineer Professional certifications as structured paths.

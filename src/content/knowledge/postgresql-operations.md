@@ -6,14 +6,14 @@ tags: [PostgreSQL, RDS, SQL, Performance, Backup]
 created: 2026-11-22
 ---
 
-Every query, schema change and backup command below was run on PostgreSQL 18.7, including the lock, idle-in-transaction and replication-slot scenarios; the queries work on PostgreSQL 13 and newer. Queries on `pg_stat_activity` need a role that can see other sessions: a superuser, `rds_superuser` on RDS, or a role granted `pg_monitor`.
+For anyone who runs PostgreSQL in production, self-managed or on Amazon RDS; it assumes you can write basic SQL. Every query, schema change and backup command below was run on PostgreSQL 18.7, including the lock, idle-in-transaction and replication-slot scenarios; the queries work on PostgreSQL 13 and newer. Queries on `pg_stat_activity` need a role that can see other sessions: a superuser, `rds_superuser` on RDS, or a role granted `pg_monitor`. Defaults and limits were checked against the PostgreSQL 18 and Amazon RDS documentation in November 2026.
 
 ## How PostgreSQL works, in the parts that matter for operations
 
 - **One process per connection.** Every client connection gets its own backend process. Connections are not free: each one costs memory and CPU for its whole life, even when idle.
 - **Memory**: `shared_buffers` is PostgreSQL's own page cache, shared by all processes; the operating system's page cache sits behind it. `work_mem` is per operation, not per connection: one query can run several sorts and hash joins, each allowed up to `work_mem` (hash operations up to `hash_mem_multiplier` times that).
 - **Write-ahead log (WAL)**: every change is written to the WAL first, then to the data files at a checkpoint. Crash recovery, replication and point-in-time recovery are all built on the WAL.
-- **MVCC**: an `UPDATE` writes a new version of the row and leaves the old one behind; a `DELETE` only marks it. Readers never block writers and writers never block readers. The price is dead row versions that **VACUUM** has to clean up later.
+- **MVCC**: an `UPDATE` writes a new version of the row and leaves the old one behind; a `DELETE` only marks it. Each statement (or, under `REPEATABLE READ`, each transaction) reads from a **snapshot**: the row versions that were committed when it began. Readers never block writers and writers never block readers. The price is dead row versions that **VACUUM** has to clean up later.
 - **Locks**: ordinary reads and writes take light locks that rarely conflict. Most schema changes need an `ACCESS EXCLUSIVE` lock on the table, which conflicts with everything, including plain `SELECT`.
 
 ## Connections
@@ -82,6 +82,18 @@ They apply to new sessions of that role. Avoid setting `statement_timeout` globa
 ## Schema changes without an outage
 
 The classic incident: `ALTER TABLE` needs an `ACCESS EXCLUSIVE` lock and queues behind a long-running query. While it waits, **every new query on that table queues behind the ALTER**, including simple `SELECT`s. A migration that would take a millisecond takes the application down.
+
+```plaintext
+          time ─────────────────────────►
+A report  ██████████████████████████      holds ACCESS SHARE
+B ALTER       ······················██    wants ACCESS EXCL.
+C SELECT         ·····················██  waits behind B
+D SELECT            ··················██  waits behind B
+
+          █ running   · waiting in the lock queue
+```
+
+With `lock_timeout`, B gives up after a few seconds instead, C and D run at once, and the migration is retried later:
 
 ```sql
 -- Give up quickly instead of blocking everyone, then retry later
@@ -271,6 +283,18 @@ SELECT now() - pg_last_xact_replay_timestamp() AS replay_delay;
 | `random_page_cost` | Often lowered to around 1.1 on SSDs | The default 4.0 assumes spinning disks and discourages index scans |
 
 Change one setting at a time and compare `pg_stat_statements` before and after.
+
+## Symptoms and where to look
+
+| Symptom | Usual cause | Section |
+|---|---|---|
+| `FATAL: sorry, too many clients already` | Instances × pool size exceed `max_connections`, or the app leaks connections | [Connections](#connections) |
+| Every query on one table hangs right after a deploy | A migration's `ALTER TABLE` waiting behind a long query | [Schema changes](#schema-changes-without-an-outage) |
+| The database got slower with no deploy | One query shape dominating `total_exec_time`, stale statistics, sorts spilling to disk | [Finding slow queries](#finding-slow-queries) |
+| A table keeps growing although rows are deleted | Autovacuum can't keep up, or an old snapshot stops it removing rows | [VACUUM](#vacuum-bloat-and-transaction-id-wraparound) |
+| The disk fills up with WAL | An inactive replication slot | [VACUUM](#vacuum-bloat-and-transaction-id-wraparound) |
+| Writes fail with `database is not accepting commands …` | Transaction ID wraparound protection: freezing was blocked for a long time | [VACUUM](#vacuum-bloat-and-transaction-id-wraparound) |
+| A replica returns stale data | Asynchronous replication lag | [Replication](#replication-and-high-availability) |
 
 ## Going further
 

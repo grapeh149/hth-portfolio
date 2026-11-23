@@ -6,16 +6,11 @@ tags: [Kubernetes, kubectl, Helm, EKS, Troubleshooting]
 created: 2026-11-22
 ---
 
-Everything here was run on a Kubernetes 1.37 cluster (k3s in Docker) with Helm 4.3. The error messages quoted below are copied from that cluster. For the container basics underneath, see [Docker in practice](/knowledge/docker-essentials/). New to Kubernetes? Start with [Kubernetes basics](/knowledge/kubernetes-basics/), which explains the architecture and walks through a first Deployment and Service.
-
-## How Kubernetes works
-
-- **You declare the desired state** ("three replicas of this image, with these settings") and submit it to the **API server**. Everything, including `kubectl`, the dashboard and CI, goes through the API.
-- **etcd** stores that state. **Controllers** compare the desired state with what exists and act to close the gap: the Deployment controller creates ReplicaSets, which create Pods. The **scheduler** picks a node for each new Pod based on its resource requests and constraints.
-- On every node, the **kubelet** starts the Pod's containers through the container runtime (containerd), runs the probes and reports status. **kube-proxy** or the CNI plugin implements Services, and the CNI gives each Pod its own IP address.
-- Because controllers keep reconciling, you don't fix things by hand on a node. Change the manifest; anything you change directly gets overwritten or lost when the Pod is replaced.
+For people who deploy and run applications on Kubernetes. If Pods, Deployments and Services are new to you, start with [Kubernetes basics](/knowledge/kubernetes-basics/), which explains the architecture (API server, etcd, scheduler, controllers, kubelet) that this note builds on; the container side is in [Docker in practice](/knowledge/docker-essentials/). Everything here was run on Kubernetes 1.37 (k3s in Docker) with Helm 4.3, last re-checked on 2026-11-23; the error messages are copied from that cluster.
 
 ## The objects you'll use most
+
+Because controllers keep reconciling, you don't fix things by hand on a node or in a Pod: change the manifest; anything you change directly gets overwritten or lost when the Pod is replaced.
 
 | Object | What it's for |
 |---|---|
@@ -137,6 +132,23 @@ spec:
                   name: http
 ```
 
+How a request reaches the Pods once all four objects exist:
+
+```plaintext
+ client ─► https://web.example.com
+              │
+              ▼
+ Ingress controller (Traefik)
+              │   Ingress web: host → Service web
+              ▼
+ Service web: ClusterIP :80 → targetPort http (8080)
+              │
+      ┌───────┴──────┬──────────────┐
+      ▼              ▼              ▼
+   Pod web        Pod web        Pod web
+   ready          ready          not ready: skipped
+```
+
 - **Labels connect everything.** The Deployment's `selector` must match the Pod template's labels, and the Service's `selector` decides which Pods receive traffic. A typo there doesn't produce an error, only a Service with no endpoints.
 - **Name your ports** (`http`) and point `targetPort` and probes at the name, so changing the container port happens in one place.
 - **`maxUnavailable: 0`** means a rollout only removes an old Pod after a new one is ready. When a new image is broken, the old Pods keep serving and the rollout simply stops.
@@ -188,7 +200,7 @@ kubectl rollout undo deployment/web          # back to the previous revision
 kubectl rollout restart deployment/web       # new Pods with the same spec (after a Secret change)
 ```
 
-When a rollout to a broken image was tested with the Deployment above, the new Pod sat in `ImagePullBackOff` while both old Pods kept running, so nothing went down. `kubectl rollout undo` fixed it, with a warning worth knowing: a Deployment managed with `kubectl apply` gets out of sync with its last applied configuration after an undo. If your manifests live in git (and with GitOps they must), roll back by reverting the commit and applying it again.
+When a rollout to a broken image was tested with the Deployment above, the new Pod sat in `ImagePullBackOff` while both old Pods kept running, so nothing went down. `kubectl rollout undo` fixed it, with a warning worth knowing: `Warning: resource deployments/web was previously managed with 'kubectl apply'. Rolling back will not update the kubectl.kubernetes.io/last-applied-configuration annotation, which may cause unexpected behavior on future 'kubectl apply' operations.` If your manifests live in git (and with GitOps they must), roll back by reverting the commit and applying it again.
 
 ## When a pod won't run
 
@@ -201,10 +213,35 @@ kubectl logs <pod> --previous                     # output of the container befo
 kubectl get events --sort-by=.lastTimestamp       # everything recent in the namespace
 ```
 
+Where along the way a Pod can get stuck, and the status you'll see:
+
+```plaintext
+ kubectl apply
+      │
+      ▼
+ 1. Scheduled on     ── no ─► Pending
+    a node?                   (Insufficient cpu, taints,
+      │ yes                    volume in another AZ)
+      ▼
+ 2. Image pulled,    ── no ─► ImagePullBackOff,
+    config found?             ErrImagePull,
+      │ yes                   CreateContainerConfigError
+      ▼
+ 3. Process keeps    ── no ─► CrashLoopBackOff,
+    running?                  OOMKilled
+      │ yes
+      ▼
+ 4. Readiness probe  ── no ─► Running but 0/1 READY:
+    passes?                   gets no traffic
+      │ yes
+      ▼
+ 1/1 READY: in the Service's endpoints
+```
+
 Status by status, with the messages Kubernetes actually prints:
 
-- **`Pending`**: the scheduler can't place the Pod. Events show why, for example `0/1 nodes are available: 1 Insufficient cpu.` Requests are too big for any node, a `nodeSelector` or taint excludes all nodes, or a volume can't be attached where there's room (on EKS, an EBS volume is tied to one AZ and gives `volume node affinity conflict`).
-- **`ImagePullBackOff` / `ErrImagePull`**: `Failed to pull image "nginx:does-not-exist": … NotFound`. A wrong name or tag, a private registry without `imagePullSecrets`, a registry the node can't reach, or Docker Hub rate limits.
+- **`Pending`**: the scheduler can't place the Pod. Events show why, for example `0/1 nodes are available: 1 Insufficient cpu. preemption: 0/1 nodes are available: 1 Preemption is not helpful for scheduling.` Requests are too big for any node, a `nodeSelector` or taint excludes all nodes, or a volume can't be attached where there's room (on EKS, an EBS volume is tied to one AZ and gives `volume node affinity conflict`).
+- **`ImagePullBackOff` / `ErrImagePull`**: `Failed to pull image "nginx:does-not-exist": rpc error: code = NotFound desc = failed to pull and unpack image …` (STATUS shows `ErrImagePull` first, then `ImagePullBackOff` while the retry delay grows). A wrong name or tag, a private registry without `imagePullSecrets`, a registry the node can't reach, or Docker Hub rate limits.
 - **`CreateContainerConfigError`**: the container can't even be configured; `kubectl get pod … -o yaml` shows `secret "web-secrets" not found`. A referenced Secret, ConfigMap or key is missing.
 - **`CrashLoopBackOff`**: the container starts and exits again; STATUS alternates between `Error` (or `Completed`) and `CrashLoopBackOff` as the restart delay grows. The reason is almost always in the logs: `kubectl logs <pod> --previous`. Typical causes are missing configuration, a dependency that isn't reachable at startup, or a command that finishes instead of running in the foreground.
 - **`OOMKilled`**: the container went over its memory limit; `lastState` shows `OOMKilled` with exit code 137. Raise the limit if the usage is legitimate, or find the leak.
@@ -272,12 +309,10 @@ In the test cluster, a Pod in another namespace could reach `web` before the pol
 kubectl config get-contexts                       # which clusters you can talk to
 kubectl config use-context prod                   # switch cluster (check twice)
 kubectl config set-context --current --namespace=shop
-kubectl get pods -o wide                          # node and Pod IP
 kubectl get deploy web -o yaml                    # the full object, including status
 kubectl explain deployment.spec.strategy          # built-in documentation for any field
 kubectl top pods                                  # CPU and memory (needs metrics-server)
 kubectl auth can-i delete pods --as=system:serviceaccount:shop:web   # test RBAC
-kubectl exec -it <pod> -- sh
 ```
 
 Put the current context and namespace in your shell prompt, or use `kubectx` and `kubens`. Running a command against the wrong cluster is one of the easiest serious mistakes to make.
@@ -301,7 +336,7 @@ helm uninstall myapp -n shop
 
 ## EKS specifics
 
-- **Pod IPs come from the VPC.** The AWS VPC CNI gives every Pod a real VPC address, so subnets for EKS nodes need room for all the Pods, not just the nodes (see [VPC design](/knowledge/networking-fundamentals/#designing-a-vpc)).
+- **Pod IPs come from the VPC.** The AWS VPC CNI gives every Pod a real VPC address, so subnets for EKS nodes need room for all the Pods, not just the nodes (see [Designing a VPC](/knowledge/vpc-design/)).
 - **AWS permissions for Pods**: use EKS Pod Identity or IAM Roles for Service Accounts (IRSA), so each workload gets its own role. Never rely on the node's instance role for application access.
 - **Load balancers**: the AWS Load Balancer Controller creates an ALB for Ingress resources and an NLB for `Service` objects of type `LoadBalancer`.
 - **EBS volumes belong to one AZ.** A StatefulSet Pod whose volume is in `ap-southeast-1a` can only run on nodes in that AZ; keep node groups in every AZ you use, or use EFS for storage shared across AZs.
@@ -313,5 +348,4 @@ helm uninstall myapp -n shop
 - **Availability**: PodDisruptionBudgets so node drains and upgrades never take down too many Pods at once; topology spread constraints to spread replicas across AZs.
 - **GitOps**: Argo CD or Flux, so the cluster follows what's in git and manual changes are reverted.
 - **Policy and security**: Pod Security Admission, Kyverno or Gatekeeper, image signature verification.
-- **Native sidecar containers** (init containers with `restartPolicy: Always`) for proxies and log shippers that must start before and stop after the app.
-- **Learning path**: the Kubernetes documentation's tasks section, then the CKA exam, which is hands-on and closely matches day-to-day troubleshooting.
+- **Native sidecar containers** (init containers with `restartPolicy: Always`) for proxies and log shippers that must start before and stop after the app. For a structured path, the CKA exam is hands-on and closely matches day-to-day troubleshooting.

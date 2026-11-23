@@ -3,7 +3,7 @@ title: "Nginx làm reverse proxy: quy tắc proxy_pass, header, timeout, TLS, ra
 summary: Nginx chọn location ra sao, quy tắc dấu gạch chéo cuối trong proxy_pass âm thầm viết lại URL, một cấu hình reverse proxy đầy đủ với TLS, IP thật của client, WebSocket, rate limit và phân giải lại upstream, cái bẫy add_header, và ý nghĩa của 502, 504, 413, 429 kèm đúng dòng log.
 ---
 
-Mọi hành vi mô tả ở đây đã được thử trên nginx 1.30 trong Docker, đứng trước một backend nhỏ in lại đường dẫn và header nó nhận được. Các dòng log được chép từ những lần chạy đó. Mã trạng thái HTTP nói chung xem ở [Networking căn bản](/vi/knowledge/networking-fundamentals/#dns-tls-và-mã-trạng-thái-http); chứng chỉ xem ở [TLS và secret](/vi/knowledge/tls-certificates-secrets/).
+Dành cho người đặt nginx trước một ứng dụng; bài giả định bạn biết HTTP cơ bản cùng [NAT và load balancer](/vi/knowledge/networking-fundamentals/#nat). Mọi hành vi mô tả ở đây đã được thử trên nginx 1.30 trong Docker, đứng trước một backend nhỏ in lại đường dẫn và header nó nhận được, và kiểm lại trên nginx 1.30.7 ngày 23/11/2026. Các dòng log được chép từ những lần chạy đó. Chứng chỉ xem ở [TLS và secret](/vi/knowledge/tls-certificates-secrets/). Bài này là nơi giải thích chính về IP thật của client sau proxy (`X-Forwarded-For`, `real_ip`) và mã trạng thái HTTP phía sau proxy.
 
 ## Nginx chọn location như thế nào
 
@@ -41,7 +41,7 @@ Trường hợp `/static/logo.png` hay làm người ta bất ngờ: một locat
 |---|---|
 | `location /api/ { proxy_pass http://app; }` | `/api/users?id=7`: URI được chuyển nguyên vẹn |
 | `location /api/ { proxy_pass http://app/; }` | `/users?id=7`: prefix khớp `/api/` bị thay bằng `/` |
-| `location /api { proxy_pass http://app/; }` | `/users?id=7`, **và `/apiv2/x` biến thành `/v2/x`** |
+| `location /api { proxy_pass http://app/; }` | `//users?id=7` (prefix `/api` bị thay bằng `/`, để lại hai dấu gạch chéo), **và `/apiv2/x` biến thành `/v2/x`** |
 
 - `proxy_pass` không có URI nghĩa là "chuyển đường dẫn nguyên như cũ". Có URI nghĩa là "thay prefix của location đã khớp bằng URI này".
 - Giữ location và URI của `proxy_pass` đối xứng (cả hai kết thúc bằng `/`, hoặc không có URI). Dòng cuối cho thấy lý do: `location /api` khớp cả `/apiv2/…`, và việc thay thế sinh ra những đường dẫn không ai muốn.
@@ -126,6 +126,23 @@ Từng phần làm gì, và thử nghiệm cho thấy gì:
 - **Server HTTP chỉ chuyển hướng** sang HTTPS, giữ nguyên đường dẫn và query string: `301 https://app.example.com/api/x`.
 - **`try_files … /index.html`** trả về `index.html` của ứng dụng cho các route phía client như `/settings/profile`, còn file thật vẫn được phục vụ bình thường.
 
+IP của client đi qua load balancer và nginx như thế nào. Khi thử với một container khác đóng vai client, header giả `X-Forwarded-For: 1.2.3.4` tới nơi thành `1.2.3.4, <IP client>` và nginx vẫn đặt `$remote_addr` là IP thật của client:
+
+```plaintext
+ client 203.0.113.9   (có thể giả X-Forwarded-For: 1.2.3.4)
+      │
+      ▼
+ load balancer 172.18.0.5
+      │   nối thêm địa chỉ nó thấy:
+      │   X-Forwarded-For: 1.2.3.4, 203.0.113.9
+      ▼
+ nginx: request đến từ 172.18.0.5, nằm trong
+      │   set_real_ip_from, nên header được tin;
+      │   real_ip_recursive lấy địa chỉ chưa tin cuối cùng
+      ▼
+ $remote_addr = 203.0.113.9   (1.2.3.4 giả bị bỏ qua)
+```
+
 ## Cái bẫy add_header
 
 Các directive `add_header` được kế thừa từ cấp bao ngoài **chỉ khi cấp hiện tại không có `add_header` nào của riêng nó**. Một `add_header` trong location sẽ âm thầm làm mất mọi header đặt ở cấp server tại đó, kể cả HSTS và các header bảo mật:
@@ -175,7 +192,17 @@ limit_req_status 429;
 
 ## Khi có sự cố: mã trạng thái và dòng log tương ứng
 
-Access log cho biết chuyện gì đã xảy ra; error log cho biết vì sao. Với định dạng log `timed` ở trên, mỗi dòng có tổng thời gian (`rt`), thời gian kết nối và phản hồi của upstream (`uct`, `urt`) và mã trạng thái của upstream (`us`):
+Trước hết xem ai sinh ra mã lỗi. Các mã sau thường đến từ ứng dụng hoặc load balancer, không phải từ error log của nginx:
+
+| Mã | Thường có nghĩa là |
+|---|---|
+| 301, 302, 307, 308 | Chuyển hướng. Vòng lặp chuyển hướng thường do TLS kết thúc ở load balancer trong khi ứng dụng bỏ qua `X-Forwarded-Proto` và cứ chuyển sang HTTPS |
+| 401 / 403 | Chưa xác thực / đã xác thực nhưng không được phép, hoặc bị WAF hay rule IP chặn |
+| 404 | Sai đường dẫn, nhầm virtual host (`server_name`), hoặc URI trong `proxy_pass` đã đổi đường dẫn (xem ở trên) |
+| 500 | Ứng dụng lỗi: đọc log của nó |
+| 503 | Không còn upstream khoẻ, quá tải, bảo trì, hoặc rate limit của nginx khi chưa đặt `limit_req_status` |
+
+Với các mã do nginx sinh ra, access log cho biết chuyện gì đã xảy ra, error log cho biết vì sao. Với định dạng log `timed` ở trên, mỗi dòng có tổng thời gian (`rt`), thời gian kết nối và phản hồi của upstream (`uct`, `urt`) và mã trạng thái của upstream (`us`):
 
 ```text
 203.0.113.9 "GET /api/orders HTTP/2.0" 200 123 rt=0.001 uct=0.000 urt=0.001 us=200

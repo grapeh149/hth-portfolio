@@ -6,7 +6,7 @@ tags: [Docker, Docker Compose, Dockerfile, Containers, Troubleshooting]
 created: 2026-11-22
 ---
 
-The examples here were run on Docker Engine 29 with Compose v5 on Linux. Almost all of it works the same on older versions.
+For developers and ops people who run containers at work; it assumes basic Linux ([Linux for ops work](/knowledge/linux-server-essentials/)). The examples were run on Docker Engine 29.10 with Compose 5.8 on Linux; almost all of it works the same on older versions.
 
 ## How it works, in one minute
 
@@ -14,6 +14,21 @@ The examples here were run on Docker Engine 29 with Compose v5 on Linux. Almost 
 - A **container** is a process started from an image, with a thin writable layer on top. Whatever it writes there is lost when the container is removed. Data that has to survive goes in a volume.
 - The isolation comes from the Linux kernel, not from a VM. **Namespaces** give the process its own view of PIDs, network, mounts and hostname, and **cgroups** cap its CPU and memory. Run `ps aux` on the host and you'll see container processes like any others.
 - A container runs as long as its main process (PID 1) runs. When that process exits, the container stops.
+
+```plaintext
+   container A          container B
+┌──────────────────┐ ┌──────────────────┐
+│ writable layer   │ │ writable layer   │  lost on docker rm
+└────────┬─────────┘ └─────────┬────────┘
+┌────────┴─────────────────────┴────────┐
+│ COPY dist/           (layer)          │  image myapp:1.4.2
+│ COPY node_modules/   (layer)          │  read-only, shared
+│ node:24-slim         (base layers)    │  by every container
+└───────────────────────────────────────┘
+┌───────────────────────────────────────┐
+│ volume pgdata, mounted at a path      │  survives docker rm
+└───────────────────────────────────────┘
+```
 
 ## Everyday commands
 
@@ -107,14 +122,20 @@ Runtime secrets such as a database password are passed in when the container sta
 
 ### PID 1 and graceful shutdown
 
-`docker stop` sends SIGTERM, waits 10 seconds, then sends SIGKILL. Two things go wrong here:
+`docker stop` sends the image's stop signal (SIGTERM unless the Dockerfile sets `STOPSIGNAL`), waits 10 seconds, then sends SIGKILL. Two things go wrong here:
 
 1. **The signal never reaches the app.** Shell-form `CMD`, or an entrypoint script without `exec`.
 2. **The app receives it and ignores it.** The kernel doesn't apply default signal actions to PID 1, so a process that doesn't install a SIGTERM handler simply keeps running. Node is the classic case.
 
 Fix it in the app by handling SIGTERM (stop accepting requests, finish the ones in flight, exit), or start the container with `--init` (`init: true` in Compose). That puts a tiny init process in place as PID 1; it forwards signals and reaps zombie processes.
 
-The symptom is easy to spot: `docker stop` always takes exactly 10 seconds and the exit code is 137. A container running `node -e "setInterval(()=>{},1000)"` behaves exactly like that, and with `--init` it stops at once.
+The symptom is easy to spot: `docker stop` always takes 10 seconds and the exit code is 137. Measured with `sleep 300` as the main process, which installs no signal handlers:
+
+| Container | `docker stop` took | Exit code |
+|---|---|---|
+| `docker run -d nginx:1.30 sleep 300` | 10.3 s | 137: SIGKILL after the timeout |
+| the same with `--init` | 0.3 s | 131: the nginx image's stop signal is SIGQUIT (128 + 3) |
+| with `--init --stop-signal SIGTERM` | 0.2 s | 143: SIGTERM (128 + 15) |
 
 ## Volumes and bind mounts
 
@@ -128,7 +149,7 @@ The symptom is easy to spot: `docker stop` always takes exactly 10 seconds and t
 - **"Permission denied" on a bind mount** is usually a UID mismatch. The process inside runs as some UID (1000, 999...) and the host directory belongs to another one. Only the numbers matter, not the names. `chown` the host directory to the container's UID, or run the container with `--user "$(id -u):$(id -g)"`.
 - **On SELinux hosts** (Fedora, RHEL), add `:Z` (private to this container) or `:z` (shared) so Docker relabels the directory: `-v "$PWD/data:/data:Z"`. Never do this on system directories like `/home` or `/etc`.
 - **Check where the image expects its data.** The Postgres 18 images moved the data directory to `/var/lib/postgresql/18/docker` and expect the volume at `/var/lib/postgresql`. Mounted at the old path, `/var/lib/postgresql/data`, the container exits with an error that points to [the change](https://github.com/docker-library/postgres/pull/1259).
-- **Back up a database with its own tool**, not by copying volume files while it runs: `docker exec db pg_dump -U app app > app.sql`. For other volumes:
+- **Back up a database with its own tool**, not by copying volume files while it runs: `docker exec db pg_dump -U app app > app.sql` (more in [PostgreSQL backups](/knowledge/postgresql-operations/#backups-you-can-restore)). For other volumes:
 
 ```bash
 docker run --rm -v appdata:/data:ro -v "$PWD":/backup alpine \
@@ -237,7 +258,7 @@ Exit codes (`docker inspect -f '{{.State.ExitCode}}' app`):
 | 126 | The command exists but can't be executed (permissions, not a binary) |
 | 127 | The command doesn't exist in the image |
 | 137 | Killed by SIGKILL (128 + 9): the OOM killer (`OOMKilled=true`) or `docker stop` running out of time |
-| 143 | Ended by SIGTERM (128 + 15), the normal result of `docker stop` |
+| 143 | Ended by SIGTERM (128 + 15), the normal result of `docker stop`. Images with another `STOPSIGNAL` give 128 + that signal's number (nginx: 131) |
 
 ## When something breaks
 
@@ -269,9 +290,7 @@ Docker's [security overview](https://docs.docker.com/engine/security/) goes deep
 ## Going further
 
 - **What's under the hood.** `docker inspect -f '{{.State.Pid}}' app` gives the container's PID on the host, and `sudo nsenter -t <pid> -n ss -tlnp` runs the host's `ss` inside the container's network namespace. From there: overlay filesystems, cgroups v2 (see [Linux for ops work](/knowledge/linux-server-essentials/)), and the chain Docker → containerd → runc that runs containers according to the OCI spec.
-- **BuildKit features.** Cache mounts (`--mount=type=cache`), multi-architecture images with `docker buildx build --platform linux/amd64,linux/arm64`, and build cache shared through a registry in CI (`--cache-to` and `--cache-from` with `type=registry`). These usually cut CI build times the most.
-- **Building images in CI.** Docker-in-Docker needs privileged runners, and mounting the host's Docker socket gives every job root on the runner host. Rootless BuildKit and Buildah can build images without either.
-- **Podman.** No daemon, rootless by default, and a CLI that mostly matches Docker's. It's the default container tool on Fedora and RHEL.
-- **Rootless Docker and user namespaces** (`userns-remap`): root inside the container maps to an unprivileged user on the host.
+- **BuildKit in CI.** Multi-architecture images (`docker buildx build --platform linux/amd64,linux/arm64`) and build cache shared through a registry (`--cache-to`/`--cache-from` with `type=registry`) usually cut CI build times the most. Rootless BuildKit and Buildah build images without privileged runners or the host's Docker socket.
+- **Podman and rootless Docker.** Podman has no daemon, runs rootless by default and mostly matches Docker's CLI (the default on Fedora and RHEL); rootless Docker and `userns-remap` map root in the container to an unprivileged host user.
 - **Supply chain.** SBOM and provenance attestations generated at build time, image signing with cosign, pinning images by digest.
-- **Kubernetes.** Most of this carries over. Images and environment variables stay the same, healthchecks become liveness and readiness probes, memory and CPU limits become `resources`, volumes become PersistentVolumes, and a Compose service becomes a Deployment plus a Service.
+- **Kubernetes.** Healthchecks become probes, limits become `resources`, volumes become PersistentVolumes, and a Compose service becomes a Deployment plus a Service: start with [Kubernetes basics](/knowledge/kubernetes-basics/).

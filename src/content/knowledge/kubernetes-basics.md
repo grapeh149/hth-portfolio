@@ -6,7 +6,7 @@ tags: [Kubernetes, kubectl, Containers, Beginner]
 created: 2026-11-23
 ---
 
-Everything below was run on a Kubernetes 1.37 cluster (k3s in Docker); the outputs are copied from it. It assumes you know what a container is ([Docker in practice](/knowledge/docker-essentials/)). When you've worked through it, continue with [Kubernetes essentials](/knowledge/kubernetes-essentials/): probes, resources, debugging broken pods, NetworkPolicy, Helm and EKS.
+For people with an IT background (servers, IPs, ports, DNS) who are new to Kubernetes. You need to know what a container is ([Docker in practice](/knowledge/docker-essentials/)). Every command below was run on Kubernetes 1.37 (k3s in Docker) exactly as written, and the outputs are copied from it. Afterwards, continue with [Kubernetes essentials](/knowledge/kubernetes-essentials/): probes, resources, debugging broken pods, NetworkPolicy, Helm and EKS.
 
 ## The problem Kubernetes solves
 
@@ -35,9 +35,11 @@ If you know Docker and Compose, most ideas map directly:
 
 Kubernetes works like a thermostat. You set the temperature you want; the thermostat keeps comparing it with the room and turns the heating on or off until they match. It never runs "a command to heat the room"; it keeps checking.
 
-In Kubernetes you write the **desired state** (a YAML manifest) and submit it. **Controllers** keep comparing it with the **actual state** and act to close any gap. That's why deleting a Pod that belongs to a Deployment doesn't stick: the Deployment wants three, sees two, and creates one. You'll see exactly that in the hands-on part below.
+In Kubernetes you write the **desired state** (a YAML manifest) and submit it. **Controllers** keep comparing it with the **actual state** and act to close any gap. That's why deleting a Pod that belongs to a Deployment doesn't stick: the Deployment wants two Pods, sees fewer, and creates new ones. You'll see exactly that in the hands-on part below.
 
 ## Architecture at a glance
+
+A **cluster** is a group of machines that Kubernetes runs as one; each machine is a **node**. The **control plane** is the set of programs that decide what should run where. The nodes run your containers, wrapped in **Pods** (one or more containers sharing an IP).
 
 ```plaintext
  you ──► kubectl apply -f deployment.yaml
@@ -103,48 +105,65 @@ Two things to notice in the drawing. **Everything goes through the API server**:
 
 ```text
 $ kubectl get pods -n kube-system
-coredns-577d995dff-lk97b                  Running
-local-path-provisioner-56c6584955-ws8cr   Running
-metrics-server-778c4649b4-6tdlt           Running
-traefik-68df944ff7-pwmnz                  Running
+NAME                                      READY   STATUS      RESTARTS      AGE
+coredns-577d995dff-h6znp                  1/1     Running     0             4m12s
+helm-install-gateway-api-crd-wg67q        0/1     Completed   0             4m12s
+helm-install-traefik-bz56r                0/1     Completed   1 (87s ago)   4m12s
+helm-install-traefik-crd-qp985            0/1     Completed   0             4m12s
+local-path-provisioner-56c6584955-bpwqz   1/1     Running     0             4m12s
+metrics-server-778c4649b4-tcbmt           1/1     Running     0             4m12s
+svclb-traefik-35b3716d-hf5ll              2/2     Running     0             86s
+traefik-68df944ff7-xpw74                  0/1     Running     0             86s
 ```
+
+The `helm-install-*` Pods are one-off jobs that installed the add-ons; `Completed` is their normal end state.
 
 On managed services like EKS, the provider runs the control plane and you only see your nodes.
 
 ## Following one `kubectl apply` through the cluster
 
-What happens when you create a Deployment, as recorded in the cluster's events (`kubectl get events --sort-by=.lastTimestamp`):
+What happens when you create the Deployment from hands-on step 2 below, as recorded in the cluster's events (`kubectl get events --sort-by=.lastTimestamp`):
 
 1. **kubectl** sends the manifest to the **API server**, which authenticates you, validates the object and stores it in **etcd**.
-2. The **Deployment controller** notices a new Deployment and creates a ReplicaSet for it:
-   `ScalingReplicaSet  deployment/events-demo  Scaled up replica set events-demo-5544745945 from 0 to 1`
-3. The **ReplicaSet controller** sees it needs one Pod and creates it, with no node assigned yet:
-   `SuccessfulCreate  replicaset/events-demo-5544745945  Created pod: events-demo-5544745945-2rf9c`
+2. The **Deployment controller** notices a new Deployment and creates a **ReplicaSet** for it (the object that keeps N identical Pods running):
+   `ScalingReplicaSet  deployment/web  Scaled up replica set web-84db55964f from 0 to 2`
+3. The **ReplicaSet controller** sees it needs two Pods and creates them, with no node assigned yet:
+   `SuccessfulCreate  replicaset/web-84db55964f  Created pod: web-84db55964f-rb8lz`
 4. The **scheduler** sees a Pod without a node, picks one and writes that down:
-   `Scheduled  pod/events-demo-…-2rf9c  Successfully assigned default/events-demo-…-2rf9c to bdbed47704e5`
+   `Scheduled  pod/web-84db55964f-rb8lz  Successfully assigned default/web-84db55964f-rb8lz to 705892ac34ad`
 5. The **kubelet** on that node sees a Pod assigned to it, has the **container runtime** pull the image and start the container:
-   `Pulled … Container image "nginx:1.30" already present on machine` → `Created` → `Started`
-6. The kubelet reports the Pod as running, the **endpoints** of any matching Service are updated, and traffic can reach it.
+   `Pulled  Container image "nginx:1.30" already present on machine and can be accessed by the pod` → `Created` → `Started`
+6. The kubelet reports the Pod as running, the **endpoints** (the Pod IPs a Service forwards to) of any matching Service are updated, and traffic can reach it.
 
-No component told another one what to do. Each one watched the API server for objects in a state it's responsible for, and acted. That's the whole architecture in one sentence.
+No component told another one what to do. Each one watched the API server for objects in a state it's responsible for, and acted.
 
 ## A cluster to practice on
 
-You need `kubectl` and a small cluster on your machine. Any of these work:
+You need Docker and [kubectl](https://kubernetes.io/docs/tasks/tools/) on your machine; kubectl works with API servers up to one minor version older or newer than itself, so 1.36 to 1.38 fits this cluster. This note uses k3s, a lightweight Kubernetes distribution, in one Docker container. Make a working folder, `cd` into it, and run:
 
-- **kind** (Kubernetes in Docker): `kind create cluster --name lab`, then `kubectl cluster-info --context kind-lab`; remove it with `kind delete cluster --name lab`.
-- **k3d** (k3s in Docker) or **minikube**.
-- **k3s in Docker**, used for this note: `docker run -d --name k3s --privileged --tmpfs /run --tmpfs /var/run rancher/k3s:v1.37.2-k3s1 server`, then run `kubectl` inside it with `docker exec k3s kubectl get nodes`.
+```bash
+docker run -d --name k3s --privileged --tmpfs /run --tmpfs /var/run \
+  -p 6443:6443 rancher/k3s:v1.37.2-k3s1 server
+until docker cp k3s:/etc/rancher/k3s/k3s.yaml ./kubeconfig 2>/dev/null; do sleep 2; done
+export KUBECONFIG=$PWD/kubeconfig
+kubectl wait --for=condition=Ready node --all --timeout=120s
+```
+
+- A **kubeconfig** file holds a cluster's address and your credentials. The one k3s writes points at `https://127.0.0.1:6443`, which `-p 6443:6443` publishes on your machine.
+- `KUBECONFIG` tells kubectl to use that file and leaves your own `~/.kube/config` alone. Run the `export` again in every new terminal.
+- The first image pulls take a minute or two; Pods show `ContainerCreating` until they finish.
 
 ```text
 $ kubectl get nodes
 NAME           STATUS   ROLES           AGE   VERSION
-bdbed47704e5   Ready    control-plane   3s    v1.37.2+k3s1
+705892ac34ad   Ready    control-plane   13s   v1.37.2+k3s1
 ```
+
+The node is named after the container ID. kind, k3d and minikube also work for this note and set up the kubeconfig themselves; they weren't used to test it.
 
 ## Anatomy of a manifest
 
-Every Kubernetes object has the same four parts:
+Every Kubernetes object has the same four parts. Save this one as `pod.yaml` in your working folder:
 
 ```yaml
 apiVersion: v1          # which API group and version defines this kind
@@ -180,6 +199,7 @@ spec:
   selector:
     matchLabels:
       app: api
+  strategy: {}
   template:
     metadata:
       labels:
@@ -188,28 +208,46 @@ spec:
       containers:
       - image: nginx:1.30
         name: nginx
+        resources: {}
+status: {}
 ```
+
+The `{}` lines are empty placeholders; delete them when you save the file.
 
 ## Hands-on: from a Pod to a Deployment and a Service
 
 ### 1. A bare Pod
 
 ```bash
-kubectl apply -f pod.yaml        # the manifest above
+kubectl apply -f pod.yaml
+kubectl wait --for=condition=Ready pod/hello --timeout=300s
 kubectl get pod hello -o wide
-kubectl describe pod hello       # the Events section shows each step
-kubectl delete pod hello
+kubectl describe pod hello       # the Events section at the end shows each step
 ```
 
 ```text
-Normal  Scheduled  default-scheduler  Successfully assigned default/hello to bdbed47704e5
-Normal  Pulling    kubelet            spec.containers{web}: Pulling image "nginx:1.30"
-Normal  Pulled     kubelet            spec.containers{web}: Successfully pulled image "nginx:1.30" in 24.26s
-Normal  Created    kubelet            spec.containers{web}: Container created
-Normal  Started    kubelet            spec.containers{web}: Container started
+NAME    READY   STATUS    RESTARTS   AGE   IP           NODE           NOMINATED NODE   READINESS GATES
+hello   1/1     Running   0          1s    10.42.0.11   705892ac34ad   <none>           <none>
+
+Events:
+  Type    Reason     Age   From               Message
+  ----    ------     ----  ----               -------
+  Normal  Scheduled  1s    default-scheduler  Successfully assigned default/hello to 705892ac34ad
+  Normal  Pulled     1s    kubelet            spec.containers{web}: Container image "nginx:1.30" already present on machine and can be accessed by the pod
+  Normal  Created    1s    kubelet            spec.containers{web}: Container created
+  Normal  Started    1s    kubelet            spec.containers{web}: Container started
 ```
 
-After `kubectl delete pod hello`, `kubectl get pods` answers `No resources found in default namespace.` Nothing brings it back, because nothing manages a bare Pod. That's why you almost never create Pods directly.
+The first time, `Pulling` and `Pulled … in 24s` appear instead while the image downloads. Now delete it:
+
+```text
+$ kubectl delete pod hello
+pod "hello" deleted from default namespace
+$ kubectl get pods
+No resources found in default namespace.
+```
+
+Nothing brings it back, because nothing manages a bare Pod. That's why you almost never create Pods directly.
 
 ### 2. A Deployment, and self-healing
 
@@ -238,15 +276,24 @@ spec:
 
 ```text
 $ kubectl apply -f deployment.yaml
+deployment.apps/web created
+$ kubectl rollout status deployment/web
+deployment "web" successfully rolled out
 $ kubectl get replicasets,pods
-replicaset.apps/web-84db55964f   2   2   2   1s
-pod/web-84db55964f-cr8mx         1/1     Running   0          1s
-pod/web-84db55964f-sxmf7         1/1     Running   0          1s
+NAME                             DESIRED   CURRENT   READY   AGE
+replicaset.apps/web-84db55964f   2         2         2       1s
 
-$ kubectl delete pod web-84db55964f-cr8mx
+NAME                       READY   STATUS    RESTARTS   AGE
+pod/web-84db55964f-pr2hn   1/1     Running   0          1s
+pod/web-84db55964f-rb8lz   1/1     Running   0          1s
+
+$ kubectl delete pod -l app=web           # delete every Pod labelled app=web
+pod "web-84db55964f-pr2hn" deleted from default namespace
+pod "web-84db55964f-rb8lz" deleted from default namespace
 $ kubectl get pods
-web-84db55964f-bwmjs   1/1     Running   0          6s     <- a new Pod replaced the deleted one
-web-84db55964f-sxmf7   1/1     Running   0          7s
+NAME                   READY   STATUS    RESTARTS   AGE
+web-84db55964f-v49zx   1/1     Running   0          1s     <- two new Pods, new names
+web-84db55964f-vrh7z   1/1     Running   0          1s
 ```
 
 The chain is **Deployment → ReplicaSet → Pods**: the Deployment manages ReplicaSets (one per version of your Pod template), and the ReplicaSet keeps the right number of Pods. Pod names carry both: `web` + the ReplicaSet's hash + a random suffix.
@@ -257,7 +304,7 @@ Scaling is a change of the desired number:
 $ kubectl scale deployment web --replicas=3
 $ kubectl get deployment web
 NAME   READY   UP-TO-DATE   AVAILABLE   AGE
-web    3/3     3            3           20s
+web    3/3     3            3           4s
 ```
 
 ### 3. A Service: one stable name for changing Pods
@@ -279,28 +326,38 @@ spec:
 ```
 
 ```text
+$ kubectl apply -f service.yaml
+service/web created
 $ kubectl get service web
-NAME   TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)   AGE
-web    ClusterIP   10.43.234.154   <none>        80/TCP    0s
+NAME   TYPE        CLUSTER-IP     EXTERNAL-IP   PORT(S)   AGE
+web    ClusterIP   10.43.20.161   <none>        80/TCP    0s
 
 $ kubectl get endpointslices -l kubernetes.io/service-name=web
 NAME        ADDRESSTYPE   PORTS   ENDPOINTS                          AGE
-web-p5j2z   IPv4          80      10.42.0.14,10.42.0.12,10.42.0.13   0s
+web-6dldw   IPv4          80      10.42.0.14,10.42.0.15,10.42.0.16   0s
 ```
 
-The endpoints are the three Pod IPs. From any other Pod in the cluster, the Service is reachable by name:
+**ClusterIP** is the Service's virtual IP, reachable only inside the cluster. Its **endpoints** are the IPs of the three Pods it currently forwards to (`kubectl get pods -o wide` shows the same IPs). From any Pod in the cluster, the Service is reachable by name:
 
 ```text
 $ kubectl run tmp --rm -i --restart=Never --image=busybox:1.37 -- \
     sh -c 'wget -qO- http://web | grep -o "<title>.*</title>"; nslookup web.default.svc.cluster.local'
 <title>Welcome to nginx!</title>
-Address: 10.43.234.154
+Server:		10.43.0.10
+…
+Name:	web.default.svc.cluster.local
+Address: 10.43.20.161
+pod "tmp" deleted from default namespace
 ```
 
-The full name is `<service>.<namespace>.svc.cluster.local`; inside the same namespace, `web` is enough. To reach it from your own machine while learning, forward a local port:
+The full name is `<service>.<namespace>.svc.cluster.local`; inside the same namespace, `web` is enough. To reach it from your own machine while learning, forward a local port; it runs until you press Ctrl+C, so test from a second terminal:
 
-```bash
-kubectl port-forward svc/web 8080:80      # then open http://localhost:8080
+```text
+$ kubectl port-forward svc/web 8080:80
+Forwarding from 127.0.0.1:8080 -> 80
+
+$ curl -s http://localhost:8080 | grep -o '<title>.*</title>'      # second terminal
+<title>Welcome to nginx!</title>
 ```
 
 For real traffic from outside the cluster you'd use an Ingress or a LoadBalancer Service ([how](/knowledge/kubernetes-essentials/#a-complete-deployment)).
@@ -315,8 +372,8 @@ $ kubectl rollout status deployment/web
 deployment "web" successfully rolled out
 $ kubectl get replicasets
 NAME             DESIRED   CURRENT   READY   AGE
-web-69d5569566   3         3         3       13s     <- new version
-web-84db55964f   0         0         0       45s     <- old version, kept for rollback
+web-69d5569566   3         3         3       35s     <- new version
+web-84db55964f   0         0         0       73s     <- old version, kept for rollback
 ```
 
 The old ReplicaSet is scaled to zero, not deleted, which is what makes `kubectl rollout undo deployment/web` possible.
@@ -326,17 +383,20 @@ The old ReplicaSet is scaled to zero, not deleted, which is what makes `kubectl 
 ```text
 $ kubectl create configmap web-config --from-literal=LOG_LEVEL=info
 $ kubectl set env deployment/web --from=configmap/web-config
-$ kubectl exec <a running web pod> -- printenv LOG_LEVEL
+$ kubectl rollout status deployment/web
+deployment "web" successfully rolled out
+$ kubectl exec deploy/web -- printenv LOG_LEVEL
 info
 ```
 
-Changing the environment changes the Pod template, so it also triggers a rolling update: Pods read environment variables only when they start.
+A **ConfigMap** stores non-secret settings as key-value pairs. Changing the environment changes the Pod template, so it also triggers a rolling update: Pods read environment variables only when they start. `kubectl exec deploy/web` picks one of the Deployment's Pods for you.
 
 ### Clean up
 
 ```bash
 kubectl delete -f deployment.yaml -f service.yaml
 kubectl delete configmap web-config
+docker rm -f k3s && rm kubeconfig     # remove the whole practice cluster
 ```
 
 ## kubectl for your first weeks
@@ -357,7 +417,7 @@ kubectl explain pod.spec.containers   # field documentation
 
 - **Selector and labels don't match.** The API server rejects it: ``The Deployment "broken" is invalid: spec.template.metadata.labels: Invalid value: {"app":"website"}: `selector` does not match template `labels` ``. For a Service the same mismatch is silent: the Service simply has no endpoints.
 - **Filtering by a label the object doesn't have.** `kubectl get deployments,pods -l app=web` listed the Pods but not the Deployment, because the Deployment above has no labels of its own; only its Pod template does.
-- **Exec into a Pod that's shutting down.** Right after an update, `kubectl exec` picked an old Pod and failed with `cannot exec into a container in a completed pod`. Select a running Pod (`--field-selector=status.phase=Running`) or wait for the rollout to finish.
+- **Exec into a Pod that's shutting down.** Right after an update, `kubectl exec` with a Pod name copied earlier can hit an old Pod and fail with `cannot exec into a container in a completed pod`. Wait for `kubectl rollout status`, then use `kubectl exec deploy/web`.
 - **Editing a Pod instead of its Deployment.** Changes made to a Pod directly are lost the next time it's replaced. Change the manifest and apply it.
 - **The `latest` tag.** You can't tell which version is running, and nodes may keep an old cached copy. Use explicit version tags.
 - **Port names.** `containerPort` is what the container listens on, `targetPort` is where the Service sends traffic (should match it), `port` is what clients of the Service connect to, and `nodePort` exists only on NodePort Services.

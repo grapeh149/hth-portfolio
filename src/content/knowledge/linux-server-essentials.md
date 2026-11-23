@@ -6,7 +6,7 @@ tags: [Linux, systemd, Bash, SSH, Troubleshooting]
 created: 2026-11-22
 ---
 
-The commands below are for systemd-based distributions: Ubuntu, Debian, RHEL and its clones, Amazon Linux, Fedora. Many of them need `sudo` to show other users' processes or the system logs.
+For anyone who looks after Linux servers and is comfortable in a shell. The commands were checked on Fedora 44 (systemd 259), and the unit file and fstab line with `systemd-analyze verify` and `findmnt --verify`. They're for systemd-based distributions: Ubuntu, Debian, RHEL and its clones, Amazon Linux, Fedora. Many of them need `sudo` to show other users' processes or the system logs.
 
 ## The first five minutes on a sick server
 
@@ -273,14 +273,16 @@ The `curl -w` line splits a slow request into DNS, TCP connect, TLS and waiting 
 
 The error message tells you where to look:
 
-- **Connection refused**: the host answered, but nothing is listening on that port (or a firewall rule rejects instead of dropping). Run `ss -tlnp` on the server.
-- **Timeout**: packets are dropped somewhere on the way. Usually a firewall, a cloud security group or network ACL, or a missing route.
-- **Listening on `127.0.0.1` only**: if `ss -tlnp` shows `127.0.0.1:8080`, only local clients can connect. Bind to `0.0.0.0` or the private IP when other hosts need the service.
-- **Name or service not known, could not resolve host**: it's DNS. See [DNS debugging](/knowledge/dns-debugging-cloudflare/).
+| Error | What it means | Next step |
+|---|---|---|
+| `Connection refused` | The host answered, but nothing listens on that port (or a firewall rejects instead of dropping) | `ss -tlnp` on the server |
+| Timeout | Packets are dropped on the way: a firewall, a security group or network ACL, a missing route | Check each hop's firewall; `tcpdump` on both ends |
+| Works locally, refused from other hosts | `ss -tlnp` shows `127.0.0.1:8080`: the service listens on loopback only | Bind to `0.0.0.0` or the private IP |
+| `Name or service not known`, `Could not resolve host` | DNS | [DNS debugging](/knowledge/dns-debugging-cloudflare/) |
 
 Host firewalls: `sudo firewall-cmd --list-all` (RHEL, Fedora), `sudo ufw status verbose` (Ubuntu), `sudo nft list ruleset` (the rules underneath both). On a cloud VM, the security group sits in front of all of them.
 
-The concepts behind these commands (CIDR, routing, NAT, TCP states, MTU, VPC design) are in [Networking fundamentals](/knowledge/networking-fundamentals/).
+The concepts behind these commands (CIDR, routing, NAT, TCP states, MTU) are in [Networking fundamentals](/knowledge/networking-fundamentals/).
 
 ## Reading logs and writing scripts
 
@@ -317,15 +319,10 @@ mkdir -p "$backup_dir"   # always quote variables
 
 ## Going further
 
-Once the basics are routine, these are worth the time, roughly in order of how often they pay off:
+Roughly in order of how often they pay off:
 
-- **A method for performance work.** Brendan Gregg's [USE method](https://www.brendangregg.com/usemethod.html): for every resource, check utilization, saturation and errors. His [Linux performance](https://www.brendangregg.com/linuxperf.html) page maps the tools to each part of the system.
-- **Pressure stall information.** `/proc/pressure/cpu`, `memory` and `io` show the share of time tasks spent stalled waiting for that resource. It answers "is this machine starved?" more directly than load average, and it's what systemd-oomd acts on.
-- **eBPF tools.** `bcc-tools` and `bpftrace` trace the kernel live with little overhead: `execsnoop` (short-lived processes), `opensnoop` (which files get opened), `biolatency` (a histogram of disk latency), `tcpretrans` (TCP retransmits). Useful when the usual tools say something is slow but not why.
-- **`perf` and flame graphs** to see where the CPU time goes inside a process.
-- **cgroups v2 and namespaces.** The kernel features behind systemd resource limits (`systemctl set-property myapp.service MemoryMax=1G`, `systemd-cgtop`) and behind containers. See [Docker in practice](/knowledge/docker-essentials/).
-- **Kernel tuning with `sysctl`.** Settings like `net.core.somaxconn`, `vm.swappiness` or `fs.inotify.max_user_watches` go in `/etc/sysctl.d/*.conf` and take effect with `sudo sysctl --system`. Change one at a time and measure.
-- **Storage.** LVM snapshots, software RAID with `mdadm`, the trade-offs between ext4 and XFS, then distributed storage such as Ceph.
-- **Networking inside the host.** Network namespaces (`ip netns`), bridges, VLANs, bonding, `nftables` and traffic control (`tc`). In HPC clusters: RDMA and InfiniBand.
-- **Configuration management.** Ansible, so all of the above is applied the same way on every server instead of by hand.
-- **Books.** *How Linux Works* by Brian Ward for the foundations, *Systems Performance* by Brendan Gregg for depth.
+- **A method for performance work.** Brendan Gregg's [USE method](https://www.brendangregg.com/usemethod.html): for every resource, check utilization, saturation and errors. Pressure stall information (`/proc/pressure/cpu`, `memory`, `io`) answers "is this machine starved?" more directly than load average. For depth, *Systems Performance* by Gregg; for foundations, *How Linux Works* by Brian Ward.
+- **eBPF and `perf`.** `bcc-tools` and `bpftrace` trace the kernel live with little overhead (`execsnoop`, `opensnoop`, `biolatency`, `tcpretrans`); `perf` and flame graphs show where CPU time goes inside a process.
+- **cgroups v2, namespaces and `sysctl`.** The kernel features behind systemd resource limits (`systemctl set-property myapp.service MemoryMax=1G`) and [containers](/knowledge/docker-essentials/); kernel settings go in `/etc/sysctl.d/*.conf` and apply with `sudo sysctl --system`, one change at a time.
+- **Storage and host networking.** LVM snapshots, `mdadm`, ext4 versus XFS ([Storage fundamentals](/knowledge/storage-fundamentals/)); network namespaces, bridges, bonding, `nftables` and `tc`.
+- **Configuration management** with [Ansible](/knowledge/ansible-essentials/), so all of this is applied the same way on every server.

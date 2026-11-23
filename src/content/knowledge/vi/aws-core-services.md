@@ -3,7 +3,7 @@ title: "Các dịch vụ AWS cốt lõi cho DevOps: IAM, EC2 và EBS, S3, load b
 summary: Những kiến thức AWS dự án nào cũng gặp. Giữ tài khoản an toàn, IAM quyết định cho phép hay từ chối thế nào và cách debug AccessDenied, các chi tiết EC2 và EBS hay gây sự cố, thiết lập mặc định và lifecycle của S3, ALB và NLB, Route 53, CloudWatch và CloudTrail, và những chỗ hoá đơn hay làm bạn bất ngờ.
 ---
 
-Các dữ kiện và giới hạn trong bài đã được đối chiếu với tài liệu AWS vào tháng 11/2026, các tuỳ chọn CLI đối chiếu với AWS CLI 2.36. Giá là giá on-demand niêm yết và khác nhau theo region. Thiết kế VPC và subnet nằm trong [Networking căn bản](/vi/knowledge/networking-fundamentals/#thiết-kế-vpc), còn RDS trong [PostgreSQL cho vận hành](/vi/knowledge/postgresql-operations/#những-điểm-khác-trên-rds).
+Dành cho kỹ sư dựng hoặc vận hành workload trên AWS; bài giả định bạn nắm [networking căn bản](/vi/knowledge/networking-fundamentals/). Không phần nào trong bài được chạy trên account AWS thật: các dữ kiện và giới hạn được đối chiếu với tài liệu AWS vào tháng 11/2026, các tuỳ chọn CLI đối chiếu với AWS CLI 2.36. Giá là giá on-demand niêm yết và khác nhau theo region. Thiết kế VPC và subnet nằm trong [Thiết kế VPC](/vi/knowledge/vpc-design/), còn RDS trong [PostgreSQL cho vận hành](/vi/knowledge/postgresql-operations/#những-điểm-khác-trên-rds).
 
 ## Việc đầu tiên: giữ tài khoản sạch sẽ
 
@@ -22,6 +22,30 @@ Các dữ kiện và giới hạn trong bài đã được đối chiếu với 
 3. Nếu không, request cần một **`Allow`** trong identity policy (gắn vào user hoặc role) hoặc trong resource policy (bucket policy, KMS key policy, resource policy của Secrets Manager).
 4. Các hàng rào chỉ có thể lấy bớt quyền: SCP và resource control policy từ Organizations, permission boundary, session policy. Chúng không bao giờ cấp thêm quyền.
 5. **Giữa hai tài khoản, cả hai phía phải cho phép**: identity policy của bên gọi và policy của tài nguyên (hoặc trust policy của role được assume).
+
+Cùng logic đó dưới dạng sơ đồ (đã giản lược; thứ tự đầy đủ nằm trong mục *Policy evaluation logic* của AWS):
+
+```plaintext
+ request (ai, hành động, tài nguyên)
+    │
+    ▼
+ 1. Có Deny tường minh trong
+    policy nào áp dụng không?  ── có ─► DENY
+    │ không
+    ▼
+ 2. Guardrail cho phép không?
+    SCP, RCP, permissions
+    boundary, session policy   ── không ─► DENY
+    │ có
+    ▼
+ 3. Có Allow trong identity
+    policy hoặc policy của
+    tài nguyên không?          ── không ─► DENY (ngầm định)
+    │ có
+    ▼
+ ALLOW
+ Giữa hai account, bước 3 phải qua ở cả hai phía.
+```
 
 Role có hai loại policy tách biệt: **trust policy** quyết định ai được assume role, còn **permissions policy** quyết định role được làm gì.
 
@@ -99,7 +123,7 @@ aws sts get-caller-identity --profile prod-deploy   # thực ra mình đang dùn
 
 - **Tên instance** đọc theo thứ tự họ, thế hệ, thuộc tính và kích thước: `m7g.large` là loại đa dụng (`m`), thế hệ 7, Graviton/ARM (`g`). `c` tối ưu CPU, `r` tối ưu bộ nhớ, `t` là loại burstable.
 - **Instance burstable** (`t3`, `t3a`, `t4g`) **mặc định chạy ở chế độ unlimited**: instance bận không chạy chậm lại khi hết CPU credit mà bị tính thêm tiền theo vCPU-giờ. Một con `t3` chạy CPU cao cả tháng có thể đắt hơn instance `c` hoặc `m` cùng cỡ.
-- **Bắt buộc IMDSv2.** Dịch vụ metadata ở `169.254.169.254` phát credential của instance role; IMDSv2 yêu cầu session token, chặn được kiểu tấn công SSRF kinh điển để đánh cắp credential đó. Response cấp token mặc định có hop limit là 1, nên container trên mạng bridge không tới được IMDS; chỉ nâng lên 2 nếu container thật sự cần instance role.
+- **Bắt buộc IMDSv2.** Dịch vụ metadata ở `169.254.169.254` phát credential của instance role; IMDSv2 yêu cầu session token, chặn được kiểu tấn công SSRF kinh điển để đánh cắp credential đó. Hop limit của response cấp token quyết định container trên mạng bridge có lấy được credential của instance role hay không: bằng 1 thì không, bằng 2 thì có. Lúc launch, giá trị mặc định là 2 với AMI có cờ `ImdsSupport: v2.0`, như Amazon Linux 2023, và là 1 với AMI khác, nên hãy đặt rõ ràng: 1, trừ khi container thật sự cần instance role.
 
 ```bash
 aws ec2 modify-instance-metadata-options --instance-id i-0123456789abcdef0 \
@@ -178,7 +202,7 @@ aws s3 presign s3://my-app-bucket/reports/2026-11.pdf --expires-in 3600   # link
 | Địa chỉ IP | Thay đổi theo thời gian; hãy dùng tên DNS | Mỗi AZ một IP tĩnh, gắn được Elastic IP |
 | Dùng điển hình | Web app và API, kết thúc TLS với chứng chỉ ACM | Traffic không phải HTTP, IP tĩnh cho allowlist, throughput rất cao |
 
-- **Health check quyết định ai nhận traffic.** Trỏ nó tới một endpoint nhẹ; health check phụ thuộc database sẽ loại mọi target khi database trục trặc một chút.
+- **Health check quyết định ai nhận traffic.** Trỏ nó tới một endpoint nhẹ, đừng bao giờ trỏ tới endpoint có truy vấn database ([vì sao](/vi/knowledge/networking-fundamentals/#load-balancer-và-firewall)).
 - **Idle timeout** của ALB mặc định là 60 giây. Request chạy lâu hơn (export, long polling) bị cắt với lỗi 504 trừ khi tăng giá trị này; keep-alive timeout của backend nên dài hơn của load balancer, không thì sẽ có lỗi 502 lác đác.
 - **Deregistration delay** mặc định 300 giây: khi một target rời đi (deploy, scale-in), load balancer chờ chừng đó thời gian cho các request đang dở. Hạ xuống (30 tới 60 giây) với API có request ngắn, không thì mỗi đợt deploy tốn thêm năm phút cho mỗi lô.
 - **Access log** ghi vào S3 mọi request cùng target, status và thời gian; hãy bật trước khi cần tới.
@@ -233,9 +257,8 @@ Cost Explorer nhóm theo dịch vụ và usage type sẽ tìm ra phần lớn c�
 
 ## Đi xa hơn
 
-- **Tổ chức nhiều tài khoản**: AWS Organizations, Control Tower, landing zone với các tài khoản riêng cho lưu log và bảo mật.
+- **Tổ chức nhiều tài khoản và dịch vụ bảo mật**: AWS Organizations, Control Tower, landing zone với các tài khoản riêng cho lưu log và bảo mật; GuardDuty, Security Hub, AWS Config rule.
 - **Lựa chọn compute**: ECS trên Fargate để chạy container mà không quản lý node; EKS ([Kubernetes thực chiến](/vi/knowledge/kubernetes-essentials/#những-điểm-riêng-của-eks)); Lambda cho việc chạy theo sự kiện.
 - **Tiết kiệm với mức dùng ổn định**: Savings Plans và Reserved Instance, instance Graviton, chọn lại kích thước với Compute Optimizer.
-- **Dịch vụ bảo mật**: GuardDuty (phát hiện mối đe doạ), Security Hub, AWS Config rule, KMS key policy.
-- **Hạ tầng dưới dạng code**: mọi thứ ở trên nên nằm trong Terraform hoặc CDK, không phải trong các cú click trên console.
+- **Hạ tầng dưới dạng code**: mọi thứ ở trên nên nằm trong [Terraform](/vi/knowledge/terraform-essentials/) hoặc CDK, không phải trong các cú click trên console.
 - **Well-Architected Framework**, và các chứng chỉ Solutions Architect Associate, SysOps Administrator, DevOps Engineer Professional làm lộ trình học có cấu trúc.

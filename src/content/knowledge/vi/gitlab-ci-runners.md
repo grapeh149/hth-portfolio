@@ -3,9 +3,22 @@ title: "GitLab CI/CD và self-hosted runner: pipeline nhanh, an toàn, dễ debu
 summary: GitLab chạy một job như thế nào, một pipeline đủ các phần thiết yếu (rules, needs, cache, artifacts, environment), biến và OIDC thay cho key cloud lưu sẵn, build image trong CI, tự vận hành runner, và danh sách kiểm tra khi pipeline trục trặc.
 ---
 
-YAML trong bài đã được kiểm với schema CI chính thức của GitLab, các dữ kiện được đối chiếu với tài liệu GitLab (GitLab 18/19, GitLab Runner 19). Những từ khoá mới có thể chưa có trên các bản self-managed cũ.
+Dành cho người viết file `.gitlab-ci.yml` hoặc vận hành GitLab runner; bài giả định bạn biết Git và Docker cơ bản ([Docker thực chiến](/vi/knowledge/docker-essentials/)). YAML trong bài đã được kiểm với schema CI chính thức của GitLab, các dữ kiện được đối chiếu với tài liệu GitLab (GitLab 18/19, GitLab Runner 19). Những từ khoá mới có thể chưa có trên các bản self-managed cũ.
 
 ## GitLab chạy một job như thế nào
+
+```plaintext
+                HTTPS, luôn do runner mở
+┌────────────┐                          ┌──────────────────┐
+│ GitLab     │◄── 1. có job nào? ───────│ gitlab-runner    │
+│ pipeline,  │── 2. job, biến ─────────►│ (subnet private) │
+│ biến,      │                          │                  │
+│ artifact,  │◄── 4. log, artifact ─────│  ┌────────────┐  │
+│ log job    │                          │  │3. container│  │
+└────────────┘                          │  │   của job  │  │
+                                        │  └────────────┘  │
+                                        └──────────────────┘
+```
 
 - **GitLab** lưu pipeline: có những job nào, chạy theo thứ tự nào, với biến gì. GitLab không bao giờ chủ động kết nối tới runner.
 - **Runner** hỏi GitLab qua HTTPS để nhận job, chạy nó, và gửi log về. Vì runner là bên mở kết nối, nó chỉ cần HTTPS chiều ra tới GitLab và không cần mở cổng chiều vào nào, nên runner đặt trong private subnet vẫn chạy được.
@@ -165,7 +178,7 @@ AWS CLI và SDK tự đọc `AWS_ROLE_ARN` và `AWS_WEB_IDENTITY_TOKEN_FILE` r�
 
 - Claim `sub` có dạng `project_path:{group}/{project}:ref_type:{branch|tag}:ref:{tên}`. Thiếu điều kiện `sub`, project nào trên GitLab đó cũng assume được role.
 - AWS tải key ký của GitLab từ URL của provider, nên **GitLab phải truy cập được từ internet**. GitLab chỉ nằm sau VPN thì cần công khai các tài liệu OIDC discovery ở đâu đó trước (tài liệu GitLab có hướng dẫn).
-- Trên GitLab Self-Managed, chỉ dùng được `sub` và `aud` làm condition key.
+- Trên GitLab Self-Managed và Dedicated, chỉ dùng được `sub` và `aud` làm condition key. Trên GitLab.com, AWS còn nhận `project_id` và `namespace_id`; nên ưu tiên chúng vì, khác với `project_path`, chúng không đổi khi group hay project bị đổi tên.
 
 ## Build image trong CI
 
@@ -268,8 +281,6 @@ concurrent = 8 # tổng số job chạy cùng lúc, tính chung mọi [[runners]
 ## Đi xa hơn
 
 - **Tái sử dụng**: `include` (file trong repo, project khác, template), `extends`, `!reference`, và CI/CD component trên CI/CD Catalog.
-- **Các loại pipeline**: parent-child pipeline cho monorepo, multi-project pipeline, merged results pipeline và merge train cho branch main bận rộn.
-- **Review app**: một environment tạm cho mỗi merge request, được dọn bởi job khai báo trong `environment:on_stop`.
+- **Các loại pipeline và review app**: parent-child pipeline cho monorepo, multi-project pipeline, merge train cho branch main bận rộn, và một environment tạm cho mỗi merge request được dọn bởi `environment:on_stop`.
 - **GitOps**: GitLab agent for Kubernetes, hoặc Flux và Argo CD, để cluster tự kéo trạng thái mong muốn thay vì CI đẩy vào.
-- **Quét bảo mật**: các template SAST, secret detection, dependency scanning và container scanning của GitLab.
-- **Mở rộng runner**: executor `docker-autoscaler` với plugin fleeting cho AWS, hoặc executor Kubernetes.
+- **Quét bảo mật**: các template SAST, secret detection, dependency scanning và container scanning của GitLab. **Mở rộng runner**: executor `docker-autoscaler` với plugin fleeting cho AWS, hoặc executor Kubernetes.

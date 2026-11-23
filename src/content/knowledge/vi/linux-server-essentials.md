@@ -3,7 +3,7 @@ title: "Linux cho công việc vận hành: kiểm tra gì và dùng lệnh nào
 summary: Những kiến thức Linux tuần nào cũng gặp khi làm với server. Xử lý máy chậm, tiến trình và tín hiệu, chạy dịch vụ bằng systemd, ổ đĩa đầy, phân quyền và SSH, debug mạng ngay trên máy. Cuối bài có phần nâng cao.
 ---
 
-Các lệnh dưới đây dành cho bản phân phối dùng systemd: Ubuntu, Debian, RHEL và các bản tương thích, Amazon Linux, Fedora. Nhiều lệnh cần `sudo` mới thấy được tiến trình của user khác hoặc log hệ thống.
+Dành cho người chăm sóc server Linux và đã quen làm việc trong shell. Các lệnh được kiểm trên Fedora 44 (systemd 259), unit file và dòng fstab được kiểm bằng `systemd-analyze verify` và `findmnt --verify`. Các lệnh dành cho bản phân phối dùng systemd: Ubuntu, Debian, RHEL và các bản tương thích, Amazon Linux, Fedora. Nhiều lệnh cần `sudo` mới thấy được tiến trình của user khác hoặc log hệ thống.
 
 ## Năm phút đầu tiên với một server có vấn đề
 
@@ -270,14 +270,16 @@ Dòng `curl -w` tách một request chậm thành các phần DNS, kết nối T
 
 Thông báo lỗi cho biết nên tìm ở đâu:
 
-- **Connection refused**: máy đích có trả lời, nhưng không có gì lắng nghe ở cổng đó (hoặc firewall đang reject thay vì drop). Chạy `ss -tlnp` trên server.
-- **Timeout**: gói tin bị bỏ ở đâu đó trên đường đi. Thường là firewall, security group hoặc network ACL trên cloud, hoặc thiếu route.
-- **Chỉ lắng nghe trên `127.0.0.1`**: nếu `ss -tlnp` hiện `127.0.0.1:8080` thì chỉ client trên chính máy đó kết nối được. Bind vào `0.0.0.0` hoặc IP private khi máy khác cần dùng.
-- **Name or service not known, could not resolve host**: lỗi DNS. Xem [Debug DNS](/vi/knowledge/dns-debugging-cloudflare/).
+| Lỗi | Ý nghĩa | Bước tiếp theo |
+|---|---|---|
+| `Connection refused` | Máy đích có trả lời, nhưng không có gì lắng nghe ở cổng đó (hoặc firewall reject thay vì drop) | `ss -tlnp` trên server |
+| Timeout | Gói tin bị bỏ trên đường đi: firewall, security group hoặc network ACL, thiếu route | Kiểm firewall từng chặng; `tcpdump` ở cả hai đầu |
+| Gọi trên máy thì được, máy khác bị refused | `ss -tlnp` hiện `127.0.0.1:8080`: dịch vụ chỉ lắng nghe trên loopback | Bind vào `0.0.0.0` hoặc IP private |
+| `Name or service not known`, `Could not resolve host` | Lỗi DNS | [Debug DNS](/vi/knowledge/dns-debugging-cloudflare/) |
 
 Firewall trên máy: `sudo firewall-cmd --list-all` (RHEL, Fedora), `sudo ufw status verbose` (Ubuntu), `sudo nft list ruleset` (rule thật nằm bên dưới cả hai). Trên VM cloud, security group còn đứng trước tất cả những thứ này.
 
-Phần khái niệm đứng sau các lệnh này (CIDR, định tuyến, NAT, trạng thái TCP, MTU, thiết kế VPC) nằm trong [Networking căn bản](/vi/knowledge/networking-fundamentals/).
+Phần khái niệm đứng sau các lệnh này (CIDR, định tuyến, NAT, trạng thái TCP, MTU) nằm trong [Networking căn bản](/vi/knowledge/networking-fundamentals/).
 
 ## Đọc log và viết script
 
@@ -314,15 +316,10 @@ mkdir -p "$backup_dir"   # luôn đặt biến trong ngoặc kép
 
 ## Đi xa hơn
 
-Khi phần cơ bản đã thành thói quen, những chủ đề sau đáng để đầu tư, xếp đại khái theo mức độ hay dùng tới:
+Xếp đại khái theo mức độ hay dùng tới:
 
-- **Một phương pháp cho việc phân tích hiệu năng.** [USE method](https://www.brendangregg.com/usemethod.html) của Brendan Gregg: với mỗi tài nguyên, kiểm mức sử dụng (utilization), mức bão hoà (saturation) và lỗi (errors). Trang [Linux performance](https://www.brendangregg.com/linuxperf.html) của ông chỉ ra công cụ cho từng phần của hệ thống.
-- **Pressure stall information (PSI).** `/proc/pressure/cpu`, `memory` và `io` cho biết tỉ lệ thời gian các tác vụ phải đứng chờ tài nguyên đó. Nó trả lời câu "máy có đang thiếu tài nguyên không?" trực tiếp hơn load average, và systemd-oomd dựa vào nó để ra quyết định.
-- **Công cụ eBPF.** `bcc-tools` và `bpftrace` theo dõi kernel trực tiếp mà tốn rất ít tài nguyên: `execsnoop` (tiến trình sống ngắn), `opensnoop` (file nào đang được mở), `biolatency` (phân bố độ trễ ổ đĩa), `tcpretrans` (gói TCP phải gửi lại). Hữu ích khi các công cụ quen thuộc chỉ cho biết có gì đó chậm mà không nói vì sao.
-- **`perf` và flame graph** để xem thời gian CPU bị tiêu ở đâu trong một tiến trình.
-- **cgroups v2 và namespace.** Tính năng kernel đứng sau giới hạn tài nguyên của systemd (`systemctl set-property myapp.service MemoryMax=1G`, `systemd-cgtop`) và đứng sau container. Xem [Docker thực chiến](/vi/knowledge/docker-essentials/).
-- **Tinh chỉnh kernel bằng `sysctl`.** Các tham số như `net.core.somaxconn`, `vm.swappiness` hay `fs.inotify.max_user_watches` đặt trong `/etc/sysctl.d/*.conf` và áp dụng bằng `sudo sysctl --system`. Mỗi lần đổi một tham số, rồi đo.
-- **Lưu trữ.** Snapshot LVM, RAID phần mềm với `mdadm`, ưu nhược điểm giữa ext4 và XFS, sau đó là lưu trữ phân tán như Ceph.
-- **Mạng bên trong máy.** Network namespace (`ip netns`), bridge, VLAN, bonding, `nftables` và traffic control (`tc`). Trong cụm HPC: RDMA và InfiniBand.
-- **Quản lý cấu hình.** Ansible, để mọi thứ ở trên được áp dụng giống nhau trên mọi server thay vì làm tay.
-- **Sách.** *How Linux Works* của Brian Ward cho nền tảng, *Systems Performance* của Brendan Gregg để đi sâu.
+- **Một phương pháp cho việc phân tích hiệu năng.** [USE method](https://www.brendangregg.com/usemethod.html) của Brendan Gregg: với mỗi tài nguyên, kiểm mức sử dụng (utilization), mức bão hoà (saturation) và lỗi (errors). Pressure stall information (`/proc/pressure/cpu`, `memory`, `io`) trả lời câu "máy có đang thiếu tài nguyên không?" trực tiếp hơn load average. Đi sâu thì đọc *Systems Performance* của Gregg; nền tảng thì *How Linux Works* của Brian Ward.
+- **eBPF và `perf`.** `bcc-tools` và `bpftrace` theo dõi kernel trực tiếp mà tốn rất ít tài nguyên (`execsnoop`, `opensnoop`, `biolatency`, `tcpretrans`); `perf` và flame graph cho thấy thời gian CPU bị tiêu ở đâu trong một tiến trình.
+- **cgroups v2, namespace và `sysctl`.** Tính năng kernel đứng sau giới hạn tài nguyên của systemd (`systemctl set-property myapp.service MemoryMax=1G`) và đứng sau [container](/vi/knowledge/docker-essentials/); tham số kernel đặt trong `/etc/sysctl.d/*.conf` và áp dụng bằng `sudo sysctl --system`, mỗi lần đổi một tham số.
+- **Lưu trữ và mạng trong máy.** Snapshot LVM, `mdadm`, ext4 so với XFS ([Storage căn bản](/vi/knowledge/storage-fundamentals/)); network namespace, bridge, bonding, `nftables` và `tc`.
+- **Quản lý cấu hình** bằng [Ansible](/vi/knowledge/ansible-essentials/), để mọi thứ ở trên được áp dụng giống nhau trên mọi server.

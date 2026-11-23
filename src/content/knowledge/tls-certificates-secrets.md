@@ -6,7 +6,7 @@ tags: [TLS, OpenSSL, Certificates, Secrets, SOPS, ACME]
 created: 2026-11-22
 ---
 
-The commands and error messages here come from a test lab: a private root CA, an intermediate CA and a server certificate, served with `openssl s_server` and checked with curl 8 and OpenSSL 3.5. The SOPS example was run with SOPS 3.11 and age.
+For anyone who runs HTTPS services or handles credentials. The commands and error messages here come from a test lab: a private root CA, an intermediate CA and a server certificate, served with `openssl s_server` and checked with OpenSSL 3.5.9, curl 8.18 (Fedora 44) and curl 8.14 (Alpine 3.22), re-run on 2026-11-23. The SOPS example was run with SOPS 3.11 and age.
 
 ## How a client decides to trust a server
 
@@ -16,6 +16,19 @@ During the TLS handshake the server sends its certificate, plus the intermediate
 2. **The name**: the host name you connected to must appear in the certificate's **Subject Alternative Name** (SAN). Modern clients ignore the old Common Name field.
 3. **The dates**: now must be between `notBefore` and `notAfter`.
 4. **The purpose**: the certificate must be allowed for server authentication.
+
+The chain from the lab, top to bottom:
+
+```plaintext
+ Root CA           in the client's trust store,
+    │ signs        never sent by the server
+    ▼
+ Intermediate CA   sent by the server; leave it out and curl
+    │ signs        fails: unable to get local issuer certificate
+    ▼
+ app.example.com   sent by the server; checked for the name
+                   (SAN), the dates and the purpose
+```
 
 Two more details explain many problems:
 
@@ -58,7 +71,7 @@ openssl x509 -inform der -in app.der -out app.pem                      # DER -> 
 
 ## Certificate errors and what they mean
 
-These are the messages from the lab, as curl 8 prints them; older curl versions say `SSL certificate problem: …` instead of `SSL certificate OpenSSL verify result: …`.
+These are the messages from the lab as curl 8.18 prints them; curl 8.14 and older print `SSL certificate problem: …` instead of `SSL certificate OpenSSL verify result: …`.
 
 | Error | Cause | Fix |
 |---|---|---|

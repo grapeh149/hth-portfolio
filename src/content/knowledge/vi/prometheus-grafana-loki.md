@@ -3,7 +3,7 @@ title: "Giám sát với Prometheus, Grafana và Loki: metric, PromQL, cảnh b�
 summary: Giám sát cái gì và vì sao, Prometheus thu metric thế nào, bốn loại metric, PromQL trả lời câu hỏi thật, rule cảnh báo có unit test, định tuyến bằng Alertmanager, dashboard Grafana, và tìm log với Loki. Mọi câu truy vấn trong bài đã được chạy trên Prometheus và Loki thật.
 ---
 
-Mọi câu PromQL và LogQL trong bài đã được chạy trên Prometheus 3.16 với node_exporter và Loki 3.7. Rule cảnh báo qua được `promtool test rules`, cấu hình Alertmanager qua được `amtool check-config`.
+Dành cho người dựng hoặc sống chung với hệ thống monitoring và cảnh báo; bài giả định bạn biết Linux và Docker cơ bản. Mọi câu PromQL và LogQL trong bài đã được chạy trên Prometheus 3.16 với node_exporter và Loki 3.7.0, kiểm lại ngày 23/11/2026. Rule cảnh báo qua được `promtool test rules` (promtool 3.16.0), cấu hình Alertmanager qua được `amtool check-config` (amtool 0.35.0).
 
 ## Giám sát cái gì
 
@@ -14,6 +14,25 @@ Bắt đầu từ thứ người dùng cảm nhận, rồi thêm những thứ g
 - **Cảnh báo theo triệu chứng, điều tra bằng nguyên nhân.** "5% request thanh toán thất bại" đáng để gọi người dậy lúc 3 giờ sáng. "CPU 90%" thì không, trừ khi người dùng bị ảnh hưởng; nó thuộc về dashboard để mở ra khi điều tra.
 
 ## Prometheus hoạt động thế nào
+
+Các thành phần, và chiều dữ liệu chảy giữa chúng:
+
+```plaintext
+ node_exporter, /metrics của app, blackbox_exporter
+          ▲
+          │ scrape (pull), mỗi 15–60 giây
+ ┌────────┴───┐ alerts ┌──────────────┐ notify ┌─────────┐
+ │ Prometheus │───────►│ Alertmanager │───────►│ chat,   │
+ └────────▲───┘        │ gom nhóm,    │        │ on-call │
+          │ PromQL     │ định tuyến,  │        └─────────┘
+          │            │ silence      │
+          │            └──────────────┘
+ ┌────────┴───┐ LogQL  ┌──────────────┐  push  ┌─────────┐
+ │ Grafana    │───────►│ Loki         │◄───────│ Alloy   │
+ └────────────┘        └──────────────┘        │ trên    │
+                                               │ mỗi host│
+                                               └─────────┘
+```
 
 - **Mô hình kéo (pull)**: Prometheus scrape một endpoint HTTP (thường là `/metrics`) trên mỗi target theo chu kỳ cố định, thường 15 tới 60 giây. Mỗi lần scrape còn sinh ra `up`: 1 nếu scrape thành công, 0 nếu không.
 - **Exporter** chuyển đổi cho các hệ thống không nói được "tiếng" Prometheus: `node_exporter` cho máy Linux, `postgres_exporter`, `blackbox_exporter` để thăm dò URL và cổng từ bên ngoài, cAdvisor và kube-state-metrics trên Kubernetes.
@@ -288,5 +307,4 @@ quantile_over_time(0.95, {app="api"} | json | unwrap duration_ms [5m]) by (app)
 - **Lưu trữ dài hạn và HA**: Thanos hoặc Grafana Mimir trên object storage, khử trùng lặp giữa hai bản Prometheus.
 - **Tracing và OpenTelemetry**: trace (Tempo, Jaeger) để theo một request qua nhiều service; OpenTelemetry để instrument một lần và gửi metric, log, trace đi đâu cũng được. Exemplar nối một đỉnh độ trễ trên biểu đồ với đúng trace gây ra nó.
 - **Native histogram** trong Prometheus 3: độ phân giải cao hơn mà không phải chọn bucket từ trước.
-- **blackbox_exporter**: kiểm từ bên ngoài xem URL có trả lời, chứng chỉ TLS có sắp hết hạn, cổng có mở không.
 - **Kubernetes**: kube-prometheus-stack (Prometheus Operator, `ServiceMonitor`, kube-state-metrics) là điểm xuất phát quen thuộc.

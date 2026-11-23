@@ -3,7 +3,7 @@ title: "Chứng chỉ TLS và quản lý secret: niềm tin hoạt động thế
 summary: Client quyết định tin một server ra sao, bên trong chứng chỉ và chuỗi chứng chỉ có gì, các lệnh openssl cần dùng, những thông báo lỗi thật đằng sau TLS hỏng và ý nghĩa của từng cái, vì sao gia hạn chứng chỉ giờ bắt buộc phải tự động, và cách lưu, cấp phát, xoay vòng secret cũng như xử lý khi secret bị lộ.
 ---
 
-Các lệnh và thông báo lỗi trong bài lấy từ một môi trường thử nghiệm: một root CA riêng, một intermediate CA và một chứng chỉ server, phục vụ bằng `openssl s_server` và kiểm bằng curl 8 cùng OpenSSL 3.5. Ví dụ SOPS đã được chạy với SOPS 3.11 và age.
+Dành cho người vận hành dịch vụ HTTPS hoặc phải giữ thông tin bí mật. Các lệnh và thông báo lỗi trong bài lấy từ một môi trường thử nghiệm: một root CA riêng, một intermediate CA và một chứng chỉ server, phục vụ bằng `openssl s_server` và kiểm bằng OpenSSL 3.5.9, curl 8.18 (Fedora 44) và curl 8.14 (Alpine 3.22), chạy lại ngày 23/11/2026. Ví dụ SOPS đã được chạy với SOPS 3.11 và age.
 
 ## Client quyết định tin một server như thế nào
 
@@ -13,6 +13,19 @@ Trong lúc bắt tay TLS, server gửi chứng chỉ của nó, cùng các chứ
 2. **Tên**: hostname bạn kết nối tới phải nằm trong **Subject Alternative Name** (SAN) của chứng chỉ. Client hiện đại bỏ qua trường Common Name cũ.
 3. **Ngày**: thời điểm hiện tại phải nằm giữa `notBefore` và `notAfter`.
 4. **Mục đích**: chứng chỉ phải được phép dùng để xác thực server.
+
+Chuỗi chứng chỉ trong môi trường thử, từ trên xuống:
+
+```plaintext
+ Root CA           nằm trong trust store của client,
+    │ ký           server không bao giờ gửi
+    ▼
+ Intermediate CA   server phải gửi; thiếu nó thì curl báo
+    │ ký           unable to get local issuer certificate
+    ▼
+ app.example.com   server gửi; client kiểm tên (SAN),
+                   thời hạn và mục đích sử dụng
+```
 
 Thêm hai chi tiết giải thích được nhiều sự cố:
 
@@ -55,7 +68,7 @@ openssl x509 -inform der -in app.der -out app.pem                      # DER -> 
 
 ## Lỗi chứng chỉ và ý nghĩa
 
-Đây là các thông báo từ môi trường thử nghiệm, theo cách curl 8 in ra; curl bản cũ ghi `SSL certificate problem: …` thay cho `SSL certificate OpenSSL verify result: …`.
+Đây là các thông báo từ môi trường thử nghiệm, theo cách curl 8.18 in ra; curl 8.14 trở về trước ghi `SSL certificate problem: …` thay cho `SSL certificate OpenSSL verify result: …`.
 
 | Lỗi | Nguyên nhân | Cách sửa |
 |---|---|---|

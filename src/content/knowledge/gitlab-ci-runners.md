@@ -6,9 +6,22 @@ tags: [GitLab CI, GitLab Runner, CI/CD, Docker, OIDC]
 created: 2026-11-22
 ---
 
-The YAML in this note was validated against GitLab's official CI schema, and the facts were checked against the GitLab documentation (GitLab 18/19, GitLab Runner 19). Keywords marked as newer won't exist on old self-managed instances.
+For anyone who writes `.gitlab-ci.yml` files or runs GitLab runners; it assumes Git and Docker basics ([Docker in practice](/knowledge/docker-essentials/)). The YAML in this note was validated against GitLab's official CI schema, and the facts were checked against the GitLab documentation (GitLab 18/19, GitLab Runner 19). Keywords marked as newer won't exist on old self-managed instances.
 
 ## How GitLab runs a job
+
+```plaintext
+                HTTPS, always opened by the runner
+┌────────────┐                          ┌──────────────────┐
+│ GitLab     │◄── 1. any job for me? ───│ gitlab-runner    │
+│ pipeline,  │── 2. job, variables ────►│ (private subnet) │
+│ variables, │                          │                  │
+│ artifacts, │◄── 4. log, artifacts ────│  ┌────────────┐  │
+│ job logs   │                          │  │ 3. job     │  │
+└────────────┘                          │  │  container │  │
+                                        │  └────────────┘  │
+                                        └──────────────────┘
+```
 
 - **GitLab** stores the pipeline: which jobs exist, in which order, with which variables. It never connects to your runners.
 - **The runner** polls GitLab over HTTPS, asks for a job, runs it, and streams the log back. Because the runner opens the connection, it needs outbound HTTPS to GitLab and no inbound port at all, which is why a runner can sit in a private subnet.
@@ -168,7 +181,7 @@ The AWS CLI and SDKs read `AWS_ROLE_ARN` and `AWS_WEB_IDENTITY_TOKEN_FILE` and a
 
 - The `sub` claim has the form `project_path:{group}/{project}:ref_type:{branch|tag}:ref:{name}`. Without a `sub` condition, any project on that GitLab instance could assume the role.
 - AWS downloads GitLab's signing keys from the provider URL, so **the GitLab instance must be reachable from the internet**. A GitLab that only lives inside a VPN needs its OIDC discovery documents published somewhere public first (GitLab's docs describe the setup).
-- On GitLab Self-Managed, only `sub` and `aud` can be used as condition keys.
+- On GitLab Self-Managed and Dedicated, only `sub` and `aud` can be used as condition keys. On GitLab.com, AWS also accepts `project_id` and `namespace_id`; prefer them, because unlike `project_path` they don't change when a group or project is renamed.
 
 ## Building images in CI
 
@@ -271,8 +284,6 @@ concurrent = 8 # total jobs at once, across every [[runners]] below
 ## Going further
 
 - **Reuse**: `include` (local files, other projects, templates), `extends`, `!reference`, and CI/CD components published in the CI/CD Catalog.
-- **Pipeline types**: parent-child pipelines for monorepos, multi-project pipelines, merged results pipelines and merge trains for busy main branches.
-- **Review apps**: a temporary environment per merge request, removed by the job named in `environment:on_stop`.
+- **Pipeline types and review apps**: parent-child pipelines for monorepos, multi-project pipelines, merge trains for busy main branches, and a temporary environment per merge request removed by `environment:on_stop`.
 - **GitOps**: the GitLab agent for Kubernetes, or Flux and Argo CD, so the cluster pulls its desired state instead of CI pushing to it.
-- **Security scanning**: GitLab's SAST, secret detection, dependency and container scanning templates.
-- **Scaling runners**: the `docker-autoscaler` executor with the AWS fleeting plugin, or the Kubernetes executor.
+- **Security scanning**: GitLab's SAST, secret detection, dependency and container scanning templates. **Scaling runners**: the `docker-autoscaler` executor with the AWS fleeting plugin, or the Kubernetes executor.

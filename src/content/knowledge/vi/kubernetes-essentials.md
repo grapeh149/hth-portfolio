@@ -3,16 +3,11 @@ title: "Kubernetes thực chiến: các object dùng hằng ngày, và cách deb
 summary: Kubernetes hoạt động thế nào, một Deployment đầy đủ probe, resource và cấu hình bảo mật, Service và Ingress, ConfigMap và Secret, request và limit, rollout và rollback, hướng dẫn xử lý pod lỗi theo từng trạng thái kèm thông báo lỗi thật, NetworkPolicy, Helm 4, và những điểm riêng của EKS.
 ---
 
-Mọi thứ trong bài đã được chạy trên cụm Kubernetes 1.37 (k3s trong Docker) với Helm 4.3. Các thông báo lỗi trích dẫn bên dưới được chép từ chính cụm đó. Phần container bên dưới Kubernetes xem ở [Docker thực chiến](/vi/knowledge/docker-essentials/). Mới bắt đầu với Kubernetes? Hãy đọc [Kubernetes cơ bản](/vi/knowledge/kubernetes-basics/) trước: bài đó giải thích kiến trúc và đi từng bước qua Deployment và Service đầu tiên.
-
-## Kubernetes hoạt động thế nào
-
-- **Bạn khai báo trạng thái mong muốn** ("ba bản sao của image này, với các thiết lập này") và gửi lên **API server**. Mọi thứ, kể cả `kubectl`, dashboard và CI, đều đi qua API.
-- **etcd** lưu trạng thái đó. **Controller** so trạng thái mong muốn với thực tế và hành động để thu hẹp khoảng cách: Deployment controller tạo ReplicaSet, ReplicaSet tạo Pod. **Scheduler** chọn node cho mỗi Pod mới dựa trên resource request và các ràng buộc.
-- Trên mỗi node, **kubelet** khởi động container của Pod qua container runtime (containerd), chạy probe và báo trạng thái. **kube-proxy** hoặc plugin CNI hiện thực Service, còn CNI cấp cho mỗi Pod một địa chỉ IP riêng.
-- Vì controller liên tục đối chiếu, đừng sửa tay trên node. Hãy sửa manifest; mọi thay đổi trực tiếp sẽ bị ghi đè hoặc mất khi Pod bị thay.
+Dành cho người deploy và vận hành ứng dụng trên Kubernetes. Nếu Pod, Deployment và Service còn mới, hãy đọc [Kubernetes cơ bản](/vi/knowledge/kubernetes-basics/) trước: bài đó giải thích kiến trúc (API server, etcd, scheduler, controller, kubelet) mà bài này dựa vào; phần container nằm ở [Docker thực chiến](/vi/knowledge/docker-essentials/). Mọi thứ trong bài đã được chạy trên Kubernetes 1.37 (k3s trong Docker) với Helm 4.3, kiểm lại lần gần nhất ngày 23/11/2026; các thông báo lỗi được chép từ chính cụm đó.
 
 ## Các object dùng nhiều nhất
+
+Vì controller liên tục đối chiếu, đừng sửa tay trên node hay trong Pod: hãy sửa manifest; mọi thay đổi trực tiếp sẽ bị ghi đè hoặc mất khi Pod bị thay.
 
 | Object | Dùng để |
 |---|---|
@@ -134,6 +129,23 @@ spec:
                   name: http
 ```
 
+Một request đi tới Pod như thế nào khi đã có đủ bốn object:
+
+```plaintext
+ client ─► https://web.example.com
+              │
+              ▼
+ Ingress controller (Traefik)
+              │   Ingress web: host → Service web
+              ▼
+ Service web: ClusterIP :80 → targetPort http (8080)
+              │
+      ┌───────┴──────┬──────────────┐
+      ▼              ▼              ▼
+   Pod web        Pod web        Pod web
+   ready          ready          chưa ready: bỏ qua
+```
+
 - **Label nối mọi thứ với nhau.** `selector` của Deployment phải khớp label trong Pod template, và `selector` của Service quyết định Pod nào nhận traffic. Gõ sai ở đó không báo lỗi gì, chỉ ra một Service không có endpoint.
 - **Đặt tên cho cổng** (`http`) và trỏ `targetPort` cùng probe tới tên đó, để khi đổi cổng container chỉ phải sửa một chỗ.
 - **`maxUnavailable: 0`** nghĩa là rollout chỉ gỡ một Pod cũ sau khi đã có một Pod mới ready. Khi image mới hỏng, các Pod cũ vẫn phục vụ và rollout chỉ đơn giản dừng lại.
@@ -185,7 +197,7 @@ kubectl rollout undo deployment/web          # quay về revision trước
 kubectl rollout restart deployment/web       # Pod mới với cùng spec (sau khi đổi Secret)
 ```
 
-Khi thử rollout sang một image hỏng với Deployment ở trên, Pod mới nằm ở `ImagePullBackOff` trong khi cả hai Pod cũ vẫn chạy, nên không có gì bị sập. `kubectl rollout undo` sửa được, kèm một cảnh báo đáng biết: Deployment được quản lý bằng `kubectl apply` sẽ lệch khỏi cấu hình apply gần nhất sau khi undo. Nếu manifest nằm trong git (và với GitOps thì bắt buộc), hãy rollback bằng cách revert commit rồi apply lại.
+Khi thử rollout sang một image hỏng với Deployment ở trên, Pod mới nằm ở `ImagePullBackOff` trong khi cả hai Pod cũ vẫn chạy, nên không có gì bị sập. `kubectl rollout undo` sửa được, kèm một cảnh báo đáng biết: `Warning: resource deployments/web was previously managed with 'kubectl apply'. Rolling back will not update the kubectl.kubernetes.io/last-applied-configuration annotation, which may cause unexpected behavior on future 'kubectl apply' operations.`, tức Deployment sẽ lệch khỏi cấu hình apply gần nhất. Nếu manifest nằm trong git (và với GitOps thì bắt buộc), hãy rollback bằng cách revert commit rồi apply lại.
 
 ## Khi pod không chạy
 
@@ -198,10 +210,35 @@ kubectl logs <pod> --previous                     # output của container trư�
 kubectl get events --sort-by=.lastTimestamp       # mọi sự kiện gần đây trong namespace
 ```
 
+Pod có thể kẹt ở đâu trên đường đi, và trạng thái bạn sẽ thấy:
+
+```plaintext
+ kubectl apply
+      │
+      ▼
+ 1. Xếp được lên     ── không ─► Pending
+    node?                        (Insufficient cpu, taint,
+      │ có                        volume ở AZ khác)
+      ▼
+ 2. Kéo được image,  ── không ─► ImagePullBackOff,
+    đủ cấu hình?                 ErrImagePull,
+      │ có                       CreateContainerConfigError
+      ▼
+ 3. Tiến trình       ── không ─► CrashLoopBackOff,
+    chạy bền?                    OOMKilled
+      │ có
+      ▼
+ 4. Readiness        ── không ─► Running nhưng 0/1 READY:
+    probe đạt?                   không nhận traffic
+      │ có
+      ▼
+ 1/1 READY: có trong endpoint của Service
+```
+
 Theo từng trạng thái, kèm thông báo Kubernetes thực sự in ra:
 
-- **`Pending`**: scheduler không đặt được Pod. Events cho biết lý do, ví dụ `0/1 nodes are available: 1 Insufficient cpu.` Request quá lớn so với mọi node, `nodeSelector` hoặc taint loại hết node, hoặc volume không gắn được vào nơi còn chỗ (trên EKS, volume EBS gắn với một AZ và báo `volume node affinity conflict`).
-- **`ImagePullBackOff` / `ErrImagePull`**: `Failed to pull image "nginx:does-not-exist": … NotFound`. Sai tên hoặc tag, registry private mà thiếu `imagePullSecrets`, node không tới được registry, hoặc chạm giới hạn pull của Docker Hub.
+- **`Pending`**: scheduler không đặt được Pod. Events cho biết lý do, ví dụ `0/1 nodes are available: 1 Insufficient cpu. preemption: 0/1 nodes are available: 1 Preemption is not helpful for scheduling.` Request quá lớn so với mọi node, `nodeSelector` hoặc taint loại hết node, hoặc volume không gắn được vào nơi còn chỗ (trên EKS, volume EBS gắn với một AZ và báo `volume node affinity conflict`).
+- **`ImagePullBackOff` / `ErrImagePull`**: `Failed to pull image "nginx:does-not-exist": rpc error: code = NotFound desc = failed to pull and unpack image …` (STATUS hiện `ErrImagePull` trước, rồi `ImagePullBackOff` trong lúc thời gian chờ thử lại tăng dần). Sai tên hoặc tag, registry private mà thiếu `imagePullSecrets`, node không tới được registry, hoặc chạm giới hạn pull của Docker Hub.
 - **`CreateContainerConfigError`**: container còn chưa cấu hình được; `kubectl get pod … -o yaml` cho thấy `secret "web-secrets" not found`. Thiếu Secret, ConfigMap hoặc key được tham chiếu.
 - **`CrashLoopBackOff`**: container khởi động rồi thoát; STATUS đổi qua lại giữa `Error` (hoặc `Completed`) và `CrashLoopBackOff` khi thời gian chờ restart tăng dần. Lý do gần như luôn nằm trong log: `kubectl logs <pod> --previous`. Nguyên nhân hay gặp là thiếu cấu hình, phụ thuộc chưa sẵn sàng lúc khởi động, hoặc lệnh chạy xong luôn thay vì chạy ở foreground.
 - **`OOMKilled`**: container vượt memory limit; `lastState` hiện `OOMKilled` với mã thoát 137. Tăng limit nếu mức dùng là hợp lý, hoặc đi tìm chỗ rò rỉ.
@@ -269,12 +306,10 @@ Trong cụm thử nghiệm, một Pod ở namespace khác gọi được `web` t
 kubectl config get-contexts                       # những cluster đang kết nối được
 kubectl config use-context prod                   # đổi cluster (kiểm tra hai lần)
 kubectl config set-context --current --namespace=shop
-kubectl get pods -o wide                          # node và IP của Pod
 kubectl get deploy web -o yaml                    # toàn bộ object, kể cả status
 kubectl explain deployment.spec.strategy          # tài liệu có sẵn cho mọi trường
 kubectl top pods                                  # CPU và bộ nhớ (cần metrics-server)
 kubectl auth can-i delete pods --as=system:serviceaccount:shop:web   # kiểm RBAC
-kubectl exec -it <pod> -- sh
 ```
 
 Hãy hiện context và namespace hiện tại trên dấu nhắc shell, hoặc dùng `kubectx` và `kubens`. Chạy lệnh nhầm cluster là một trong những sai lầm nghiêm trọng dễ mắc nhất.
@@ -298,7 +333,7 @@ helm uninstall myapp -n shop
 
 ## Những điểm riêng của EKS
 
-- **IP của Pod lấy từ VPC.** AWS VPC CNI cấp cho mỗi Pod một địa chỉ thật trong VPC, nên subnet cho node EKS phải đủ chỗ cho mọi Pod, không chỉ cho node (xem [thiết kế VPC](/vi/knowledge/networking-fundamentals/#thiết-kế-vpc)).
+- **IP của Pod lấy từ VPC.** AWS VPC CNI cấp cho mỗi Pod một địa chỉ thật trong VPC, nên subnet cho node EKS phải đủ chỗ cho mọi Pod, không chỉ cho node (xem [Thiết kế VPC](/vi/knowledge/vpc-design/)).
 - **Quyền AWS cho Pod**: dùng EKS Pod Identity hoặc IAM Roles for Service Accounts (IRSA), để mỗi workload có role riêng. Đừng bao giờ dựa vào instance role của node để ứng dụng truy cập AWS.
 - **Load balancer**: AWS Load Balancer Controller tạo ALB cho các Ingress và NLB cho `Service` loại `LoadBalancer`.
 - **Volume EBS thuộc về một AZ.** Pod của StatefulSet có volume ở `ap-southeast-1a` chỉ chạy được trên node ở AZ đó; hãy giữ node group ở mọi AZ đang dùng, hoặc dùng EFS cho lưu trữ dùng chung giữa các AZ.
@@ -310,5 +345,4 @@ helm uninstall myapp -n shop
 - **Tính sẵn sàng**: PodDisruptionBudget để drain node và nâng cấp không bao giờ hạ quá nhiều Pod cùng lúc; topology spread constraint để rải các bản sao qua nhiều AZ.
 - **GitOps**: Argo CD hoặc Flux, để cluster bám theo những gì có trong git và thay đổi bằng tay bị hoàn tác.
 - **Policy và bảo mật**: Pod Security Admission, Kyverno hoặc Gatekeeper, kiểm chữ ký image.
-- **Native sidecar container** (init container có `restartPolicy: Always`) cho proxy và bộ gửi log cần khởi động trước và dừng sau ứng dụng.
-- **Lộ trình học**: phần tasks trong tài liệu Kubernetes, rồi kỳ thi CKA, vốn thực hành và rất sát với việc xử lý sự cố hằng ngày.
+- **Native sidecar container** (init container có `restartPolicy: Always`) cho proxy và bộ gửi log cần khởi động trước và dừng sau ứng dụng. Muốn có lộ trình bài bản thì kỳ thi CKA thực hành và rất sát với việc xử lý sự cố hằng ngày.

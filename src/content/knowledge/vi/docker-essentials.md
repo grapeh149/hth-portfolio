@@ -3,7 +3,7 @@ title: "Docker thực chiến: image, Compose và những chỗ hay hỏng trên
 summary: Những gì cần nắm để chạy Docker tốt trong công việc. Image và container thực sự hoạt động thế nào, Dockerfile build nhanh và chạy an toàn, volume, mạng, Compose, log và mã thoát, cùng danh sách kiểm tra khi có sự cố. Cuối bài có phần nâng cao.
 ---
 
-Các ví dụ trong bài đã được chạy thử trên Docker Engine 29 với Compose v5 trên Linux. Gần như mọi thứ đều chạy giống vậy trên các bản cũ hơn.
+Dành cho lập trình viên và người vận hành dùng container trong công việc; bài giả định bạn biết Linux cơ bản ([Linux cho công việc vận hành](/vi/knowledge/linux-server-essentials/)). Các ví dụ đã được chạy trên Docker Engine 29.10 với Compose 5.8 trên Linux; gần như mọi thứ đều chạy giống vậy trên các bản cũ hơn.
 
 ## Cách Docker hoạt động, trong một phút
 
@@ -11,6 +11,21 @@ Các ví dụ trong bài đã được chạy thử trên Docker Engine 29 với
 - **Container** là một tiến trình được chạy từ image, có thêm một layer ghi được mỏng ở trên cùng. Mọi thứ ghi vào layer này mất khi container bị xoá. Dữ liệu cần giữ lại phải nằm trong volume.
 - Sự cô lập đến từ kernel Linux, không phải máy ảo. **Namespace** cho tiến trình một góc nhìn riêng về PID, mạng, mount và hostname, còn **cgroups** giới hạn CPU và bộ nhớ của nó. Chạy `ps aux` trên máy chủ sẽ thấy tiến trình của container như mọi tiến trình khác.
 - Container sống chừng nào tiến trình chính (PID 1) còn chạy. Tiến trình đó thoát thì container dừng.
+
+```plaintext
+   container A          container B
+┌──────────────────┐ ┌──────────────────┐
+│ layer ghi được   │ │ layer ghi được   │  mất khi docker rm
+└────────┬─────────┘ └─────────┬────────┘
+┌────────┴─────────────────────┴────────┐
+│ COPY dist/           (layer)          │  image myapp:1.4.2
+│ COPY node_modules/   (layer)          │  chỉ đọc, dùng chung
+│ node:24-slim         (các layer gốc)  │  cho mọi container
+└───────────────────────────────────────┘
+┌───────────────────────────────────────┐
+│ volume pgdata, mount vào container    │  còn lại sau docker rm
+└───────────────────────────────────────┘
+```
 
 ## Lệnh dùng hằng ngày
 
@@ -104,14 +119,20 @@ Secret lúc chạy, như mật khẩu database, được truyền vào khi conta
 
 ### PID 1 và tắt ứng dụng cho êm
 
-`docker stop` gửi SIGTERM, chờ 10 giây, rồi gửi SIGKILL. Có hai chỗ hay hỏng:
+`docker stop` gửi stop signal của image (SIGTERM, trừ khi Dockerfile đặt `STOPSIGNAL` khác), chờ 10 giây, rồi gửi SIGKILL. Có hai chỗ hay hỏng:
 
 1. **Tín hiệu không tới được ứng dụng.** Do dùng `CMD` dạng shell, hoặc entrypoint script thiếu `exec`.
 2. **Ứng dụng nhận được nhưng phớt lờ.** Kernel không áp hành vi mặc định của tín hiệu cho PID 1, nên tiến trình không tự cài handler cho SIGTERM sẽ cứ thế chạy tiếp. Node là ví dụ kinh điển.
 
 Sửa trong ứng dụng bằng cách xử lý SIGTERM (ngừng nhận request, làm nốt các request đang dở, rồi thoát), hoặc chạy container với `--init` (`init: true` trong Compose). Cờ này đặt một tiến trình init rất nhỏ làm PID 1; nó chuyển tiếp tín hiệu và dọn tiến trình zombie.
 
-Triệu chứng rất dễ nhận ra: `docker stop` lần nào cũng mất đúng 10 giây và mã thoát là 137. Một container chạy `node -e "setInterval(()=>{},1000)"` cho đúng kết quả đó, còn khi thêm `--init` thì dừng ngay.
+Triệu chứng rất dễ nhận ra: `docker stop` lần nào cũng mất 10 giây và mã thoát là 137. Đo thật với tiến trình chính là `sleep 300`, vốn không cài bộ xử lý tín hiệu nào:
+
+| Container | `docker stop` mất | Mã thoát |
+|---|---|---|
+| `docker run -d nginx:1.30 sleep 300` | 10,3 giây | 137: SIGKILL sau khi hết thời gian chờ |
+| như trên, thêm `--init` | 0,3 giây | 131: stop signal của image nginx là SIGQUIT (128 + 3) |
+| thêm `--init --stop-signal SIGTERM` | 0,2 giây | 143: SIGTERM (128 + 15) |
 
 ## Volume và bind mount
 
@@ -125,7 +146,7 @@ Triệu chứng rất dễ nhận ra: `docker stop` lần nào cũng mất đún
 - **"Permission denied" trên bind mount** thường do lệch UID. Tiến trình bên trong chạy với một UID (1000, 999...), còn thư mục trên máy chủ thuộc về UID khác. Chỉ con số mới quan trọng, tên không quan trọng. `chown` thư mục trên máy chủ về UID của container, hoặc chạy container với `--user "$(id -u):$(id -g)"`.
 - **Trên máy có SELinux** (Fedora, RHEL), thêm `:Z` (riêng cho container này) hoặc `:z` (dùng chung) để Docker gán lại nhãn cho thư mục: `-v "$PWD/data:/data:Z"`. Tuyệt đối không dùng với thư mục hệ thống như `/home` hay `/etc`.
 - **Kiểm xem image cần dữ liệu ở đâu.** Image Postgres 18 đã chuyển thư mục dữ liệu sang `/var/lib/postgresql/18/docker` và cần volume mount ở `/var/lib/postgresql`. Mount vào đường dẫn cũ, `/var/lib/postgresql/data`, thì container thoát với lỗi dẫn tới [thay đổi này](https://github.com/docker-library/postgres/pull/1259).
-- **Backup database bằng công cụ của chính nó**, đừng chép file trong volume khi database đang chạy: `docker exec db pg_dump -U app app > app.sql`. Với các volume khác:
+- **Backup database bằng công cụ của chính nó**, đừng chép file trong volume khi database đang chạy: `docker exec db pg_dump -U app app > app.sql` (chi tiết ở [backup PostgreSQL](/vi/knowledge/postgresql-operations/#backup-restore-được)). Với các volume khác:
 
 ```bash
 docker run --rm -v appdata:/data:ro -v "$PWD":/backup alpine \
@@ -234,7 +255,7 @@ Mã thoát (`docker inspect -f '{{.State.ExitCode}}' app`):
 | 126 | Lệnh có tồn tại nhưng không chạy được (thiếu quyền, không phải file thực thi) |
 | 127 | Không có lệnh đó trong image |
 | 137 | Bị SIGKILL (128 + 9): OOM killer (`OOMKilled=true`) hoặc `docker stop` hết thời gian chờ |
-| 143 | Kết thúc bởi SIGTERM (128 + 15), kết quả bình thường của `docker stop` |
+| 143 | Kết thúc bởi SIGTERM (128 + 15), kết quả bình thường của `docker stop`. Image đặt `STOPSIGNAL` khác cho ra 128 + số của tín hiệu đó (nginx: 131) |
 
 ## Khi có sự cố
 
@@ -266,9 +287,7 @@ docker run -d --read-only --tmpfs /tmp \
 ## Đi xa hơn
 
 - **Bên dưới lớp vỏ.** `docker inspect -f '{{.State.Pid}}' app` cho PID của container trên máy chủ, và `sudo nsenter -t <pid> -n ss -tlnp` chạy `ss` của máy chủ bên trong network namespace của container. Từ đó tìm hiểu tiếp: overlay filesystem, cgroups v2 (xem [Linux cho công việc vận hành](/vi/knowledge/linux-server-essentials/)), và chuỗi Docker → containerd → runc chạy container theo chuẩn OCI.
-- **Tính năng của BuildKit.** Cache mount (`--mount=type=cache`), image nhiều kiến trúc với `docker buildx build --platform linux/amd64,linux/arm64`, và chia sẻ build cache qua registry trong CI (`--cache-to` và `--cache-from` với `type=registry`). Đây thường là những thứ rút ngắn thời gian build trong CI nhiều nhất.
-- **Build image trong CI.** Docker-in-Docker cần runner chạy privileged, còn mount Docker socket của máy chủ thì job nào cũng có quyền root trên máy chạy runner. BuildKit rootless và Buildah build được image mà không cần cả hai cách đó.
-- **Podman.** Không cần daemon, mặc định chạy rootless, và CLI gần như giống Docker. Đây là công cụ container mặc định trên Fedora và RHEL.
-- **Rootless Docker và user namespace** (`userns-remap`): root trong container được ánh xạ thành một user không có đặc quyền trên máy chủ.
+- **BuildKit trong CI.** Image nhiều kiến trúc (`docker buildx build --platform linux/amd64,linux/arm64`) và build cache chia sẻ qua registry (`--cache-to`/`--cache-from` với `type=registry`) thường rút ngắn thời gian build nhiều nhất. BuildKit rootless và Buildah build được image mà không cần runner privileged hay Docker socket của máy chủ.
+- **Podman và rootless Docker.** Podman không cần daemon, mặc định chạy rootless và CLI gần như giống Docker (mặc định trên Fedora và RHEL); rootless Docker và `userns-remap` ánh xạ root trong container thành một user không có đặc quyền trên máy chủ.
 - **Chuỗi cung ứng phần mềm.** SBOM và provenance attestation sinh ra lúc build, ký image bằng cosign, ghim image theo digest.
-- **Kubernetes.** Phần lớn kiến thức ở đây dùng tiếp được. Image và biến môi trường giữ nguyên, healthcheck thành liveness và readiness probe, giới hạn bộ nhớ và CPU thành `resources`, volume thành PersistentVolume, và một service trong Compose thành một Deployment cộng một Service.
+- **Kubernetes.** Healthcheck thành probe, giới hạn thành `resources`, volume thành PersistentVolume, và một service trong Compose thành một Deployment cộng một Service: bắt đầu từ [Kubernetes cơ bản](/vi/knowledge/kubernetes-basics/).

@@ -6,7 +6,7 @@ tags: [Nginx, Reverse proxy, TLS, HTTP, Troubleshooting]
 created: 2026-11-22
 ---
 
-Every behavior described here was tested on nginx 1.30 in Docker, in front of a small backend that echoes the path and headers it receives. The log lines are copied from those runs. For the HTTP status codes in general, see [Networking fundamentals](/knowledge/networking-fundamentals/#dns-tls-and-http-status-codes); for certificates, [TLS and secrets](/knowledge/tls-certificates-secrets/).
+For anyone who puts nginx in front of an application; it assumes HTTP basics and [NAT and load balancers](/knowledge/networking-fundamentals/#nat). Every behavior described here was tested on nginx 1.30 in Docker, in front of a small backend that echoes the path and headers it receives, and re-checked on nginx 1.30.7 on 2026-11-23. The log lines are copied from those runs. Certificates are covered in [TLS and secrets](/knowledge/tls-certificates-secrets/). This note is the reference for real client IPs behind proxies (`X-Forwarded-For`, `real_ip`) and for HTTP status codes behind a proxy.
 
 ## How nginx picks a location
 
@@ -44,7 +44,7 @@ Whether `proxy_pass` has a URI part (anything after the host and port, even just
 |---|---|
 | `location /api/ { proxy_pass http://app; }` | `/api/users?id=7`: the URI is passed unchanged |
 | `location /api/ { proxy_pass http://app/; }` | `/users?id=7`: the matched prefix `/api/` is replaced by `/` |
-| `location /api { proxy_pass http://app/; }` | `/users?id=7`, **and `/apiv2/x` becomes `/v2/x`** |
+| `location /api { proxy_pass http://app/; }` | `//users?id=7` (the prefix `/api` is replaced by `/`, leaving a double slash), **and `/apiv2/x` becomes `/v2/x`** |
 
 - No URI in `proxy_pass` means "forward the path as is". A URI means "replace the matched location prefix with this".
 - Keep the location and the `proxy_pass` URI symmetrical (both end in `/`, or neither has a URI). The last row shows why: `location /api` also matches `/apiv2/…`, and the rewrite then produces paths nobody intended.
@@ -129,6 +129,23 @@ What each part does, and what the tests showed:
 - **The HTTP server only redirects** to HTTPS, keeping the path and query string: `301 https://app.example.com/api/x`.
 - **`try_files … /index.html`** returns the app's `index.html` for client-side routes such as `/settings/profile`, while real files are served normally.
 
+How the client IP travels through a load balancer and nginx. In a test with a second container as the client, a forged `X-Forwarded-For: 1.2.3.4` arrived as `1.2.3.4, <client IP>` and nginx still set `$remote_addr` to the real client:
+
+```plaintext
+ client 203.0.113.9   (may forge X-Forwarded-For: 1.2.3.4)
+      │
+      ▼
+ load balancer 172.18.0.5
+      │   appends the address it saw:
+      │   X-Forwarded-For: 1.2.3.4, 203.0.113.9
+      ▼
+ nginx: the request comes from 172.18.0.5, which is in
+      │   set_real_ip_from, so the header is trusted;
+      │   real_ip_recursive takes the last untrusted entry
+      ▼
+ $remote_addr = 203.0.113.9   (the forged 1.2.3.4 is ignored)
+```
+
 ## The add_header trap
 
 `add_header` directives are inherited from the enclosing level **only if the current level has none of its own**. One `add_header` in a location silently drops every header set at the server level there, including HSTS and security headers:
@@ -178,7 +195,17 @@ limit_req_status 429;
 
 ## When it breaks: status codes and their log lines
 
-The access log tells you what happened; the error log tells you why. With the `timed` log format above, every line shows the total time (`rt`), the upstream connect and response times (`uct`, `urt`) and the upstream status (`us`):
+Start with who produced the code. These usually come from the application or the load balancer, not from nginx's own error log:
+
+| Code | Usually means |
+|---|---|
+| 301, 302, 307, 308 | Redirects. A redirect loop usually means TLS ends at the load balancer while the app ignores `X-Forwarded-Proto` and keeps redirecting to HTTPS |
+| 401 / 403 | Not authenticated / authenticated but not allowed, or blocked by a WAF or IP rule |
+| 404 | A wrong path, the wrong virtual host (`server_name`), or a `proxy_pass` URI that rewrote the path (above) |
+| 500 | The application failed: read its logs |
+| 503 | No healthy upstream, overload, maintenance, or nginx's rate limit without `limit_req_status` |
+
+For the codes nginx produces, the access log tells you what happened and the error log tells you why. With the `timed` log format above, every line shows the total time (`rt`), the upstream connect and response times (`uct`, `urt`) and the upstream status (`us`):
 
 ```text
 203.0.113.9 "GET /api/orders HTTP/2.0" 200 123 rt=0.001 uct=0.000 urt=0.001 us=200

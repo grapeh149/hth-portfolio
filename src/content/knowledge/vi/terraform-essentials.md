@@ -3,7 +3,7 @@ title: "Terraform thực chiến: state, plan đáng tin, module, refactor khôn
 summary: Terraform quyết định thay đổi gì, cấu trúc project với remote state và khoá trên S3, đọc plan trước khi gây hại, for_each thay cho count, module, di chuyển và import resource an toàn, giữ secret khỏi state, test bằng mock, chạy trong CI, và xử lý drift cùng lock bị kẹt.
 ---
 
-Mọi thứ trong bài đã được chạy với Terraform 1.17 và AWS provider 6.73: cấu hình qua được `terraform validate` và `terraform fmt`, các test qua được `terraform test` với mock provider, và output plan bên dưới lấy từ các lần chạy thật. OpenTofu, bản fork mã nguồn mở, nhận gần như toàn bộ cấu hình này.
+Dành cho người quản lý hạ tầng cloud bằng Terraform; bài giả định bạn biết AWS cơ bản ([Các dịch vụ AWS cốt lõi](/vi/knowledge/aws-core-services/)). Mọi thứ trong bài đã được chạy với Terraform 1.17.2 và AWS provider 6.73, kiểm lại ngày 23/11/2026, không apply lên account AWS thật nào: cấu hình qua được `terraform validate` và `terraform fmt`, các test qua được `terraform test` với mock provider, và output plan bên dưới lấy từ các lần chạy thật. OpenTofu, bản fork mã nguồn mở, nhận gần như toàn bộ cấu hình này.
 
 ## Terraform quyết định thay đổi gì như thế nào
 
@@ -11,6 +11,20 @@ Mọi thứ trong bài đã được chạy với Terraform 1.17 và AWS provide
 - **State** ghi lại những gì Terraform đã tạo: địa chỉ resource nào (`aws_subnet.private["ap-southeast-1a"]`) ứng với object thật nào (`subnet-0abc…`), cùng các thuộc tính nó thấy lần gần nhất.
 - **`plan`** làm mới state từ hạ tầng thật, so với cấu hình, và liệt kê các lời gọi API sẽ thực hiện. **`apply`** thực hiện chúng theo thứ tự phụ thuộc (Terraform dựng một đồ thị từ các tham chiếu giữa resource).
 - Terraform chỉ quản lý những gì có trong state. Resource tạo bằng tay không tồn tại với nó; resource bị gỡ khỏi state thì bị quên nhưng vẫn chạy.
+
+```plaintext
+ file .tf           state             hạ tầng thật
+ (thứ bạn muốn)     (thứ Terraform    (thứ API cloud
+                     đã tạo)           báo về)
+      │                  │                   │
+      └──────────────────┼───────────────────┘
+                         ▼
+ plan:  làm mới state từ API, so với các file .tf,
+        liệt kê các lệnh gọi cần làm
+                         ▼
+ apply: thực hiện các lệnh gọi đó theo thứ tự phụ thuộc,
+        rồi ghi state mới
+```
 
 Hệ quả quan trọng: state là file quan trọng nhất của project, hai người cùng apply có thể làm hỏng nó, và ai đọc được state là đọc được mọi secret bên trong.
 
@@ -73,6 +87,11 @@ provider "aws" {
 
 ```hcl
 # variables.tf
+variable "region" {
+  type    = string
+  default = "ap-southeast-1"
+}
+
 variable "environment" {
   type = string
 }
@@ -121,7 +140,7 @@ resource "aws_subnet" "private" {
 }
 ```
 
-Đây chính là phương án subnet trong [thiết kế VPC](/vi/knowledge/networking-fundamentals/#thiết-kế-vpc), được tính ra thay vì gõ tay.
+Đây chính là phương án subnet trong [Thiết kế VPC](/vi/knowledge/vpc-design/), được tính ra thay vì gõ tay.
 
 **Dùng `for_each`, không dùng `count`, cho mọi thứ có danh tính riêng.** Với `count`, resource được đánh địa chỉ theo vị trí. Xoá phần tử đầu tiên của danh sách sẽ đẩy lệch mọi chỉ số phía sau. Thử với ba phần tử (`an`, `binh`, `chi`) rồi xoá `an`:
 
@@ -196,7 +215,7 @@ moved {
 }
 ```
 
-Khi đó plan ghi `# (moved from terraform_data.user["an"])` và việc di chuyển không kéo theo huỷ gì. Giữ các khối `moved` cho tới khi mọi state dùng địa chỉ cũ đều đã được apply.
+Khi đó plan ghi `# terraform_data.user["an"] has moved to terraform_data.member["an"]` và `Plan: 0 to add, 0 to change, 0 to destroy` (nếu resource được chuyển cũng có thay đổi, mục của nó được đánh dấu `# (moved from …)`). Giữ các khối `moved` cho tới khi mọi state dùng địa chỉ cũ đều đã được apply.
 
 Đưa một resource có sẵn vào Terraform quản lý, và buông một resource ra:
 
@@ -308,8 +327,12 @@ run "rejects_a_vpc_that_is_not_a_16" {
 ```
 
 ```text
+tests/network.tftest.hcl... in progress
   run "subnets_follow_the_plan"... pass
   run "rejects_a_vpc_that_is_not_a_16"... pass
+tests/network.tftest.hcl... tearing down
+tests/network.tftest.hcl... pass
+
 Success! 2 passed, 0 failed.
 ```
 
