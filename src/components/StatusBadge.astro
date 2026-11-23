@@ -10,24 +10,23 @@ interface Props {
 const { status, lang, draft = false } = Astro.props;
 const t = useTranslations(lang);
 
-const style = {
-  done: "bg-done-soft text-done",
-  "in-progress": "bg-progress-soft text-progress",
-  planned: "bg-planned-soft text-planned",
+const color = {
+  done: "text-done",
+  "in-progress": "text-progress",
+  planned: "text-planned",
 }[status];
 ---
 
-<span class="inline-flex items-center gap-1.5">
+<span class="inline-flex items-center gap-3">
   <span
     class:list={[
-      "inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 font-mono text-[0.7rem] leading-5 font-medium",
-      style,
+      "inline-flex items-center gap-1.5 font-mono text-[0.72rem] font-medium tracking-wide uppercase",
+      color,
     ]}
   >
     <span
       class:list={[
         "size-1.5 rounded-full bg-current",
-        status === "in-progress" && "animate-pulse",
         status === "planned" && "bg-transparent ring-1 ring-current",
       ]}
       aria-hidden="true"
@@ -35,8 +34,8 @@ const style = {
     {t(`status.${status}`)}
   </span>
   {draft && (
-    <span class="rounded-full border border-dashed border-border px-2 py-0.5 font-mono text-[0.7rem] leading-5 text-muted">
-      {t("draft")}
+    <span class="font-mono text-[0.72rem] text-muted uppercase">
+      [{t("draft")}]
     </span>
   )}
 </span>

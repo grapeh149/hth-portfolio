@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
+import PageHeader from "@/components/PageHeader.astro";
 import Icon from "@/components/Icon.astro";
 import TagList from "@/components/TagList.astro";
 import { getNotes, noteDate, searchKey } from "@/lib/knowledge";
@@ -24,14 +25,10 @@ const groups = KNOWLEDGE_CATEGORIES.map((cat) => ({
 ---
 
 <BaseLayout lang={lang} title={t("kb.title")} description={t("kb.intro")}>
-  <div class="container-page pt-14 sm:pt-20">
-    <p class="eyebrow">
-      <span class="text-accent">~/</span>knowledge
-    </p>
-    <h1 class="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
-      {t("kb.title")}
-    </h1>
-    <p class="mt-3 max-w-2xl text-muted">{t("kb.intro")}</p>
+  <div class="container-page">
+    <PageHeader label="knowledge" title={t("kb.title")}>
+      <p>{t("kb.intro")}</p>
+    </PageHeader>
 
     {notes.length === 0 ? (
       <p class="mt-12 text-muted">{t("kb.empty")}</p>
@@ -51,7 +48,7 @@ const groups = KNOWLEDGE_CATEGORIES.map((cat) => ({
               autocomplete="off"
               placeholder={t("kb.search")}
               aria-keyshortcuts="/"
-              class="peer w-full rounded-lg border border-border bg-surface py-2 pr-3 pl-9 text-sm placeholder:text-muted focus:border-accent focus:outline-none sm:pr-9"
+              class="peer w-full rounded-lg border border-border bg-surface py-2.5 pr-3 pl-9 text-sm sm:py-2 placeholder:text-muted focus:border-accent sm:pr-9"
             />
             <kbd
               aria-hidden="true"
@@ -71,7 +68,8 @@ const groups = KNOWLEDGE_CATEGORIES.map((cat) => ({
               data-cat="all"
               aria-pressed="true"
             >
-              {t("kb.all")} <span class="opacity-60">{notes.length}</span>
+              {t("kb.all")}{" "}
+              <span class="text-muted tabular-nums">{notes.length}</span>
             </button>
             {groups.map((g) => (
               <button
@@ -80,7 +78,8 @@ const groups = KNOWLEDGE_CATEGORIES.map((cat) => ({
                 data-cat={g.cat}
                 aria-pressed="false"
               >
-                {g.label} <span class="opacity-60">{g.notes.length}</span>
+                {g.label}{" "}
+                <span class="text-muted tabular-nums">{g.notes.length}</span>
               </button>
             ))}
           </div>
@@ -121,10 +120,7 @@ const groups = KNOWLEDGE_CATEGORIES.map((cat) => ({
                   >
                     <article class="group relative py-4">
                       <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                        <h3
-                          class="font-semibold tracking-tight transition-transform duration-200 group-hover:translate-x-1"
-                          data-vt={`kb-${n.id}`}
-                        >
+                        <h3 class="title text-lg leading-snug">
                           <a
                             href={localePath(lang, `/knowledge/${n.id}`)}
                             class="after:absolute after:inset-0 group-hover:text-accent"
@@ -141,11 +137,9 @@ const groups = KNOWLEDGE_CATEGORIES.map((cat) => ({
                         {n.data.summary}
                       </p>
                       <div class="mt-2 flex flex-wrap items-center gap-1.5">
-                        {n.data.draft && (
-                          <span class="chip border-dashed">{t("draft")}</span>
-                        )}
+                        {n.data.draft && <span class="chip">{t("draft")}</span>}
                         {n.contentLang !== lang && (
-                          <span class="chip border-dashed">
+                          <span class="chip">
                             {t(`kb.writtenIn.${n.contentLang}`)}
                           </span>
                         )}
@@ -165,16 +159,6 @@ const groups = KNOWLEDGE_CATEGORIES.map((cat) => ({
     )}
   </div>
 </BaseLayout>
-
-<style>
-  @reference "../styles/global.css";
-  .filter-btn {
-    @apply rounded-full border border-border bg-surface px-3 py-1 font-mono text-xs text-muted transition-colors hover:text-text;
-  }
-  .filter-btn[aria-pressed="true"] {
-    @apply border-accent bg-accent-soft text-accent;
-  }
-</style>
 
 <script>
   // Mỗi ghi chú trong chỉ mục: [heading, anchor, nội dung] cho từng mục (xem src/lib/knowledge-search.ts)

@@ -3,16 +3,14 @@ import "@/styles/global.css";
 import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
 import BackToTop from "@/components/BackToTop.astro";
-import Reveal from "@/components/Reveal.astro";
 // Font cần cho phần nhìn thấy đầu tiên: tải sớm (preload) để chữ không bị thay font giữa chừng làm xô trang (CLS).
-// Tiếng Việt cần thêm bộ ký tự vietnamese (ă, đ, ơ, ư, dấu thanh) của cả hai font.
-import interLatin from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url";
-import interVi from "@fontsource-variable/inter/files/inter-vietnamese-wght-normal.woff2?url";
+// Tiếng Việt cần thêm bộ ký tự vietnamese (ă, đ, ơ, ư, dấu thanh) của cả hai font (Inter, JetBrains Mono).
+import interLatin from "@fontsource-variable/inter/files/inter-latin-opsz-normal.woff2?url";
+import interVi from "@fontsource-variable/inter/files/inter-vietnamese-opsz-normal.woff2?url";
 import monoLatin from "@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2?url";
 import monoVi from "@fontsource-variable/jetbrains-mono/files/jetbrains-mono-vietnamese-wght-normal.woff2?url";
 import { getProfile } from "@/lib/content";
 import { THEME_INIT_SCRIPT } from "@/lib/theme-init.mjs";
-import { VT_NAMES_SCRIPT } from "@/lib/vt-names.mjs";
 import {
   languages,
   localePath,
@@ -72,19 +70,19 @@ const alternates = (Object.keys(languages) as Lang[]).map((l) => ({
     )}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="sitemap" href="/sitemap-index.xml" />
-    {[interLatin, monoLatin, ...(lang === "vi" ? [interVi, monoVi] : [])].map((href) => (
-      <link rel="preload" as="font" type="font/woff2" href={href} crossorigin />
-    ))}
-    <meta
-      name="theme-color"
-      content="#f6f6f3"
-      media="(prefers-color-scheme: light)"
-    />
-    <meta
-      name="theme-color"
-      content="#0c0e0d"
-      media="(prefers-color-scheme: dark)"
-    />
+    {[interLatin, monoLatin, ...(lang === "vi" ? [interVi, monoVi] : [])].map(
+      (href) => (
+        <link
+          rel="preload"
+          as="font"
+          type="font/woff2"
+          href={href}
+          crossorigin
+        />
+      ),
+    )}
+    <!-- Màu thanh trình duyệt trên điện thoại = --bg của theme tối (mặc định). Meta không đọc được biến CSS. -->
+    <meta name="theme-color" content="#0b0c0e" />
 
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content={siteName} />
@@ -101,8 +99,6 @@ const alternates = (Object.keys(languages) as Lang[]).map((l) => ({
 
     <!-- Áp theme trước khi vẽ trang để không bị nháy -->
     <script is:inline set:html={THEME_INIT_SCRIPT} />
-    <!-- Chỉ tiêu đề vừa bấm mới "bay" khi chuyển trang (xem src/lib/vt-names.mjs) -->
-    <script is:inline set:html={VT_NAMES_SCRIPT} />
   </head>
   <body class="flex min-h-dvh flex-col">
     <div id="top" tabindex="-1" class="outline-none"></div>
@@ -118,6 +114,5 @@ const alternates = (Object.keys(languages) as Lang[]).map((l) => ({
     </main>
     <Footer lang={lang} profile={profile} />
     <BackToTop lang={lang} />
-    <Reveal />
   </body>
 </html>

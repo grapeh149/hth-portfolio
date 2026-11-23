@@ -10,9 +10,25 @@ interface Props {
   project: Project;
   lang: Lang;
   headingLevel?: "h2" | "h3";
+  /** Số thứ tự hiện ở cột trái (trang chủ), VD "01" */
+  index?: string;
+  /** Số tag tối đa */
+  maxTags?: number;
+  /**
+   * Kiểu hiển thị: "row" (mặc định, hàng trong danh sách, dùng ở trang Projects),
+   * "tile" (ô nhỏ trong lưới Bento trang chủ), "feature" (ô lớn trong lưới Bento).
+   */
+  variant?: "row" | "tile" | "feature";
 }
 
-const { project, lang, headingLevel = "h3" } = Astro.props;
+const {
+  project,
+  lang,
+  headingLevel = "h3",
+  index,
+  maxTags = 4,
+  variant = "row",
+} = Astro.props;
 const t = useTranslations(lang);
 const { data } = project;
 const href = localePath(lang, `/projects/${project.id}`);
@@ -20,54 +36,156 @@ const progress = progressOf(data.todo);
 const Heading = headingLevel;
 ---
 
-<article
-  data-reveal
-  class="card card-lift group relative flex h-full flex-col p-5 hover:border-accent/60"
-  data-status={data.status}
-  data-tags={data.tags.join("|")}
->
-  <div class="flex items-start justify-between gap-3">
-    <StatusBadge status={data.status} lang={lang} draft={data.draft} />
-    <span class="font-mono text-xs text-muted">
-      {projectPeriod(data.status, data.start, data.end, lang)}
-    </span>
-  </div>
-
-  <Heading
-    class="mt-4 text-lg leading-snug font-semibold tracking-tight"
-    data-vt={`pj-${project.id}`}
+{/* Kiểu "row": khối gọn có đường kẻ mảnh ở trên, cả khối là vùng bấm.
+    Có index thì số thứ tự đứng ở cột trái làm điểm tựa cho mắt khi lướt. */}
+{variant === "row" && (
+  <article
+    class:list={[
+      "entry group relative border-t border-border py-6",
+      index && "grid grid-cols-[2.75rem_1fr] gap-x-3",
+    ]}
+    data-status={data.status}
+    data-tags={data.tags.join("|")}
   >
-    <a
-      href={href}
-      class="after:absolute after:inset-0 after:rounded-xl group-hover:text-accent"
-    >
-      {data.title}
-    </a>
-  </Heading>
-  <p class="mt-2 text-sm leading-relaxed text-muted">{data.summary}</p>
+    {index && (
+      <span
+        class="title pt-0.5 text-2xl leading-none text-accent"
+        aria-hidden="true"
+      >
+        {index}
+      </span>
+    )}
+    <div class="min-w-0">
+      <p class="meta flex flex-wrap items-center gap-x-2 gap-y-1">
+        {data.status !== "done" && (
+          <StatusBadge status={data.status} lang={lang} draft={data.draft} />
+        )}
+        {data.status === "done" && data.draft && (
+          <StatusBadge status={data.status} lang={lang} draft />
+        )}
+        <span>{projectPeriod(data.status, data.start, data.end, lang)}</span>
+        {data.role && <span aria-hidden="true">/</span>}
+        {data.role && <span>{data.role}</span>}
+      </p>
 
-  {data.status !== "done" && progress.total > 0 && (
-    <div class="mt-4">
-      <div class="flex justify-between font-mono text-[0.7rem] text-muted">
-        <span>{t("proj.progress")}</span>
+      <Heading class="title mt-2 text-[1.2rem] leading-snug text-balance sm:text-[1.3rem]">
+        <a
+          href={href}
+          class="transition-colors after:absolute after:inset-0 group-hover:text-accent"
+        >
+          {data.title}
+          <Icon
+            name="arrow-right"
+            class="entry-arrow ml-1.5 inline-block size-3.5 align-[-0.05em] text-muted group-hover:text-accent"
+          />
+        </a>
+      </Heading>
+      <p class="mt-2 line-clamp-3 text-sm leading-relaxed text-muted">
+        {data.summary}
+      </p>
+
+      {data.status !== "done" && progress.total > 0 && (
+        <div class="mt-3 flex max-w-xs items-center gap-3">
+          <div class="h-px flex-1 bg-border">
+            <div class="h-px bg-accent" style={`width:${progress.percent}%`} />
+          </div>
+          <span class="meta">
+            {t("proj.progress")} {progress.done}/{progress.total}
+          </span>
+        </div>
+      )}
+
+      <TagList tags={data.tags} max={maxTags} class="mt-3" />
+    </div>
+  </article>
+)}
+
+{/* Kiểu "tile" và "feature": ô trong lưới Bento. Ô "feature" dồn chữ xuống đáy, phần trên là khoảng thở
+    có lưới kẻ mờ (bố cục kiểu Linear). Bề mặt nổi một bậc, viền mảnh, bo 8px; cả ô bấm được
+    (link phủ ô), viền sáng lên khi rê chuột hoặc khi focus bằng bàn phím (.bento-cell:has(a:focus-visible)). */}
+{variant !== "row" && (
+  <article
+    class:list={[
+      "bento-cell group relative flex h-full flex-col rounded-lg border border-border bg-surface",
+      variant === "feature" ? "bento-feature p-6 sm:p-8" : "p-5 sm:p-6",
+    ]}
+    data-status={data.status}
+    data-tags={data.tags.join("|")}
+  >
+    <div class="flex items-center justify-between gap-4">
+      <span class="font-mono text-xs text-accent">{index}</span>
+      <span class="meta">
+        {projectPeriod(data.status, data.start, data.end, lang)}
+      </span>
+    </div>
+
+    <Heading
+      class:list={[
+        "title text-balance",
+        variant === "feature"
+          ? "mt-auto pt-16 text-[1.75rem] leading-[1.15] sm:pt-24 sm:text-[2.1rem]"
+          : "mt-5 text-lg leading-snug sm:text-[1.2rem]",
+      ]}
+    >
+      <a href={href} class="after:absolute after:inset-0 after:rounded-lg">
+        {data.title}
+      </a>
+    </Heading>
+
+    <p class="meta mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
+      {data.status !== "done" && (
+        <StatusBadge status={data.status} lang={lang} draft={data.draft} />
+      )}
+      {data.role && <span>{data.role}</span>}
+      {data.grade && <span aria-hidden="true">·</span>}
+      {data.grade && (
         <span>
-          {progress.done}/{progress.total}
+          {t("proj.grade")} {data.grade}
+        </span>
+      )}
+    </p>
+
+    <p
+      class:list={[
+        "leading-relaxed text-muted",
+        variant === "feature"
+          ? "mt-5 max-w-xl text-[0.95rem]"
+          : "mt-3 line-clamp-2 text-sm",
+      ]}
+    >
+      {data.summary}
+    </p>
+
+    {data.status !== "done" && progress.total > 0 && (
+      <div class="mt-4 flex max-w-xs items-center gap-3">
+        <div class="h-px flex-1 bg-border">
+          <div class="h-px bg-accent" style={`width:${progress.percent}%`} />
+        </div>
+        <span class="meta">
+          {t("proj.progress")} {progress.done}/{progress.total}
         </span>
       </div>
-      <div class="mt-1 h-1 overflow-hidden rounded-full bg-surface-2">
-        <div
-          class="reveal-bar h-full rounded-full bg-accent"
-          style={`width:${progress.percent}%`}
+    )}
+
+    <div
+      class:list={[
+        "flex items-end justify-between gap-4",
+        variant === "feature" ? "mt-8" : "mt-auto pt-6",
+      ]}
+    >
+      <div class="min-w-0">
+        {variant === "feature" && <p class="eyebrow mb-2">{t("proj.stack")}</p>}
+        <TagList
+          tags={data.tags}
+          max={variant === "feature" ? undefined : maxTags}
         />
       </div>
+      <span
+        class="grid size-8 shrink-0 place-items-center rounded-md border border-border text-muted transition-colors group-hover:border-border-strong group-hover:text-text"
+        aria-hidden="true"
+      >
+        <Icon name="arrow-up-right" class="entry-arrow-ne size-3.5" />
+      </span>
     </div>
-  )}
-
-  <div class="mt-auto flex items-end justify-between gap-3 pt-5">
-    <TagList tags={data.tags} max={4} />
-    <Icon
-      name="arrow-right"
-      class="size-4 shrink-0 text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-accent"
-    />
-  </div>
-</article>
+  </article>
+)}

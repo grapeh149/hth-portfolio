@@ -24,54 +24,54 @@ const meta = [data.type && t(`type.${data.type}`), data.location].filter(
 );
 ---
 
-<article data-reveal class="relative pl-7">
-  <!-- Chấm timeline -->
-  <span
-    class:list={[
-      "timeline-dot absolute top-1.5 left-0 size-3 rounded-full border-2",
-      current ? "border-accent bg-accent" : "border-border bg-bg",
-    ]}
-    aria-hidden="true"
-  ></span>
-
-  <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-    <Heading class="text-base font-semibold tracking-tight sm:text-lg">
-      {data.title}{" "}
-      <span class="font-normal text-muted">
-        @{" "}
-        {data.companyUrl ? (
-          <a
-            href={data.companyUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            class="font-medium text-accent decoration-1 underline-offset-4 hover:underline"
-          >
-            {data.company}
-            <span class="sr-only"> {t("a11y.newTab")}</span>
-          </a>
-        ) : (
-          <span class="font-medium text-accent">{data.company}</span>
-        )}
-      </span>
-    </Heading>
-    <p class="font-mono text-xs text-muted">
+<article class="grid gap-x-8 gap-y-1.5 py-5 first:pt-0 last:pb-0 sm:grid-cols-[9rem_1fr]">
+  <!-- Cột thời gian -->
+  <div class="meta flex flex-wrap items-center gap-x-2 sm:block sm:pt-0.5">
+    <p class="flex items-center gap-2">
+      {current && (
+        <span
+          class="timeline-dot size-1.5 rounded-full bg-accent"
+          aria-hidden="true"
+        />
+      )}
       {formatRange(data.start, data.end, lang)}
-      <span class="mx-1 opacity-50">·</span>
+    </p>
+    <p class="sm:mt-1">
       {formatDuration(data.start, data.end, lang)}
     </p>
   </div>
 
-  {meta.length > 0 && (
-    <p class="mt-0.5 text-xs text-muted">{meta.join(" · ")}</p>
-  )}
+  <div class="min-w-0">
+    <Heading class="leading-snug font-semibold tracking-tight">
+      {data.title}
+      <span class="font-normal text-muted"> — </span>
+      {data.companyUrl ? (
+        <a
+          href={data.companyUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="font-medium text-accent decoration-1 underline-offset-4 hover:underline"
+        >
+          {data.company}
+          <span class="sr-only"> {t("a11y.newTab")}</span>
+        </a>
+      ) : (
+        <span class="font-medium text-accent">{data.company}</span>
+      )}
+    </Heading>
 
-  <p class="mt-2 text-sm leading-relaxed text-muted">{data.summary}</p>
+    {meta.length > 0 && <p class="meta mt-1">{meta.join(" · ")}</p>}
 
-  {Content && (
-    <div class="prose prose-sm prose-site mt-3">
-      <Content />
-    </div>
-  )}
+    <p class="mt-1.5 max-w-2xl text-sm leading-relaxed text-muted">
+      {data.summary}
+    </p>
 
-  {!compact && <TagList tags={data.tags} class="mt-4" />}
+    {Content && (
+      <div class="prose prose-site mt-3 max-w-2xl text-[0.95rem]">
+        <Content />
+      </div>
+    )}
+
+    {!compact && <TagList tags={data.tags} class="mt-4" />}
+  </div>
 </article>

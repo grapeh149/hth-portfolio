@@ -22,7 +22,7 @@ const en = {
   "home.skills": "Skills",
   "home.contact": "Get in touch",
   "home.contactText":
-    "Email is the quickest way to reach me. Happy to talk about infrastructure, platform or DevOps roles.",
+    "Email is the quickest way to reach me.\nHappy to connect.",
   "home.openToWork": "Open to opportunities",
   "home.downloadCv": "Download CV",
 
@@ -47,6 +47,7 @@ const en = {
   "proj.role": "Role",
   "proj.period": "Period",
   "proj.grade": "Grade",
+  "proj.status": "Status",
   "proj.stack": "Stack",
   "proj.todo": "Next steps",
   "proj.back": "Back to projects",
@@ -136,7 +137,7 @@ const vi: Record<UIKey, string> = {
   "home.skills": "Kỹ năng",
   "home.contact": "Liên hệ",
   "home.contactText":
-    "Email là cách nhanh nhất để liên hệ với tôi. Rất sẵn lòng trao đổi về các vị trí hạ tầng, platform hoặc DevOps.",
+    "Email là cách nhanh nhất để liên hệ với tôi.\nRất sẵn lòng kết nối.",
   "home.openToWork": "Đang tìm cơ hội mới",
   "home.downloadCv": "Tải CV",
 
@@ -162,6 +163,7 @@ const vi: Record<UIKey, string> = {
   "proj.role": "Vai trò",
   "proj.period": "Thời gian",
   "proj.grade": "Điểm",
+  "proj.status": "Trạng thái",
   "proj.stack": "Công nghệ",
   "proj.todo": "Việc tiếp theo",
   "proj.back": "Quay lại danh sách dự án",

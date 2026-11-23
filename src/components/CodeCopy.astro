@@ -7,33 +7,45 @@
 ---
 
 <script>
-  for (const root of document.querySelectorAll<HTMLElement>(
-    "[data-code-copy]",
-  )) {
-    const label = root.dataset.copy ?? "Copy";
-    const done = root.dataset.copied ?? "Copied";
+  // Chạy sau khi hiệu ứng chuyển trang xong và trình duyệt rảnh: bọc khối code là thay đổi DOM, làm giữa lúc
+  // trang mới đang hoà mờ vào thì hiệu ứng bị khựng. Nút chỉ hiện khi rê chuột nên hoãn lại không ai thấy.
+  const whenIdle = (fn: () => void) =>
+    setTimeout(
+      () =>
+        "requestIdleCallback" in window
+          ? requestIdleCallback(fn, { timeout: 500 })
+          : fn(),
+      320,
+    );
+  whenIdle(() => {
+    for (const root of document.querySelectorAll<HTMLElement>(
+      "[data-code-copy]",
+    )) {
+      const label = root.dataset.copy ?? "Copy";
+      const done = root.dataset.copied ?? "Copied";
 
-    for (const pre of root.querySelectorAll("pre")) {
-      const wrap = document.createElement("div");
-      wrap.className = "code-wrap";
-      pre.parentNode?.insertBefore(wrap, pre);
-      wrap.appendChild(pre);
+      for (const pre of root.querySelectorAll("pre")) {
+        const wrap = document.createElement("div");
+        wrap.className = "code-wrap";
+        pre.parentNode?.insertBefore(wrap, pre);
+        wrap.appendChild(pre);
 
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "code-copy";
-      btn.textContent = label;
-      btn.addEventListener("click", async () => {
-        const text = (pre.querySelector("code") ?? pre).textContent ?? "";
-        try {
-          await navigator.clipboard.writeText(text.replace(/\n$/, ""));
-          btn.textContent = done;
-        } catch {
-          btn.textContent = "✕";
-        }
-        setTimeout(() => (btn.textContent = label), 1500);
-      });
-      wrap.appendChild(btn);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "code-copy";
+        btn.textContent = label;
+        btn.addEventListener("click", async () => {
+          const text = (pre.querySelector("code") ?? pre).textContent ?? "";
+          try {
+            await navigator.clipboard.writeText(text.replace(/\n$/, ""));
+            btn.textContent = done;
+          } catch {
+            btn.textContent = "✕";
+          }
+          setTimeout(() => (btn.textContent = label), 1500);
+        });
+        wrap.appendChild(btn);
+      }
     }
-  }
+  });
 </script>

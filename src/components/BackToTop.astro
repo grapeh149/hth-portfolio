@@ -18,7 +18,7 @@ const t = useTranslations(Astro.props.lang);
   data-visible="false"
   tabindex="-1"
   aria-hidden="true"
-  class="fixed right-4 bottom-4 z-40 grid size-10 place-items-center rounded-full border border-border bg-surface text-muted shadow-sm transition-[opacity,translate,color,border-color] duration-200 hover:border-accent hover:text-accent data-[visible=false]:pointer-events-none data-[visible=false]:translate-y-2 data-[visible=false]:opacity-0 sm:right-6 sm:bottom-6"
+  class="fixed right-4 bottom-4 z-40 grid size-10 place-items-center rounded-full border border-border bg-surface text-muted shadow-sm transition-[opacity,translate,color,border-color] duration-(--m-panel) hover:border-accent hover:text-accent data-[visible=false]:pointer-events-none data-[visible=false]:translate-y-2 data-[visible=false]:opacity-0 sm:right-6 sm:bottom-6"
 >
   <Icon name="arrow-up" />
 </a>
@@ -28,8 +28,10 @@ const t = useTranslations(Astro.props.lang);
   if (btn) {
     // Chỉ ghi DOM khi trạng thái đổi: ghi attribute ở mỗi sự kiện scroll bắt trình duyệt tính lại style liên tục
     let shown: boolean | undefined;
+    // Ẩn khi footer hiện ra để nút không đè lên các icon liên hệ (footer giữ mép phải thẳng với header)
+    let footerInView = false;
     const update = () => {
-      const visible = window.scrollY > 400;
+      const visible = window.scrollY > 400 && !footerInView;
       if (visible === shown) return;
       shown = visible;
       btn.dataset.visible = String(visible);
@@ -38,6 +40,13 @@ const t = useTranslations(Astro.props.lang);
     };
     update();
     window.addEventListener("scroll", update, { passive: true });
+    const footer = document.querySelector("footer");
+    if (footer) {
+      new IntersectionObserver(([entry]) => {
+        footerInView = entry.isIntersecting;
+        update();
+      }).observe(footer);
+    }
 
     btn.addEventListener("click", (e) => {
       e.preventDefault();

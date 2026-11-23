@@ -1,4 +1,5 @@
-@import "@fontsource-variable/inter";
+/* Inter có trục opsz: tiêu đề cỡ lớn tự dùng nét "Display" gọn, chữ nhỏ dùng nét "Text" rộng dễ đọc */
+@import "@fontsource-variable/inter/opsz.css";
 @import "@fontsource-variable/jetbrains-mono";
 @import "tailwindcss";
 @plugin "@tailwindcss/typography";
@@ -6,56 +7,87 @@
 /* Dark mode điều khiển bằng thuộc tính data-theme trên <html> */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
-/* ---------- Design tokens ---------- */
-:root {
-  --bg: #f6f6f3;
-  --surface: #ffffff;
-  --surface-2: #eeeee9;
-  --text: #16181a;
-  --muted: #595f64;
-  --border: #dcddd6;
-  --accent: #0b7356;
-  --accent-soft: #dcefe7;
-  --on-accent: #ffffff;
-
-  --done: #0b7356;
-  --done-soft: #dcefe7;
-  --progress: #8a5a00;
-  --progress-soft: #f8eccf;
-  --planned: #3550c4;
-  --planned-soft: #e3e8fa;
-
-  --grid: rgb(22 24 26 / 0.05);
-  --shadow-card: 0 8px 20px -12px rgb(22 24 26 / 0.22);
-  --header-shade: rgb(22 24 26 / 0.07);
-  color-scheme: light;
-}
-
+/* ---------- Design tokens ----------
+   Dark Tech kiểu Linear: nền gần đen hơi lạnh, các lớp bề mặt chênh nhau rất ít, viền là đường sáng mảnh,
+   một màu nhấn xanh lá (nhận diện sẵn có của site, nghĩa "healthy" trong DevOps) dùng tiết kiệm.
+   Dark là mặc định (:root, cũng là giao diện khi tắt JS); light bật bằng data-theme="light". */
+:root,
 [data-theme="dark"] {
-  --bg: #0c0e0d;
-  --surface: #131615;
-  --surface-2: #1a1e1c;
-  --text: #e7e9e6;
-  --muted: #9ba29e;
-  --border: #272c29;
-  --accent: #4fd1a5;
-  --accent-soft: #10302a;
-  --on-accent: #06140f;
+  --bg: #0b0c0e;
+  --surface: #111215;
+  --surface-2: #17181c;
+  --text: #e8e9ec;
+  --muted: #8b8f98;
+  --border: rgb(255 255 255 / 0.08);
+  --border-strong: rgb(255 255 255 / 0.16);
+  --accent: #5ad1a0;
+  --accent-soft: rgb(90 209 160 / 0.12);
+  --on-accent: #05130d;
 
-  --done: #4fd1a5;
-  --done-soft: #10302a;
-  --progress: #f0c35a;
-  --progress-soft: #33280f;
-  --planned: #93a8ff;
-  --planned-soft: #1c2340;
+  --done: #5ad1a0;
+  --done-soft: rgb(90 209 160 / 0.12);
+  --progress: #e8b75a;
+  --progress-soft: rgb(232 183 90 / 0.12);
+  --planned: #9aa8ff;
+  --planned-soft: rgb(154 168 255 / 0.12);
 
-  --grid: rgb(231 233 230 / 0.045);
-  --shadow-card: 0 8px 20px -12px rgb(0 0 0 / 0.7);
-  --header-shade: rgb(0 0 0 / 0.35);
+  /* Không đổ bóng: chỉ một đường sáng mảnh ở mép trên bề mặt */
+  --shadow-card: inset 0 1px 0 rgb(255 255 255 / 0.04);
+  --dot: rgb(255 255 255 / 0.06);
+  --grid-line: rgb(255 255 255 / 0.045);
+  --glow: rgb(90 209 160 / 0.07);
   color-scheme: dark;
 }
 
+[data-theme="light"] {
+  --bg: #f7f8f9;
+  --surface: #ffffff;
+  --surface-2: #eef0f2;
+  --text: #0f1012;
+  --muted: #5b606a;
+  --border: #e2e4e8;
+  --border-strong: #c9cdd3;
+  --accent: #0a6a4f;
+  --accent-soft: #dcefe7;
+  --on-accent: #ffffff;
+
+  --done: #0a6a4f;
+  --done-soft: #dcefe7;
+  --progress: #8a5a00;
+  --progress-soft: #f6ead0;
+  --planned: #3550c4;
+  --planned-soft: #e3e8fa;
+
+  --shadow-card: none;
+  --dot: rgb(15 16 18 / 0.09);
+  --grid-line: rgb(15 16 18 / 0.04);
+  --glow: rgb(10 106 79 / 0.06);
+  color-scheme: light;
+}
+
+/* Thang chữ, khoảng cách, bo góc (không phụ thuộc theme) */
+:root {
+  --text-display: clamp(2.5rem, 4.6vw, 3.5rem);
+  --text-h1: 2.25rem;
+  --text-h2: 1.5rem;
+  --text-h3: 1.125rem;
+  --text-body: 1rem;
+  --text-small: 0.875rem;
+  --text-mono: 0.75rem;
+
+  --space-page: 3.5rem; /* đầu trang tới nội dung */
+  --space-section: 3.5rem; /* khoảng trên/dưới mỗi mục */
+}
+@media (min-width: 40rem) {
+  :root {
+    --space-page: 5rem;
+    --space-section: 4.5rem;
+  }
+}
+
 @theme inline {
+  --default-transition-duration: var(--m-in);
+  --default-transition-timing-function: var(--m-ease);
   --color-bg: var(--bg);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
@@ -73,6 +105,12 @@
   --color-planned-soft: var(--planned-soft);
 
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --color-border-strong: var(--border-strong);
   --font-mono:
     "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
@@ -82,14 +120,26 @@
   html {
     -webkit-text-size-adjust: 100%;
     scroll-behavior: smooth;
+    /* Header dính: focus bàn phím và nhảy anchor không để phần tử nằm dưới header
+       (điện thoại header hai hàng ~88px, từ sm một hàng 56px) */
+    scroll-padding-top: 6.5rem;
     /* luôn chừa chỗ cho thanh cuộn: lọc Knowledge/Projects làm trang ngắn lại thì nội dung không bị xô ngang */
     scrollbar-gutter: stable;
   }
   body {
     background-color: var(--bg);
+    /* Quầng màu nhấn rất nhạt ở góc trên phải, chỉ ở đầu trang (không lặp, không cố định nên không vẽ lại khi cuộn) */
+    background-image: radial-gradient(
+      60rem 28rem at 85% -8rem,
+      var(--glow),
+      transparent 70%
+    );
+    background-repeat: no-repeat;
     color: var(--text);
     font-family: var(--font-sans);
-    font-feature-settings: "cv11", "ss01";
+    font-size: var(--text-body);
+    line-height: 1.65;
+    font-feature-settings: "cv11", "ss01", "ss03";
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
   }
@@ -101,6 +151,11 @@
     outline: 2px solid var(--accent);
     outline-offset: 2px;
     border-radius: 4px;
+  }
+  @media (min-width: 40rem) {
+    html {
+      scroll-padding-top: 5rem;
+    }
   }
   @media (prefers-reduced-motion: reduce) {
     html {
@@ -122,47 +177,69 @@ html:not(.js) .js-only {
   display: none;
 }
 
-/* ---------- Components ---------- */
+/* ---------- Components ----------
+   Hệ chữ: Inter cho tiêu đề (đậm 600, tracking âm, opsz tự động) và thân bài; JetBrains Mono cho metadata
+   (ngày, nhãn, số mục). Phân tách bằng đường kẻ mảnh và khoảng trắng; bo góc tối đa 8px; không đổ bóng. */
 @layer components {
   .container-page {
-    @apply mx-auto w-full max-w-5xl px-4 sm:px-6;
+    @apply mx-auto w-full max-w-5xl px-5 sm:px-6;
   }
 
-  /* Nhãn mono kiểu "01 / experience" */
+  /* Tiêu đề lớn của trang và của hero */
+  .display {
+    font-family: var(--font-display);
+    font-weight: 600;
+    letter-spacing: -0.035em;
+    line-height: 1.05;
+    font-optical-sizing: auto;
+  }
+  /* Tiêu đề mục và tiêu đề mục trong danh sách */
+  .title {
+    font-family: var(--font-display);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    font-optical-sizing: auto;
+  }
+
+  /* Nhãn mono nhỏ: "01 — Experience", nhóm, ngày tháng */
   .eyebrow {
-    @apply font-mono text-xs tracking-wide text-muted uppercase;
+    @apply font-mono text-[0.72rem] tracking-[0.06em] text-muted uppercase;
+  }
+  .meta {
+    @apply font-mono text-xs text-muted;
   }
 
-  .card {
-    @apply rounded-xl border border-border bg-surface;
+  /* Tag: chữ mono, ngăn bằng dấu chấm giữa, không nền không viền */
+  .tags {
+    @apply flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xs text-muted;
   }
-
+  .tags > li + li::before {
+    content: "·";
+    @apply mr-2 opacity-60;
+  }
   .chip {
-    @apply inline-flex items-center rounded-md border border-border bg-surface-2 px-2 py-0.5 font-mono text-[0.72rem] leading-5 text-muted;
+    @apply inline-flex items-center font-mono text-[0.72rem] leading-5 text-muted;
   }
 
   .btn {
-    @apply inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-3.5 py-2 text-sm font-medium transition-colors hover:border-accent hover:text-accent;
+    @apply inline-flex items-center gap-2 rounded-md border border-border bg-surface min-h-10 px-3 py-1.5 text-sm font-medium text-text hover:border-border-strong hover:bg-surface-2 sm:min-h-0;
+    box-shadow: var(--shadow-card);
   }
   .btn-primary {
-    @apply border-accent bg-accent text-on-accent hover:text-on-accent hover:opacity-90;
+    @apply border-text bg-text text-bg hover:border-text hover:bg-text hover:opacity-90;
   }
 
   .link {
     @apply underline decoration-border decoration-1 underline-offset-4 transition-colors hover:text-accent hover:decoration-accent;
   }
+  /* Link kèm mũi tên chạy sang phải khi rê chuột */
+  .link-arrow {
+    @apply relative inline-flex items-center gap-1.5 text-sm font-medium text-text hover:text-accent;
+  }
 
-  /* Nền lưới mờ cho hero */
-  .bg-grid {
-    background-image:
-      linear-gradient(var(--grid) 1px, transparent 1px),
-      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
-    background-size: 32px 32px;
-    mask-image: radial-gradient(
-      ellipse 80% 70% at 30% 20%,
-      #000 40%,
-      transparent 100%
-    );
+  /* Đường kẻ mảnh giữa các mục */
+  .rule {
+    @apply border-t border-border;
   }
 }
 
@@ -189,10 +266,20 @@ html:not(.js) .js-only {
   --tw-prose-td-borders: var(--border);
 }
 .prose.prose-site :where(h2, h3) {
-  @apply font-semibold tracking-tight;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-optical-sizing: auto;
 }
 .prose.prose-site :where(h2) {
-  @apply mt-10 mb-3 text-xl;
+  @apply mt-12 mb-3;
+  font-size: var(--text-h2);
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+.prose.prose-site :where(h3) {
+  font-size: var(--text-h3);
+  line-height: 1.4;
+  letter-spacing: -0.01em;
 }
 .prose.prose-site :where(h2):first-child {
   @apply mt-0;
@@ -221,6 +308,27 @@ html:not(.js) .js-only {
 }
 .prose.prose-site :where(pre) {
   @apply border border-border font-mono text-[0.82rem];
+}
+/* Khối code và bảng nằm ngoài màn hình: trình duyệt chưa dựng (layout, paint) cho tới khi sắp cuộn tới.
+   Shiki tạo hàng nghìn <span>, nên bài dài mở nhanh hơn hẳn và hiệu ứng chuyển trang không bị khựng.
+   contain-intrinsic-size "auto" nhớ kích thước thật sau lần dựng đầu, nên cuộn lên xuống không bị xô. */
+.prose.prose-site :where(pre, table) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 12rem;
+}
+/* Cột đọc biên tập (trang chi tiết dự án, ghi chú Knowledge): khoảng 68 ký tự mỗi dòng, chữ 16px trên
+   điện thoại và 17px từ màn sm, line-height 1.7. Sơ đồ ```plaintext vẫn giữ line-height gọn (quy tắc ngay dưới). */
+.reading {
+  max-width: 68ch;
+}
+.prose.prose-site.reading {
+  font-size: 1rem;
+  line-height: 1.7;
+}
+@media (min-width: 40rem) {
+  .prose.prose-site.reading {
+    font-size: 1.0625rem;
+  }
 }
 /* Sơ đồ vẽ bằng ký tự khung: viết trong khối ```plaintext để dòng sát nhau, đường kẻ dọc liền mạch */
 .prose.prose-site :where(pre[data-language="plaintext"]) {
@@ -254,8 +362,8 @@ html:not(.js) .js-only {
 }
 
 /* Khối code: Shiki 2 theme. astro.config.mjs đặt light làm mặc định, dark mode đổi sang biến --shiki-dark */
-[data-theme="dark"] .astro-code,
-[data-theme="dark"] .astro-code span {
+:root:not([data-theme="light"]) .astro-code,
+:root:not([data-theme="light"]) .astro-code span {
   color: var(--shiki-dark) !important;
   background-color: var(--shiki-dark-bg) !important;
   font-style: var(--shiki-dark-font-style) !important;
@@ -263,9 +371,10 @@ html:not(.js) .js-only {
   text-decoration: var(--shiki-dark-text-decoration) !important;
 }
 
-/* Heading có id (dùng cho mục lục): chừa chỗ cho header dính ở trên */
+/* Heading có id (mục lục, kết quả tìm kiếm): header dính đã được chừa bằng scroll-padding-top của html,
+   thêm 1rem khoảng thở phía trên heading */
 .prose.prose-site :where(h2, h3) {
-  scroll-margin-top: 5rem;
+  scroll-margin-top: 1rem;
 }
 
 /* Nút Copy trên khối code (src/components/CodeCopy.astro) */
@@ -304,23 +413,24 @@ html:not(.js) .js-only {
 }
 
 /* ---------- Chuyển động ----------
-   Ưu tiên mượt trên mọi máy, kể cả máy yếu hay trình duyệt render bằng CPU:
-   - Không có hiệu ứng nào gắn với vị trí cuộn (trừ thanh tiến độ đọc 2px ở trang ghi chú): hiệu ứng theo cuộn
-     cập nhật mỗi frame và là nguồn giật chính.
-   - Khối dưới màn hình hiện dần khi cuộn tới nhờ IntersectionObserver (src/components/Reveal.astro): báo một lần,
-     transition chạy trên GPU rồi thôi, không tốn gì khi cuộn.
-   - Chỉ animate opacity và transform (≤ 300ms, riêng hiện khi cuộn tới 450ms), đường cong ease-out quint.
-   - Hero không animate: phần tử LCP bắt đầu từ opacity 0 làm LCP trễ.
-   - Không blur, không box-shadow động, không parallax.
-   - Tắt hết khi bật "giảm chuyển động" (khối reduced-motion ở @layer base). */
+   Một bộ nhịp chung (biến --m-* ở :root ngay dưới) cho nút, link, nav, thẻ, nút lọc, nút lên đầu trang,
+   hoà mờ khi đổi theme; Tailwind (transition-colors, transition-opacity) cũng lấy mặc định từ đây (@theme).
+   - Không có gì chạy theo vị trí cuộn, trừ thanh tiến độ đọc 2px ở trang ghi chú.
+   - Không có hiệu ứng khi chuyển trang: trang mới hiện ngay nhờ prerender (Speculation Rules).
+   - Chỉ animate transform/opacity; màu chữ/nền/viền khi rê chuột đổi trong --m-out/--m-in (chỉ vẽ lại vùng nhỏ).
+   - Không lặp vô hạn (chấm "Currently" nhấp nháy 3 lần). Tắt hết khi bật giảm chuyển động (@layer base). */
+:root {
+  --m-in: 150ms; /* rê chuột vào */
+  --m-out: 120ms; /* rời chuột */
+  --m-press: 90ms; /* nhấn */
+  --m-card: 180ms; /* thẻ nhấc lên */
+  --m-panel: 200ms; /* lớp phủ hiện ra: nút lên đầu trang, hoà mờ đổi theme */
+  --m-ease: cubic-bezier(0.2, 0.8, 0.2, 1); /* giảm tốc, không vượt mốc */
+  --m-ease-enter: cubic-bezier(0.22, 1, 0.36, 1); /* hero vào lúc tải */
+}
 @keyframes grow-x {
   from {
     scale: 0 1;
-  }
-}
-@keyframes fade-out {
-  to {
-    opacity: 0;
   }
 }
 @keyframes fade-in {
@@ -330,87 +440,104 @@ html:not(.js) .js-only {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* Chuyển trang: chỉ hoà mờ (không trượt), trang cũ mờ nhanh để không chồng hai lớp chữ.
-     Tiêu đề dự án/ghi chú "bay" sang trang chi tiết (xem src/lib/vt-names.mjs). */
-  @view-transition {
-    navigation: auto;
-  }
+  /* Không có hiệu ứng khi chuyển trang: trang mới hiện ngay (đã prerender khi rê chuột/bấm nhờ Speculation Rules).
+     Chỉ đổi theme dùng view transition cùng trang: lớp cũ đứng yên, lớp mới mờ dần phủ lên. */
   ::view-transition-old(root) {
-    animation: 120ms ease-out both fade-out;
+    animation: none;
+    mix-blend-mode: normal;
   }
   ::view-transition-new(root) {
-    animation: 220ms cubic-bezier(0.22, 1, 0.36, 1) both fade-in;
-  }
-  ::view-transition-group(*) {
-    animation-duration: 300ms;
-    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  ::view-transition-old(.morph),
-  ::view-transition-new(.morph) {
-    width: auto;
-    height: auto;
-    object-fit: none;
-    object-position: left top;
-  }
-  .site-header {
-    view-transition-name: site-header;
-  }
-  [data-vt] {
-    view-transition-class: morph;
+    animation: var(--m-panel) var(--m-ease) both fade-in;
+    mix-blend-mode: normal;
   }
 }
 
-/* Hiện dần khi cuộn tới (src/components/Reveal.astro): một transition opacity/translate chạy một lần trên GPU.
-   Thứ tự transition-delay: card cột chẵn trong lưới trễ một nhịp, cả hàng như lần lượt bước vào. */
+/* Chuyển động theo skill design-taste-frontend (references/motion.md), chỉ hai lớp:
+   1. Hero vào một lần lúc tải (.hero-in): mờ dần lên 12px, 520ms, cách nhau 60ms. Tên và câu giới thiệu
+      (ứng viên LCP) đứng yên từ lần vẽ đầu.
+   2. Lớp hover/nhấn: chỉ cho chuột (hover: hover, pointer: fine); bàn phím có cùng trạng thái qua :focus-visible.
+   Khi cuộn trang KHÔNG có gì chuyển động (đã bỏ hiệu ứng hiện khi cuộn tới). Chỉ transform/opacity;
+   không bounce, không xoay. */
 @media (prefers-reduced-motion: no-preference) {
-  [data-reveal] {
-    transition:
-      opacity 450ms cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms),
-      translate 450ms cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms),
-      transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  [data-reveal].reveal-pending {
-    opacity: 0;
-    translate: 0 0.75rem;
-  }
-
-  /* Chi tiết bên trong khối, chạy khi khối hiện ra (khối đã nằm trong màn hình lúc tải thì đứng yên):
-     vạch nhấn và thanh tiến độ dài ra từ trái, chấm timeline nở ra với nhịp nảy nhẹ */
-  .reveal-bar {
-    transform-origin: left;
-    transition: scale 600ms cubic-bezier(0.22, 1, 0.36, 1)
-      calc(var(--reveal-delay, 0ms) + 150ms);
-  }
-  .reveal-pending .reveal-bar {
-    scale: 0 1;
-  }
-  .timeline-dot {
-    transition:
-      scale 450ms cubic-bezier(0.34, 1.56, 0.64, 1)
-        calc(var(--reveal-delay, 0ms) + 100ms),
-      opacity 300ms ease-out calc(var(--reveal-delay, 0ms) + 100ms);
-  }
-  .reveal-pending .timeline-dot {
-    scale: 0.3;
-    opacity: 0;
-  }
-
-  /* Hero: badge, vai trò, địa điểm, nút hiện lần lượt một lần khi tải.
-     Tên và đoạn giới thiệu (ứng viên LCP) hiện ngay, không animate. */
   .hero-in {
-    animation: hero-in 400ms cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0ms) both;
-  }
-
-  /* Nút: lún nhẹ khi nhấn */
-  .btn:active {
-    scale: 0.97;
+    animation: hero-in 520ms var(--m-ease-enter) var(--d, 0ms) both;
   }
 }
 @keyframes hero-in {
   from {
     opacity: 0;
-    translate: 0 0.375rem;
+    translate: 0 12px;
   }
+}
+
+/* Nút: bước lên 1px khi rê chuột, lún 1px và thu .985 khi nhấn */
+.btn {
+  transition:
+    color var(--m-out) var(--m-ease),
+    background-color var(--m-out) var(--m-ease),
+    border-color var(--m-out) var(--m-ease),
+    translate var(--m-out) var(--m-ease),
+    scale var(--m-press) var(--m-ease);
+}
+.btn:active {
+  translate: 0 1px;
+  scale: 0.985;
+  transition-duration: var(--m-press);
+}
+
+/* Thẻ có link (hàng dự án .entry, ô Bento .bento-cell): nhấc 2px; mũi tên trượt 3px */
+.entry,
+.bento-cell {
+  transition: translate var(--m-out) var(--m-ease);
+}
+.entry-arrow,
+.entry-arrow-ne,
+.link-arrow svg,
+.link-back svg {
+  transition: translate var(--m-out) var(--m-ease);
+}
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover {
+    translate: 0 -1px;
+    transition-duration: var(--m-in);
+  }
+  .btn:active {
+    translate: 0 1px;
+  }
+  .entry:hover,
+  .bento-cell:hover {
+    translate: 0 -2px;
+    transition-duration: var(--m-card);
+  }
+  .group:hover .entry-arrow,
+  .link-arrow:hover svg {
+    translate: 3px 0;
+    transition-duration: var(--m-in);
+  }
+  .group:hover .entry-arrow-ne {
+    translate: 2px -2px;
+    transition-duration: var(--m-in);
+  }
+  .link-back:hover svg {
+    translate: -3px 0;
+    transition-duration: var(--m-in);
+  }
+}
+/* Bàn phím: cùng trạng thái như rê chuột, kèm vòng focus 2px màu nhấn quanh cả thẻ */
+.entry:has(a:focus-visible),
+.bento-cell:has(a:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.entry:has(a:focus-visible) a:focus-visible,
+.bento-cell:has(a:focus-visible) a:focus-visible {
+  outline-color: transparent;
+}
+.group:has(a:focus-visible) .entry-arrow {
+  translate: 3px 0;
+}
+.group:has(a:focus-visible) .entry-arrow-ne {
+  translate: 2px -2px;
 }
 
 /* Thanh tiến độ đọc trên trang ghi chú: một dải 2px cố định, chỉ đổi scale */
@@ -436,50 +563,328 @@ html:not(.js) .js-only {
   }
 }
 
-/* Rê chuột: card nhấc nhẹ, bóng nằm ở lớp giả và chỉ đổi opacity */
-.card-lift {
-  transition:
-    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 450ms cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms),
-    translate 450ms cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms);
+/* Hàng trong danh sách (dự án): nền nhạt hiện ra khi rê chuột (lớp giả, chỉ đổi opacity),
+   mũi tên chạy sang phải theo lò xo. isolation để lớp nền nằm dưới nội dung của chính hàng đó. */
+.entry {
+  isolation: isolate;
 }
-.card-lift::before {
+.entry::before {
+  content: "";
+  position: absolute;
+  inset: 0 -0.75rem;
+  z-index: -1;
+  border-radius: 0.375rem;
+  background: var(--surface);
+  opacity: 0;
+  transition: opacity var(--m-out) var(--m-ease);
+  pointer-events: none;
+}
+.entry:hover::before,
+.entry:has(a:focus-visible)::before {
+  opacity: 1;
+  transition-duration: var(--m-in);
+}
+
+/* Nút lọc (Projects, Knowledge): tab chữ mono, gạch chân màu nhấn chạy ra khi chọn hoặc rê chuột */
+.filter-btn {
+  @apply relative mr-4 min-w-10 py-3 font-mono text-xs tracking-wide text-muted uppercase transition-colors hover:text-text sm:min-w-0 sm:py-1.5;
+}
+.filter-btn::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 1px;
+  background: var(--accent);
+  transform-origin: left;
+  scale: 0 1;
+  transition: scale var(--m-in) var(--m-ease);
+}
+.filter-btn[aria-pressed="true"] {
+  @apply text-text;
+}
+.filter-btn[aria-pressed="true"]::after,
+.filter-btn:hover::after {
+  scale: 1 1;
+}
+
+/* Link quay lại: mũi tên lùi sang trái khi rê chuột */
+.link-back {
+  /* điện thoại: vùng chạm cao 44px mà không đẩy bố cục (padding + margin âm) */
+  @apply -my-3 inline-flex items-center gap-1.5 py-3 text-sm text-muted hover:text-text sm:my-0 sm:py-0;
+}
+
+/* Hero trang chủ: lưới kẻ mảnh 64px mờ dần về các phía, cộng một quầng màu nhấn rất nhạt phía trên phải.
+   Nền tĩnh (gradient), vẽ một lần, không animate. */
+.hero-bg {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-bottom: 1px solid var(--border);
+}
+.hero-bg::before {
   content: "";
   position: absolute;
   inset: 0;
   z-index: -1;
-  border-radius: inherit;
-  box-shadow: var(--shadow-card);
-  opacity: 0;
-  transition: opacity 180ms;
+  background-image:
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: 64px 64px;
+  background-position: -1px -1px;
+  mask-image: radial-gradient(ellipse 70% 90% at 70% 0%, #000 10%, transparent 70%);
   pointer-events: none;
 }
-.card-lift:hover {
-  transform: translateY(-2px);
+.hero-bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: radial-gradient(40rem 22rem at 80% -6rem, var(--glow), transparent 70%);
+  pointer-events: none;
 }
-.card-lift:hover::before {
+
+/* Ô Bento (ProjectCard variant tile/feature): hover làm viền sáng lên (đổi màu viền, không đổi kích thước),
+   mũi tên chéo trượt; focus bằng bàn phím viền màu nhấn trên cả ô. Ô lớn có lưới kẻ mảnh mờ góc trên phải. */
+.bento-cell {
+  isolation: isolate;
+  box-shadow: var(--shadow-card);
+}
+/* Lớp hover nằm sẵn dưới nội dung (viền sáng + nền sáng hơn một bậc), chỉ đổi opacity */
+.bento-cell::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: inherit;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  opacity: 0;
+  transition: opacity var(--m-out) var(--m-ease);
+  pointer-events: none;
+}
+.bento-cell:hover::after,
+.bento-cell:has(a:focus-visible)::after {
   opacity: 1;
+  transition-duration: var(--m-in);
 }
-.btn {
-  transition:
-    color 150ms,
-    background-color 150ms,
-    border-color 150ms,
-    opacity 150ms,
-    scale 100ms ease-out;
+.bento-feature {
+  isolation: isolate;
+  overflow: hidden;
 }
+.bento-feature::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image:
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: 32px 32px;
+  mask-image: radial-gradient(ellipse 80% 70% at 100% 0%, #000 5%, transparent 65%);
+  pointer-events: none;
+}
+
+/* Experience trên trang chủ: timeline. Màn rộng: đường dọc chạy giữa cột ngày (9rem) và cột nội dung
+   (khe 2rem, đường nằm giữa khe), mỗi vị trí một chấm mốc ngang dòng tiêu đề; vị trí đầu (hiện tại) tô màu nhấn.
+   Màn hẹp: không có đường dọc, các vị trí ngăn bằng kẻ ngang. Khớp với ExperienceItem (sm:grid-cols-[9rem_1fr] gap-x-8, py-5). */
+.exp-timeline > article + article {
+  border-top: 1px solid var(--border);
+}
+@media (min-width: 40rem) {
+  .exp-timeline {
+    position: relative;
+  }
+  .exp-timeline::before {
+    content: "";
+    position: absolute;
+    top: 0.5rem;
+    bottom: 1.25rem;
+    left: 10rem;
+    width: 1px;
+    background: var(--border);
+  }
+  .exp-timeline > article + article {
+    border-top: 0;
+  }
+  .exp-timeline > article::before {
+    content: "";
+    position: absolute;
+    top: 1.65rem;
+    left: calc(10rem - 4px);
+    width: 9px;
+    height: 9px;
+    border-radius: 9999px;
+    background: var(--bg);
+    border: 1px solid var(--border-strong);
+  }
+  .exp-timeline > article:first-child::before {
+    top: 0.4rem;
+    background: var(--accent);
+    border-color: var(--accent);
+    box-shadow: 0 0 0 4px var(--accent-soft);
+  }
+  .exp-timeline > article {
+    position: relative;
+  }
+  /* Chấm mốc trên đường dọc đã đánh dấu vị trí hiện tại: ẩn chấm nhỏ ở cột ngày để không lặp */
+  .exp-timeline .timeline-dot {
+    display: none;
+  }
+}
+
+/* Trang kết thúc bằng một dải màu (trang chủ): footer nối liền dải, không chừa khoảng nền giấy ở giữa */
+main:has(> .band-ink:last-child) + footer {
+  margin-top: 0;
+  border-top: 0;
+}
+
+/* Dải nền tràn hết chiều ngang, xen kẽ giữa các mục để trang có nhịp:
+   .band là một lớp bề mặt cao hơn nền một bậc, kẻ mảnh trên dưới; .band-ink luôn là dải tối (kể cả ở theme
+   sáng), đặt lại token màu nên mọi thứ bên trong tự đổi theo. */
+.band {
+  background-color: var(--surface);
+  border-block: 1px solid var(--border);
+}
+.band-ink {
+  --bg: #0f1013;
+  --surface: #15161a;
+  --surface-2: #1c1d22;
+  --text: #e8e9ec;
+  --muted: #8f939c;
+  --border: rgb(255 255 255 / 0.09);
+  --border-strong: rgb(255 255 255 / 0.18);
+  --accent: #5ad1a0;
+  --on-accent: #05130d;
+  --shadow-card: inset 0 1px 0 rgb(255 255 255 / 0.04);
+  --dot: rgb(255 255 255 / 0.05);
+  background-color: var(--bg);
+  background-image: radial-gradient(circle at 1px 1px, var(--dot) 1px, transparent 0);
+  background-size: 24px 24px;
+  border-top: 1px solid var(--border);
+  color: var(--text);
+}
+
+/* Trang Now: mỗi mục "## ..." thành một hàng như mục kinh nghiệm, tên mục bên trái, nội dung bên phải.
+   Markdown là danh sách phẳng (h2, p, ul...): h2 đặt cột 1, phần còn lại cột 2; lưới tự xếp mỗi h2 sang hàng mới. */
+.prose.now-rows {
+  @apply border-t border-border;
+}
+@media (min-width: 40rem) {
+  .prose.now-rows {
+    display: grid;
+    grid-template-columns: 9rem minmax(0, 42rem);
+    column-gap: 2rem;
+  }
+  .prose.now-rows > * {
+    grid-column: 2;
+  }
+  .prose.now-rows > h2 {
+    grid-column: 1;
+  }
+}
+.prose.prose-site.now-rows > h2 {
+  @apply mt-0 pt-6 pb-1 font-mono text-[0.7rem] font-normal tracking-[0.08em] text-accent uppercase;
+  font-family: var(--font-mono);
+}
+.prose.prose-site.now-rows > :not(h2) {
+  @apply my-0 py-1;
+}
+.prose.prose-site.now-rows > h2 + * {
+  @apply pt-1;
+}
+@media (min-width: 40rem) {
+  .prose.prose-site.now-rows > h2 + * {
+    @apply pt-[1.35rem];
+  }
+}
+.prose.prose-site.now-rows > :last-child {
+  @apply pb-8;
+}
+
+/* About trang chủ: đoạn đầu là câu dẫn serif trải hết bề ngang, các đoạn sau chia hai cột trên màn rộng
+   (không còn một bức tường chữ). */
+.prose.about-cols {
+  max-width: none;
+}
+/* Câu dẫn và hai cột bên dưới trải hết bề ngang khung nội dung: sát mép trái lẫn mép phải,
+   thẳng với đường kẻ tiêu đề mục và các mục khác */
+.prose.about-cols > p:first-child {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  line-height: 1.5;
+  color: var(--text);
+  max-width: none;
+  margin-bottom: 1.5rem;
+}
+@media (min-width: 48rem) {
+  .prose.about-cols {
+    columns: 2;
+    column-gap: 3rem;
+  }
+  .prose.about-cols > p:first-child {
+    column-span: all;
+  }
+  .prose.about-cols > p {
+    break-inside: avoid;
+    margin-top: 0;
+  }
+}
+.prose.about-cols > p:not(:first-child) {
+  color: var(--muted);
+}
+
 
 /* Menu: gạch chân chạy ra từ trái khi rê chuột, giữ nguyên ở trang hiện tại */
 .nav-link::after {
   content: "";
   position: absolute;
   inset-inline: 0;
-  bottom: -1px;
+  bottom: 0.5rem; /* điện thoại: link cao 44px (py-3), gạch nằm 4px dưới chữ */
   height: 1px;
   background: var(--accent);
   scale: 0 1;
   transform-origin: left;
-  transition: scale 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: scale var(--m-in) var(--m-ease);
+}
+@media (min-width: 40rem) {
+  .nav-link::after {
+    bottom: 0;
+  }
+}
+/* Điện thoại: nới vùng bấm tới ≥ 40px bằng lớp giả trong suốt, không đổi bố cục.
+   .hit cho link chữ đứng riêng (link phụ của mục, tên công ty ở dòng Currently). */
+@media (max-width: 39.99rem) {
+  .nav-link::before {
+    content: "";
+    position: absolute;
+    inset: 0 -6px;
+  }
+  .hit {
+    position: relative;
+  }
+  .hit::before,
+  .prose li > a:only-child::before,
+  .prose td > a:only-child::before {
+    content: "";
+    position: absolute;
+    inset: -12px -4px;
+  }
+  .prose li > a:only-child,
+  .prose td > a:only-child {
+    position: relative;
+  }
+  .code-copy::before {
+    content: "";
+    position: absolute;
+    inset: -8px;
+  }
+  /* nút lọc cao 40px (py-3): gạch chân nằm 4px dưới chữ */
+  .filter-btn::after {
+    bottom: 0.5rem;
+  }
 }
 .nav-link:hover::after,
 .nav-link[aria-current="page"]::after {
@@ -489,17 +894,10 @@ html:not(.js) .js-only {
 /* Mũi tên ↗ của link ra ngoài nhích lên khi rê chuột */
 .ext::after,
 .prose a[target="_blank"]::after {
-  transition: translate 150ms;
+  transition: translate var(--m-out) var(--m-ease);
 }
 .ext:hover::after,
 .prose a[target="_blank"]:hover::after {
   translate: 0.15em -0.15em;
 }
 
-/* Nút đổi giao diện: icon xoay nhẹ */
-.theme-toggle svg {
-  transition: rotate 180ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-.theme-toggle:hover svg {
-  rotate: 25deg;
-}

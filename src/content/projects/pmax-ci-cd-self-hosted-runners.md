@@ -5,6 +5,7 @@ start: 2026-09-01
 role: DevOps Engineer @ PMAX
 tags: [GitLab CI/CD, GitLab Runner, Docker, AWS ECR, AWS Lightsail, Cloudflare, Bash]
 summary: Self-hosted GitLab Runners and pipelines that build, push and deploy staging services for four internal platforms, cutting a release from about 20 minutes to about 5.
+featured: true
 draft: false
 ---
 

@@ -11,10 +11,10 @@ const hidden = tags.length - shown.length;
 ---
 
 {tags.length > 0 && (
-  <ul class:list={["flex flex-wrap gap-1.5", className]}>
+  <ul class:list={["tags", className]}>
     {shown.map((tag) => (
-      <li class="chip">{tag}</li>
+      <li>{tag}</li>
     ))}
-    {hidden > 0 && <li class="chip">+{hidden}</li>}
+    {hidden > 0 && <li>+{hidden}</li>}
   </ul>
 )}

@@ -1,7 +1,8 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import ExperienceItem from "@/components/ExperienceItem.astro";
-import SectionHeading from "@/components/SectionHeading.astro";
+import Section from "@/components/Section.astro";
+import PageHeader from "@/components/PageHeader.astro";
 import SkillGrid from "@/components/SkillGrid.astro";
 import { getExperience, getProfile } from "@/lib/content";
 import { useTranslations, type Lang } from "@/i18n/ui";
@@ -17,26 +18,21 @@ const experience = await getExperience(lang);
 ---
 
 <BaseLayout lang={lang} title={t("exp.title")} description={t("exp.intro")}>
-  <div class="container-page pt-14 sm:pt-20">
-    <p class="eyebrow">
-      <span class="text-accent">~/</span>experience
-    </p>
-    <h1 class="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
-      {t("exp.title")}
-    </h1>
-    <p class="mt-3 max-w-2xl text-muted">{t("exp.intro")}</p>
+  <div class="container-page">
+    <PageHeader label="experience" title={t("exp.title")}>
+      <p>{t("exp.intro")}</p>
+    </PageHeader>
 
-    <div class="relative mt-12 space-y-12 before:absolute before:top-2 before:bottom-2 before:left-[5px] before:w-px before:bg-border">
+    <div class="rule divide-y divide-border pt-8">
       {experience.map((e) => (
         <ExperienceItem item={e} lang={lang} headingLevel="h2" />
       ))}
     </div>
 
     {profile.skills.length > 0 && (
-      <section class="mt-20" aria-labelledby="skills">
-        <SectionHeading label="skills" title={t("home.skills")} id="skills" />
+      <Section title={t("home.skills")} id="skills" class="mt-12">
         <SkillGrid skills={profile.skills} />
-      </section>
+      </Section>
     )}
   </div>
 </BaseLayout>

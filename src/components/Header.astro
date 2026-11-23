@@ -25,25 +25,25 @@ const isActive = (href: string) =>
   current === href || current.startsWith(`${href}/`);
 ---
 
-<header class="site-header sticky top-0 z-40 border-b border-border bg-bg/95">
-  <div class="container-page flex flex-wrap items-center gap-x-6 gap-y-1 py-3">
+<header class="site-header sticky top-0 z-40 border-b border-border bg-bg">
+  <div class="container-page flex flex-wrap items-center gap-x-7 sm:h-14">
     <a
       href={localePath(lang, "/")}
-      class="font-mono text-sm font-semibold tracking-tight hover:text-accent"
+      class="inline-flex h-11 items-center font-mono text-sm font-semibold tracking-tight transition-colors hover:text-accent sm:h-auto"
       aria-label="Home"
     >
       <span class="text-accent">~/</span>hth
     </a>
 
     <nav aria-label="Main" class="order-3 w-full sm:order-none sm:w-auto">
-      <ul class="flex flex-wrap gap-x-4 gap-y-1 text-sm sm:gap-x-5">
+      <ul class="flex flex-wrap gap-x-5 text-sm sm:gap-x-6">
         {nav.map((item) => (
           <li>
             <a
               href={localePath(lang, item.href)}
               aria-current={isActive(item.href) ? "page" : undefined}
               class:list={[
-                "nav-link relative inline-block py-1 transition-colors hover:text-text",
+                "nav-link relative inline-block py-3 transition-colors hover:text-text sm:py-1",
                 isActive(item.href) ? "text-text" : "text-muted",
               ]}
             >
@@ -60,7 +60,7 @@ const isActive = (href: string) =>
         hreflang={otherLang}
         lang={otherLang}
         title={t("lang.switch")}
-        class="group inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 font-mono text-xs text-muted uppercase transition-colors hover:bg-surface-2 hover:text-text"
+        class="group inline-flex h-11 items-center gap-1.5 rounded-md border border-transparent px-2 font-mono text-xs text-muted uppercase transition-colors hover:border-border hover:bg-surface hover:text-text sm:h-8"
       >
         {/* Cờ của ngôn ngữ đang xem rõ nét, ngôn ngữ còn lại mờ (rõ lại khi rê chuột) */}
         <span class="inline-flex items-center gap-1">
@@ -89,7 +89,7 @@ const isActive = (href: string) =>
       <button
         type="button"
         id="theme-toggle"
-        class="theme-toggle rounded-md p-2 text-muted transition-colors hover:bg-surface-2 hover:text-text"
+        class="theme-toggle grid size-11 place-items-center sm:size-8 rounded-md border border-transparent text-muted transition-colors hover:border-border hover:bg-surface hover:text-text"
         aria-label={t("theme.toggle")}
         title={t("theme.toggle")}
       >
@@ -109,7 +109,9 @@ const isActive = (href: string) =>
       root.dataset.theme = next;
     };
     // Hoà mờ sang theme mới (View Transition, chỉ opacity); trình duyệt không hỗ trợ hoặc bật giảm chuyển động thì đổi ngay
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduce = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
     if (document.startViewTransition && !reduce) {
       document.startViewTransition(apply);
     } else {

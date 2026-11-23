@@ -3,7 +3,7 @@ import BaseLayout from "@/layouts/BaseLayout.astro";
 import Icon from "@/components/Icon.astro";
 import ProjectCard from "@/components/ProjectCard.astro";
 import ExperienceItem from "@/components/ExperienceItem.astro";
-import SectionHeading from "@/components/SectionHeading.astro";
+import Section from "@/components/Section.astro";
 import EducationAwards from "@/components/EducationAwards.astro";
 import { getExperience, getProfile, getProjects } from "@/lib/content";
 import { localePath, useTranslations, type Lang } from "@/i18n/ui";
@@ -28,233 +28,245 @@ const telHref = profile.phone?.replace(/[^+\d]/g, "");
 ---
 
 <BaseLayout lang={lang}>
-  <!-- Hero -->
-  <section class="relative overflow-hidden border-b border-border">
-    <div
-      class="bg-grid pointer-events-none absolute inset-0"
-      aria-hidden="true"
-    ></div>
-    <div class="container-page relative py-16 sm:py-24">
-      {currentJob && (
-        <p class="hero-in inline-flex items-baseline gap-2 rounded-lg border border-border bg-surface px-3 py-1 font-mono text-xs leading-5 text-muted sm:rounded-full">
-          <span
-            class="status-dot shrink-0 -translate-y-px"
-            aria-hidden="true"
-          />
-          <span>
-            {t("home.now")}:{" "}
-            <span class="text-text">{currentJob.data.title}</span> @{" "}
-            {currentJob.data.companyUrl ? (
+  <!-- Hero: ai, làm gì, ở đâu, liên hệ. Cột phải chỉ có định hướng.
+       Tên và câu giới thiệu (ứng viên LCP) không animate; phần phụ hiện lần lượt (.hero-in). -->
+  <section class="hero-bg">
+    <div class="container-page pt-12 pb-14 sm:pt-20 sm:pb-20">
+      <div class="grid grid-cols-1 gap-10 md:grid-cols-[1fr_15rem] md:gap-16">
+        <div>
+          <p class="hero-in flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs tracking-wide uppercase">
+            <span class="text-accent">{profile.role}</span>
+            <span class="h-3 w-px bg-border" aria-hidden="true"></span>
+            <span class="inline-flex items-center gap-1.5 text-muted normal-case">
+              <Icon name="map-pin" class="size-3.5" />
+              {profile.location}
+            </span>
+          </p>
+          <h1 class="display mt-4 text-[2.75rem] sm:text-[3.75rem]">
+            {profile.name}
+          </h1>
+          <p class="mt-5 max-w-[34rem] text-[1.2rem] leading-snug tracking-[-0.01em] text-pretty text-text/85 sm:text-[1.4rem]">
+            {profile.headline}
+          </p>
+          {currentJob && (
+            <p
+              class="hero-in mt-5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm"
+              style="--d:60ms"
+            >
+              <span class="status-dot shrink-0" aria-hidden="true" />
+              <span class="text-muted">{t("home.now")}</span>
+              <span class="font-medium">{currentJob.data.title}</span>
+              <span class="text-muted">@</span>
+              {currentJob.data.companyUrl ? (
+                <a
+                  href={currentJob.data.companyUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="hit font-medium text-accent decoration-1 underline-offset-4 hover:underline"
+                >
+                  {currentJob.data.company}
+                  <span class="sr-only"> {t("a11y.newTab")}</span>
+                </a>
+              ) : (
+                <span class="font-medium text-accent">
+                  {currentJob.data.company}
+                </span>
+              )}
+            </p>
+          )}
+          {profile.openToWork && (
+            <p class="mt-2 text-sm text-accent">{t("home.openToWork")}</p>
+          )}
+
+          <!-- Email và CV chung một hàng; bên dưới là GitHub, LinkedIn, điện thoại -->
+          <div class="hero-in mt-8 flex items-center gap-2" style="--d:120ms">
+            {profile.email && (
               <a
-                href={currentJob.data.companyUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                class="text-accent decoration-1 underline-offset-4 hover:underline"
+                href={`mailto:${profile.email}`}
+                class="btn btn-primary min-w-0"
               >
-                {currentJob.data.company}
+                <Icon name="mail" class="size-3.5 shrink-0" />
+                <span class="truncate">{profile.email}</span>
+              </a>
+            )}
+            {profile.cv && (
+              <a href={profile.cv} class="btn shrink-0" download={cvFileName}>
+                <Icon name="download" class="size-3.5" />
+                <span class="sm:hidden">CV</span>
+                <span class="hidden sm:inline">{t("home.downloadCv")}</span>
+              </a>
+            )}
+          </div>
+          <div
+            class="hero-in mt-2 flex flex-wrap items-center gap-x-5 text-sm sm:mt-4 sm:gap-y-2"
+            style="--d:160ms"
+          >
+            {profile.links.map((l) => (
+              <a
+                href={l.url}
+                class="inline-flex min-h-11 items-center gap-1.5 text-muted transition-colors hover:text-text sm:min-h-0"
+                target="_blank"
+                rel="me noopener noreferrer"
+              >
+                <Icon name={l.icon} class="size-3.5" />
+                {l.label}
                 <span class="sr-only"> {t("a11y.newTab")}</span>
               </a>
-            ) : (
-              <span class="text-accent">{currentJob.data.company}</span>
+            ))}
+            {profile.phone && telHref && (
+              <a
+                href={`tel:${telHref}`}
+                class="inline-flex min-h-11 items-center gap-1.5 text-muted transition-colors hover:text-text sm:min-h-0"
+              >
+                <Icon name="phone" class="size-3.5" />
+                {profile.phone}
+              </a>
             )}
-          </span>
-        </p>
-      )}
+          </div>
+        </div>
 
-      <h1 class="mt-6 text-4xl font-semibold tracking-tight text-balance sm:text-6xl">
-        {profile.name}
-      </h1>
-      <p class="hero-in mt-3 font-mono text-sm text-accent sm:text-base" style="--d:60ms">
-        {profile.role}
-      </p>
-      <p class="mt-6 max-w-2xl text-lg leading-relaxed text-pretty sm:text-xl">
-        {profile.headline}
-      </p>
-
-      <p class="hero-in mt-4 inline-flex items-center gap-1.5 text-sm text-muted" style="--d:120ms">
-        <Icon name="map-pin" class="size-3.5" />
-        {profile.location}
-        {profile.openToWork && (
-          <>
-            <span class="mx-1 opacity-50">·</span>
-            <span class="text-accent">{t("home.openToWork")}</span>
-          </>
-        )}
-      </p>
-
-      <div class="hero-in mt-8 flex flex-wrap gap-2" style="--d:180ms">
-        {profile.email && (
-          <a href={`mailto:${profile.email}`} class="btn btn-primary">
-            <Icon name="mail" />
-            {profile.email}
-          </a>
-        )}
-        {profile.phone && telHref && (
-          <a href={`tel:${telHref}`} class="btn">
-            <Icon name="phone" />
-            {profile.phone}
-          </a>
-        )}
-        {profile.links.map((l) => (
-          <a
-            href={l.url}
-            class="btn"
-            target="_blank"
-            rel="me noopener noreferrer"
+        {profile.focus.length > 0 && (
+          <aside
+            class="hero-in self-end border-l border-border pl-6 md:mb-1"
+            style="--d:200ms"
           >
-            <Icon name={l.icon} />
-            {l.label}
-            <span class="sr-only"> {t("a11y.newTab")}</span>
-          </a>
-        ))}
-        {profile.cv && (
-          <a href={profile.cv} class="btn" download={cvFileName}>
-            <Icon name="download" />
-            {t("home.downloadCv")}
-          </a>
+            <h2 class="eyebrow">{t("home.focus")}</h2>
+            <ol class="mt-4 space-y-2.5 text-sm">
+              {profile.focus.map((f, i) => (
+                <li class="flex items-baseline gap-3">
+                  <span class="font-mono text-[0.7rem] text-accent">
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                  {f}
+                </li>
+              ))}
+            </ol>
+          </aside>
         )}
       </div>
     </div>
   </section>
 
-  <!-- About -->
-  <section
-    class="container-page grid gap-10 py-16 md:grid-cols-[1fr_16rem]"
-    aria-labelledby="about"
-  >
-    <div>
-      <SectionHeading
-        index="01"
-        label="about"
-        title={t("home.about")}
-        id="about"
-      />
-      <div class="prose prose-site leading-relaxed">
+  <div class="container-page">
+    <Section index="01" title={t("home.about")} id="about">
+      <div class="prose prose-site about-cols text-[0.93rem]">
         <About />
       </div>
-    </div>
-    {profile.focus.length > 0 && (
-      <aside class="md:pt-16">
-        <h3 class="eyebrow">{t("home.focus")}</h3>
-        <ul class="mt-3 space-y-2 text-sm">
-          {profile.focus.map((f) => (
-            <li class="flex gap-2">
-              <span class="font-mono text-accent" aria-hidden="true">
-                →
-              </span>
-              {f}
-            </li>
-          ))}
-        </ul>
-      </aside>
-    )}
-  </section>
+    </Section>
 
-  <!-- Recent experience -->
-  <section class="container-page py-8" aria-labelledby="recent">
-    <SectionHeading
-      index="02"
-      label="experience"
-      title={t("home.recent")}
-      id="recent"
-    >
+    <Section index="02" title={t("home.recent")} id="recent">
       <a
+        slot="action"
         href={localePath(lang, "/experience")}
-        class="link inline-flex items-center gap-1 text-sm"
+        class="link-arrow hit"
       >
         {t("home.allExperience")} <Icon name="arrow-right" class="size-3.5" />
       </a>
-    </SectionHeading>
-    <div class="relative space-y-8 before:absolute before:top-2 before:bottom-2 before:left-[5px] before:w-px before:bg-border">
-      {recent.map((e) => (
-        <ExperienceItem item={e} lang={lang} compact />
-      ))}
-    </div>
-  </section>
+      <div class="exp-timeline">
+        {recent.map((e) => (
+          <ExperienceItem item={e} lang={lang} compact />
+        ))}
+      </div>
+    </Section>
+  </div>
 
-  <!-- Featured projects -->
+  <!-- Dự án nổi bật: lưới Bento. Ô lớn là dự án đầu tiên (đang làm ở công ty), ba ô nhỏ xếp dọc bên phải.
+       md: ô lớn trải 2 cột, ô cuối trải 2 cột để lưới không hở. -->
   {featured.length > 0 && (
-    <section class="container-page py-16" aria-labelledby="featured">
-      <SectionHeading
-        index="03"
-        label="projects"
-        title={t("home.featured")}
-        id="featured"
-      >
+    <div class="container-page">
+      <Section index="03" title={t("home.featured")} id="featured">
         <a
+          slot="action"
           href={localePath(lang, "/projects")}
-          class="link inline-flex items-center gap-1 text-sm"
+          class="link-arrow hit"
         >
           {t("home.allProjects")} <Icon name="arrow-right" class="size-3.5" />
         </a>
-      </SectionHeading>
-      <div
-        class:list={[
-          "stagger-grid grid gap-4 sm:grid-cols-2",
-          featured.length % 3 === 0 && "lg:grid-cols-3",
-        ]}
-      >
-        {featured.map((p) => (
-          <ProjectCard project={p} lang={lang} />
-        ))}
-      </div>
-    </section>
+        <div class="grid gap-3 md:grid-cols-2 lg:grid-cols-12">
+          {featured.map((p, i) => (
+            <div
+              class:list={[
+                i === 0
+                  ? "md:col-span-2 lg:col-span-7 lg:row-span-3"
+                  : "lg:col-span-5",
+                i === featured.length - 1 &&
+                  i !== 0 &&
+                  featured.length % 2 === 0 &&
+                  "md:col-span-2 lg:col-span-5",
+              ]}
+            >
+              <ProjectCard
+                project={p}
+                lang={lang}
+                index={String(i + 1).padStart(2, "0")}
+                maxTags={3}
+                variant={i === 0 ? "feature" : "tile"}
+              />
+            </div>
+          ))}
+        </div>
+      </Section>
+    </div>
   )}
 
-  <!-- Education, certifications, awards (chuyển từ trang Experience về) -->
-  <div class="container-page py-8">
-    <EducationAwards lang={lang} profile={profile} index="04" />
+  <div class="container-page">
+    <Section index="04" title={t("exp.education")} id="education">
+      <EducationAwards lang={lang} profile={profile} />
+    </Section>
   </div>
 
-  <!-- Contact -->
-  <section class="container-page py-16" aria-labelledby="contact">
-    <div data-reveal class="card relative overflow-hidden p-8 sm:p-10">
-      <div
-        class="bg-grid pointer-events-none absolute inset-0"
-        aria-hidden="true"
-      ></div>
-      <div class="relative">
-        <p class="eyebrow">
-          <span class="text-accent">05</span>
-          <span class="mx-1 opacity-50">/</span>contact
-        </p>
-        <h2 id="contact" class="mt-1 text-2xl font-semibold tracking-tight">
-          {t("home.contact")}
-        </h2>
-        <p class="mt-3 max-w-xl text-muted">{t("home.contactText")}</p>
-        <div class="mt-6 flex flex-wrap gap-2">
-          {profile.email && (
-            <a href={`mailto:${profile.email}`} class="btn btn-primary">
-              <Icon name="mail" />
-              {profile.email}
-            </a>
-          )}
-          {profile.phone && telHref && (
-            <a href={`tel:${telHref}`} class="btn">
-              <Icon name="phone" />
-              {profile.phone}
-            </a>
-          )}
-          {profile.links.map((l) => (
-            <a
-              href={l.url}
-              class="btn"
-              target="_blank"
-              rel="me noopener noreferrer"
-            >
-              <Icon name={l.icon} />
-              {l.label}
-              <span class="sr-only"> {t("a11y.newTab")}</span>
-            </a>
-          ))}
-          {profile.cv && (
-            <a href={profile.cv} class="btn" download={cvFileName}>
-              <Icon name="download" />
-              {t("home.downloadCv")}
-            </a>
-          )}
+  <!-- Liên hệ: dải màu mực khép lại trang -->
+  <div class="band-ink">
+    <div class="container-page">
+      <Section index="05" title={t("home.contact")} id="contact">
+        <div class="grid grid-cols-1 gap-8 md:grid-cols-[1fr_auto] md:items-end">
+          <p class="title max-w-xl font-medium text-[1.35rem] leading-snug whitespace-pre-line text-pretty sm:text-[1.6rem]">
+            {t("home.contactText")}
+          </p>
+          <div class="flex flex-col gap-4 md:items-end">
+            <div class="flex items-center gap-2">
+              {profile.email && (
+                <a
+                  href={`mailto:${profile.email}`}
+                  class="btn btn-primary min-w-0"
+                >
+                  <Icon name="mail" class="size-3.5 shrink-0" />
+                  <span class="truncate">{profile.email}</span>
+                </a>
+              )}
+              {profile.cv && (
+                <a href={profile.cv} class="btn shrink-0" download={cvFileName}>
+                  <Icon name="download" class="size-3.5" />
+                  CV
+                </a>
+              )}
+            </div>
+            <div class="flex flex-wrap gap-x-5 text-sm sm:gap-y-2">
+              {profile.links.map((l) => (
+                <a
+                  href={l.url}
+                  class="inline-flex min-h-11 items-center gap-1.5 text-muted transition-colors hover:text-text sm:min-h-0"
+                  target="_blank"
+                  rel="me noopener noreferrer"
+                >
+                  <Icon name={l.icon} class="size-3.5" />
+                  {l.label}
+                  <span class="sr-only"> {t("a11y.newTab")}</span>
+                </a>
+              ))}
+              {profile.phone && telHref && (
+                <a
+                  href={`tel:${telHref}`}
+                  class="inline-flex min-h-11 items-center gap-1.5 text-muted transition-colors hover:text-text sm:min-h-0"
+                >
+                  <Icon name="phone" class="size-3.5" />
+                  {profile.phone}
+                </a>
+              )}
+            </div>
+          </div>
         </div>
-      </div>
+      </Section>
     </div>
-  </section>
+  </div>
 </BaseLayout>

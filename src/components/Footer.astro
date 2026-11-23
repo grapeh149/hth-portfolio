@@ -14,20 +14,21 @@ const year = new Date().getFullYear();
 const telHref = profile.phone?.replace(/[^+\d]/g, "");
 ---
 
-<footer class="mt-24 border-t border-border">
-  <!-- pr-*: chừa chỗ cho nút "lên đầu trang" cố định ở góc phải dưới -->
-  <div class="container-page flex flex-col gap-4 py-8 pr-16 text-sm text-muted sm:flex-row sm:items-center sm:justify-between sm:pr-20 xl:pr-6">
+<footer class="mt-24 border-t border-border bg-bg">
+  <div class="container-page flex flex-col gap-4 py-8 text-sm text-muted sm:h-20 sm:flex-row sm:items-center sm:justify-between sm:py-0">
     <p>
       {`© ${year} · ${profile.name}`}
-      <span class="mx-1.5 opacity-50">·</span>
+      <span class="mx-1.5" aria-hidden="true">
+        ·
+      </span>
       <span class="font-mono text-xs">{t("footer.built")}</span>
     </p>
-    <ul class="flex items-center gap-3">
+    <ul class="-mr-3 flex items-center sm:-mr-2 sm:gap-1">
       {profile.email && (
         <li>
           <a
             href={`mailto:${profile.email}`}
-            class="hover:text-accent"
+            class="grid size-11 place-items-center rounded-md sm:size-8 border border-transparent transition-colors hover:border-border hover:bg-surface hover:text-text"
             aria-label="Email"
           >
             <Icon name="mail" />
@@ -38,7 +39,7 @@ const telHref = profile.phone?.replace(/[^+\d]/g, "");
         <li>
           <a
             href={`tel:${telHref}`}
-            class="hover:text-accent"
+            class="grid size-11 place-items-center rounded-md sm:size-8 border border-transparent transition-colors hover:border-border hover:bg-surface hover:text-text"
             aria-label={`${t("contact.phone")}: ${profile.phone}`}
           >
             <Icon name="phone" />
@@ -49,7 +50,7 @@ const telHref = profile.phone?.replace(/[^+\d]/g, "");
         <li>
           <a
             href={l.url}
-            class="hover:text-accent"
+            class="grid size-11 place-items-center rounded-md sm:size-8 border border-transparent transition-colors hover:border-border hover:bg-surface hover:text-text"
             aria-label={`${l.label} ${t("a11y.newTab")}`}
             target="_blank"
             rel="me noopener noreferrer"

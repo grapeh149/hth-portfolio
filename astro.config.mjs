@@ -5,7 +5,6 @@ import tailwindcss from "@tailwindcss/vite";
 import { satteri } from "@astrojs/markdown-satteri";
 import { createHash } from "node:crypto";
 import { THEME_INIT_SCRIPT } from "./src/lib/theme-init.mjs";
-import { VT_NAMES_SCRIPT } from "./src/lib/vt-names.mjs";
 
 // Domain chính của site — dùng cho sitemap, canonical, hreflang, OG.
 // Muốn build cho domain khác thì đặt biến môi trường SITE_URL.
@@ -17,7 +16,6 @@ const inlineHash = (/** @type {string} */ src) =>
     `sha256-${createHash("sha256").update(src).digest("base64")}`
   );
 const themeInitHash = inlineHash(THEME_INIT_SCRIPT);
-const vtNamesHash = inlineHash(VT_NAMES_SCRIPT);
 
 /**
  * Plugin cho bộ xử lý Markdown Sätteri (mặc định của Astro 7):
@@ -60,7 +58,7 @@ export default defineConfig({
     processor: satteri({ hastPlugins: [externalLinks] }),
     // Khối code đổi màu theo giao diện sáng/tối (CSS ở cuối src/styles/global.css)
     shikiConfig: {
-      themes: { light: "github-light", dark: "github-dark" },
+      themes: { light: "github-light-default", dark: "github-dark-default" },
       defaultColor: "light",
     },
   },
@@ -83,7 +81,7 @@ export default defineConfig({
       ],
       scriptDirective: {
         resources: ["'self'", "https://static.cloudflareinsights.com"],
-        hashes: [themeInitHash, vtNamesHash],
+        hashes: [themeInitHash],
       },
       styleDirective: { resources: ["'self'", "'unsafe-inline'"] },
     },

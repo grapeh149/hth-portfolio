@@ -16,7 +16,7 @@ interface Props {
 const { lang, project } = Astro.props;
 const t = useTranslations(lang);
 const { data } = project;
-const { Content } = await project.render();
+const { Content, headings } = await project.render();
 const progress = progressOf(data.todo);
 const period = projectPeriod(data.status, data.start, data.end, lang);
 
@@ -25,108 +25,148 @@ const facts = [
   period && { label: t("proj.period"), value: period },
   data.grade && { label: t("proj.grade"), value: data.grade },
 ].filter(Boolean) as { label: string; value: string }[];
+
+// Mục lục giống trang Knowledge: heading cấp 2–3, chỉ hiện khi bài có từ 3 heading
+const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
+const showToc = toc.length >= 3;
 ---
 
 <BaseLayout lang={lang} title={data.title} description={data.summary}>
   <article class="container-page pt-10 sm:pt-14">
-    <a
-      href={localePath(lang, "/projects")}
-      class="inline-flex items-center gap-1.5 text-sm text-muted hover:text-accent"
-    >
+    <a href={localePath(lang, "/projects")} class="link-back">
       <Icon name="arrow-left" class="size-3.5" />
       {t("proj.back")}
     </a>
 
-    <header class="mt-8">
-      <StatusBadge status={data.status} lang={lang} draft={data.draft} />
-      <h1
-        class="mt-4 text-3xl font-semibold tracking-tight text-balance sm:text-4xl"
-        style={`view-transition-name: pj-${project.id}; view-transition-class: morph`}
-      >
+    <header class="mt-8 max-w-3xl">
+      <p class="eyebrow">
+        <span class="text-accent">~/</span>projects
+      </p>
+      <h1 class="display mt-3 text-3xl text-balance sm:text-[2.5rem]">
         {data.title}
       </h1>
       <p class="mt-4 max-w-2xl text-lg leading-relaxed text-muted">
         {data.summary}
       </p>
-
-      {(data.repo || data.demo) && (
-        <div class="mt-6 flex flex-wrap gap-2">
-          {data.repo && (
-            <a
-              href={data.repo}
-              class="btn"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <Icon name="github" />
-              {t("proj.repo")}
-              <span class="sr-only"> {t("a11y.newTab")}</span>
-            </a>
-          )}
-          {data.demo && (
-            <a
-              href={data.demo}
-              class="btn btn-primary"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <Icon name="external" />
-              {t("proj.demo")}
-              <span class="sr-only"> {t("a11y.newTab")}</span>
-            </a>
-          )}
-        </div>
-      )}
     </header>
 
     {data.cover && (
       <img
         src={data.cover}
         alt=""
-        data-reveal
-        class="mt-10 w-full rounded-xl border border-border object-cover"
+        class="mt-10 aspect-[16/9] w-full rounded-lg border border-border object-cover"
         loading="lazy"
         decoding="async"
       />
     )}
 
-    <div class="mt-12 grid gap-10 lg:grid-cols-[1fr_15rem]">
-      <div class="prose prose-site min-w-0">
-        <Content />
-      </div>
-
-      <aside class="space-y-6 lg:sticky lg:top-24 lg:self-start">
-        {facts.length > 0 && (
-          <dl class="space-y-4">
-            {facts.map((f) => (
-              <div>
-                <dt class="eyebrow">{f.label}</dt>
-                <dd class="mt-1 text-sm">{f.value}</dd>
+    <!-- Màn rộng: cột đọc bên trái, cột phải dính (metadata + mục lục). Màn hẹp: metadata ngay sau phần đầu,
+         rồi bài; mục lục ẩn. Thứ tự DOM: aside trước để màn hẹp đọc metadata trước bài. -->
+    <div class="mt-10 grid gap-10 lg:mt-12 lg:grid-cols-[minmax(0,1fr)_16rem] lg:gap-16">
+      <aside class="lg:col-start-2 lg:row-start-1">
+        <div class="space-y-6 lg:sticky lg:top-24">
+          <div class="rounded-lg border border-border bg-surface text-sm">
+            <dl class="divide-y divide-border">
+              <div class="flex items-baseline justify-between gap-4 px-4 py-3">
+                <dt class="eyebrow">{t("proj.status")}</dt>
+                <dd>
+                  <StatusBadge
+                    status={data.status}
+                    lang={lang}
+                    draft={data.draft}
+                  />
+                </dd>
               </div>
-            ))}
-          </dl>
-        )}
-        {data.tags.length > 0 && (
-          <div>
-            <p class="eyebrow">{t("proj.stack")}</p>
-            <TagList tags={data.tags} class="mt-2" />
+              {facts.map((f) => (
+                <div class="flex items-baseline justify-between gap-4 px-4 py-3">
+                  <dt class="eyebrow shrink-0">{f.label}</dt>
+                  <dd class="text-right">{f.value}</dd>
+                </div>
+              ))}
+              {data.tags.length > 0 && (
+                <div class="px-4 py-3">
+                  <dt class="eyebrow">{t("proj.stack")}</dt>
+                  <dd class="mt-2">
+                    <TagList tags={data.tags} />
+                  </dd>
+                </div>
+              )}
+            </dl>
+            {(data.repo || data.demo) && (
+              <div class="flex flex-wrap gap-2 border-t border-border px-4 py-3">
+                {data.repo && (
+                  <a
+                    href={data.repo}
+                    class="btn"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <Icon name="github" class="size-3.5" />
+                    {t("proj.repo")}
+                    <span class="sr-only"> {t("a11y.newTab")}</span>
+                  </a>
+                )}
+                {data.demo && (
+                  <a
+                    href={data.demo}
+                    class="btn btn-primary"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <Icon name="external" class="size-3.5" />
+                    {t("proj.demo")}
+                    <span class="sr-only"> {t("a11y.newTab")}</span>
+                  </a>
+                )}
+              </div>
+            )}
           </div>
-        )}
-      </aside>
-    </div>
 
-    {data.todo.length > 0 && (
-      <section class="mt-14 max-w-2xl" aria-labelledby="todo">
-        <div class="flex items-baseline justify-between gap-4">
-          <h2 id="todo" class="text-xl font-semibold tracking-tight">
-            {t("proj.todo")}
-          </h2>
-          <span class="font-mono text-xs text-muted">
-            {progress.done}/{progress.total} · {progress.percent}%
-          </span>
+          {showToc && (
+            <nav
+              aria-label={t("kb.toc")}
+              class="hidden border-l border-border pl-4 lg:block"
+            >
+              <p class="eyebrow">{t("kb.toc")}</p>
+              <ul class="mt-3 space-y-2 text-sm">
+                {toc.map((h) => (
+                  <li class={h.depth === 3 ? "pl-3" : ""}>
+                    <a
+                      href={`#${h.slug}`}
+                      class="text-muted transition-colors hover:text-text"
+                    >
+                      {h.text}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          )}
         </div>
-        <TodoList items={data.todo} class="mt-4" />
-      </section>
-    )}
+      </aside>
+
+      <div class="min-w-0 lg:col-start-1 lg:row-start-1">
+        <div class="prose prose-site reading">
+          <Content />
+        </div>
+
+        {data.todo.length > 0 && (
+          <section
+            class="reading mt-14 border-t border-border pt-8"
+            aria-labelledby="todo"
+          >
+            <div class="flex items-baseline justify-between gap-4">
+              <h2 id="todo" class="title text-xl">
+                {t("proj.todo")}
+              </h2>
+              <span class="meta">
+                {progress.done}/{progress.total} · {progress.percent}%
+              </span>
+            </div>
+            <TodoList items={data.todo} class="mt-4" />
+          </section>
+        )}
+      </div>
+    </div>
   </article>
 </BaseLayout>
