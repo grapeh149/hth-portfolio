@@ -5,6 +5,7 @@ import tailwindcss from "@tailwindcss/vite";
 import { satteri } from "@astrojs/markdown-satteri";
 import { createHash } from "node:crypto";
 import { THEME_INIT_SCRIPT } from "./src/lib/theme-init.mjs";
+import { SPECULATION_RULES } from "./src/lib/speculation-rules.mjs";
 
 // Domain chính của site — dùng cho sitemap, canonical, hreflang, OG.
 // Muốn build cho domain khác thì đặt biến môi trường SITE_URL.
@@ -16,6 +17,7 @@ const inlineHash = (/** @type {string} */ src) =>
     `sha256-${createHash("sha256").update(src).digest("base64")}`
   );
 const themeInitHash = inlineHash(THEME_INIT_SCRIPT);
+const speculationHash = inlineHash(SPECULATION_RULES);
 
 /**
  * Plugin cho bộ xử lý Markdown Sätteri (mặc định của Astro 7):
@@ -44,11 +46,10 @@ export default defineConfig({
     locales: ["en", "vi"],
     routing: { prefixDefaultLocale: false },
   },
-  // Chuyển trang không phải chờ mạng: trình duyệt dựng sẵn trang kế tiếp (Speculation Rules, "moderate" =
-  // khi rê chuột ~200ms hoặc khi bấm xuống). Astro sinh rule tĩnh và tự thêm hash của nó vào CSP.
-  // Trình duyệt không hỗ trợ thì Astro dùng <link rel="prefetch"> khi rê chuột.
-  prefetch: { prefetchAll: true, defaultStrategy: "hover" },
-  experimental: { clientPrerender: true },
+  // Chuyển trang nhanh bằng Speculation Rules tự viết (src/lib/speculation-rules.mjs): rê chuột thì prefetch,
+  // nhấn chuột xuống mới prerender. Tắt prefetch/clientPrerender của Astro vì Astro prerender ngay khi rê chuột,
+  // làm Chrome mở/huỷ prerender liên tục lúc lăn chuột qua danh sách (giật khi cuộn).
+  prefetch: false,
   integrations: [
     sitemap({
       i18n: { defaultLocale: "en", locales: { en: "en", vi: "vi" } },
@@ -81,7 +82,7 @@ export default defineConfig({
       ],
       scriptDirective: {
         resources: ["'self'", "https://static.cloudflareinsights.com"],
-        hashes: [themeInitHash],
+        hashes: [themeInitHash, speculationHash],
       },
       styleDirective: { resources: ["'self'", "'unsafe-inline'"] },
     },

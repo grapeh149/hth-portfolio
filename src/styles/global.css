@@ -309,13 +309,8 @@ html:not(.js) .js-only {
 .prose.prose-site :where(pre) {
   @apply border border-border font-mono text-[0.82rem];
 }
-/* Khối code và bảng nằm ngoài màn hình: trình duyệt chưa dựng (layout, paint) cho tới khi sắp cuộn tới.
-   Shiki tạo hàng nghìn <span>, nên bài dài mở nhanh hơn hẳn và hiệu ứng chuyển trang không bị khựng.
-   contain-intrinsic-size "auto" nhớ kích thước thật sau lần dựng đầu, nên cuộn lên xuống không bị xô. */
-.prose.prose-site :where(pre, table) {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 12rem;
-}
+/* Không dùng content-visibility cho khối code/bảng: chiều cao tạm (placeholder) làm mọi phép cuộn tính đích trước
+   (mục lục, link anchor, kết quả tìm kiếm, cuộn mượt) dừng lệch hàng trăm px khi khối thật được dựng giữa chừng. */
 /* Cột đọc biên tập (trang chi tiết dự án, ghi chú Knowledge): khoảng 68 ký tự mỗi dòng, chữ 16px trên
    điện thoại và 17px từ màn sm, line-height 1.7. Sơ đồ ```plaintext vẫn giữ line-height gọn (quy tắc ngay dưới). */
 .reading {

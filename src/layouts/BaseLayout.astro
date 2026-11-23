@@ -11,6 +11,7 @@ import monoLatin from "@fontsource-variable/jetbrains-mono/files/jetbrains-mono-
 import monoVi from "@fontsource-variable/jetbrains-mono/files/jetbrains-mono-vietnamese-wght-normal.woff2?url";
 import { getProfile } from "@/lib/content";
 import { THEME_INIT_SCRIPT } from "@/lib/theme-init.mjs";
+import { SPECULATION_RULES } from "@/lib/speculation-rules.mjs";
 import {
   languages,
   localePath,
@@ -99,6 +100,7 @@ const alternates = (Object.keys(languages) as Lang[]).map((l) => ({
 
     <!-- Áp theme trước khi vẽ trang để không bị nháy -->
     <script is:inline set:html={THEME_INIT_SCRIPT} />
+    <script type="speculationrules" is:inline set:html={SPECULATION_RULES} />
   </head>
   <body class="flex min-h-dvh flex-col">
     <div id="top" tabindex="-1" class="outline-none"></div>
