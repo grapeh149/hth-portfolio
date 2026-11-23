@@ -75,7 +75,7 @@ const counts = Object.fromEntries(
       </label>
     </div>
 
-    <ul id="project-grid" class="mt-6 grid gap-4 sm:grid-cols-2">
+    <ul id="project-grid" class="stagger-grid mt-6 grid gap-4 sm:grid-cols-2">
       {projects.map((p) => (
         <li data-status={p.data.status} data-tags={p.data.tags.join("|")}>
           <ProjectCard project={p} lang={lang} headingLevel="h2" />

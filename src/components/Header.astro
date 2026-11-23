@@ -11,6 +11,8 @@ const { lang } = Astro.props;
 const t = useTranslations(lang);
 const current = stripLang(Astro.url.pathname).replace(/\/$/, "") || "/";
 const otherLang: Lang = lang === "en" ? "vi" : "en";
+// Trang 404 không có bản theo ngôn ngữ (/vi/404 không tồn tại): nút đổi ngôn ngữ đưa về trang chủ
+const switchPath = current === "/404" ? "/" : current;
 
 const nav = [
   { href: "/experience", label: t("nav.experience") },
@@ -23,7 +25,7 @@ const isActive = (href: string) =>
   current === href || current.startsWith(`${href}/`);
 ---
 
-<header class="sticky top-0 z-40 border-b border-border bg-bg/85 backdrop-blur-md">
+<header class="site-header sticky top-0 z-40 border-b border-border bg-bg/85 backdrop-blur-md">
   <div class="container-page flex flex-wrap items-center gap-x-6 gap-y-1 py-3">
     <a
       href={localePath(lang, "/")}
@@ -41,10 +43,8 @@ const isActive = (href: string) =>
               href={localePath(lang, item.href)}
               aria-current={isActive(item.href) ? "page" : undefined}
               class:list={[
-                "relative inline-block py-1 transition-colors hover:text-text",
+                "nav-link relative inline-block py-1 transition-colors hover:text-text",
                 isActive(item.href) ? "text-text" : "text-muted",
-                isActive(item.href) &&
-                  "after:absolute after:inset-x-0 after:-bottom-px after:h-px after:bg-accent",
               ]}
             >
               {item.label}
@@ -56,7 +56,7 @@ const isActive = (href: string) =>
 
     <div class="ml-auto flex items-center gap-1">
       <a
-        href={localePath(otherLang, current)}
+        href={localePath(otherLang, switchPath)}
         hreflang={otherLang}
         lang={otherLang}
         title={t("lang.switch")}
@@ -89,7 +89,7 @@ const isActive = (href: string) =>
       <button
         type="button"
         id="theme-toggle"
-        class="rounded-md p-2 text-muted transition-colors hover:bg-surface-2 hover:text-text"
+        class="theme-toggle rounded-md p-2 text-muted transition-colors hover:bg-surface-2 hover:text-text"
         aria-label={t("theme.toggle")}
         title={t("theme.toggle")}
       >

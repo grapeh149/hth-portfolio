@@ -9,7 +9,7 @@ interface Props {
 const { index, label, title, id } = Astro.props;
 ---
 
-<div class="mb-6 flex flex-wrap items-end justify-between gap-3">
+<div class="reveal mb-6 flex flex-wrap items-end justify-between gap-3">
   <div>
     <p class="eyebrow">
       {index && <span class="text-accent">{index}</span>}
@@ -19,6 +19,10 @@ const { index, label, title, id } = Astro.props;
     <h2 id={id} class="mt-1 text-2xl font-semibold tracking-tight">
       {title}
     </h2>
+    <span
+      class="grow-on-view mt-2 block h-0.5 w-10 rounded-full bg-accent"
+      aria-hidden="true"
+    ></span>
   </div>
   <slot />
 </div>

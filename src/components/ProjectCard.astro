@@ -21,7 +21,7 @@ const Heading = headingLevel;
 ---
 
 <article
-  class="card group relative flex h-full flex-col p-5 transition-colors hover:border-accent/60"
+  class="reveal card card-lift group relative flex h-full flex-col p-5 hover:border-accent/60"
   data-status={data.status}
   data-tags={data.tags.join("|")}
 >
@@ -32,7 +32,10 @@ const Heading = headingLevel;
     </span>
   </div>
 
-  <Heading class="mt-4 text-lg leading-snug font-semibold tracking-tight">
+  <Heading
+    class="mt-4 text-lg leading-snug font-semibold tracking-tight"
+    style={`view-transition-name: pj-${project.id}; view-transition-class: morph`}
+  >
     <a
       href={href}
       class="after:absolute after:inset-0 after:rounded-xl group-hover:text-accent"
@@ -52,7 +55,7 @@ const Heading = headingLevel;
       </div>
       <div class="mt-1 h-1 overflow-hidden rounded-full bg-surface-2">
         <div
-          class="h-full rounded-full bg-accent"
+          class="grow-on-view h-full rounded-full bg-accent"
           style={`width:${progress.percent}%`}
         />
       </div>

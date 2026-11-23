@@ -46,6 +46,23 @@ Luôn chạy `npm run build` sau khi sửa và sửa đến khi sạch lỗi.
 - Trong mảng YAML dạng `[a, b]`, phần tử có dấu phẩy phải đặt trong ngoặc kép: `"Cloudflare (DNS, TLS, proxy)"`.
 - Ảnh dự án: `public/images/projects/<slug>-cover.png`, khai báo `cover: /images/projects/<slug>-cover.png`.
 
+## Chuẩn viết ghi chú Knowledge
+
+Tab Knowledge là kho kiến thức để tra cứu thay cho các trang web khác. Mỗi bài phải đạt 6 tiêu chí:
+
+1. **Chính xác.** Chạy thật mọi lệnh và ví dụ chạy được (Docker, k3s trong Docker, container thử) và chép **output thật** vào bài, không tự dựng output. Con số, giới hạn, giá, giá trị mặc định, tên tham số đối chiếu tài liệu chính thức (ghi phiên bản, tháng kiểm). Phần không chạy thử được thì nói rõ trong bài. **Lệnh phải chạy được nguyên văn** trong môi trường mà bài hướng dẫn dựng (không để placeholder kiểu `<tên pod>` khi có cách viết chạy được). Khi rà lại bài cũ, kiểm lại từng dữ kiện, không tin bản trước.
+2. **Chất lượng.** Giải quyết được vấn đề thật trong công việc: kiến thức áp dụng được ngay, lời khuyên kèm lý do, chỉ ra đúng những bẫy hay gặp.
+3. **Đầy đủ.** Phần cốt lõi dùng hằng ngày, cách xử lý sự cố thường gặp, và mục "Going further / Đi xa hơn" 3–5 ý.
+4. **Dễ hiểu.** Câu mở đầu nói bài dành cho ai và cần biết gì trước (link bài nền). Định nghĩa thuật ngữ ngay lần đầu xuất hiện. Đi từ vấn đề tới giải pháp, từ đơn giản tới phức tạp.
+5. **Trực quan.** Kiến trúc, luồng request, quan hệ giữa các thành phần thì vẽ sơ đồ; so sánh, triệu chứng → nguyên nhân thì dùng bảng; khái niệm trừu tượng thì có phép so sánh đời thường hoặc ví dụ cụ thể kèm output thật; quy trình thì đánh số từng bước. Người đọc lướt sơ đồ và bảng phải nắm được ý chính.
+6. **Cô đọng.** Câu nào cũng mang thông tin: không nhắc lại điều chú thích trong code đã nói, không câu chuyển ý rỗng. Mỗi chủ đề chỉ giải thích kỹ ở **một bài chủ**, bài khác viết một câu rồi link sang. Hướng tới ≤ ~2.000 từ mỗi bài; dài hơn nhiều thì tách bài.
+
+Bài chủ cho các chủ đề hay lặp: IP thật của client / `X-Forwarded-For` / real_ip → `nginx-reverse-proxy`; OIDC cho CI → `gitlab-ci-runners`; VPC, subnet, NAT gateway, security group → `vpc-design`; backup PostgreSQL → `postgresql-operations`; MTU, trạng thái TCP → `networking-fundamentals`; bảo mật TLS, secret → `tls-certificates-secrets`.
+
+Bản tiếng Việt: dịch tự nhiên, giữ thuật ngữ tiếng Anh thông dụng (container, deploy, log…), nội dung tương đương bản tiếng Anh; anchor tiếng Việt khác bản tiếng Anh nên link chéo trong bản VI phải dùng anchor VI.
+
+Kiểm trước khi xong: build sạch, không link/anchor hỏng, CSP đủ hash, tìm kiếm ra đúng mục, không tràn ngang ở màn 360px, deploy preview (`npx wrangler pages deploy dist --project-name hth-portfolio --branch preview --commit-dirty=true`, không dùng `npm run deploy:upload`).
+
 ## Code
 
 - `src/pages/` chỉ là lớp mỏng; trang `vi/` gọi cùng view với `lang="vi"`. Logic trang nằm ở `src/views/`.
@@ -54,6 +71,7 @@ Luôn chạy `npm run build` sau khi sửa và sửa đến khi sạch lỗi.
 - Link ra ngoài site luôn mở tab mới: `target="_blank" rel="noopener noreferrer"` + `<span class="sr-only"> {t("a11y.newTab")}</span>` (link chỉ có icon thì ghi vào `aria-label`). Link dạng chữ thêm class `ext` để hiện ↗, trừ link công ty trong mục kinh nghiệm và dòng "Currently" (công ty hiển thị màu `text-accent`, vai trò màu chữ chính, không ↗). Link trong Markdown được plugin `externalLinks` (Sätteri, trong `astro.config.mjs`) tự xử lý. Link nội bộ, `mailto:`, `tel:`, nút tải CV giữ cùng tab.
 - Bảo mật: CSP do Astro tạo dạng `<meta>` (`security.csp` trong `astro.config.mjs`): script chỉ từ `'self'` hoặc theo hash. Script chọn theme nội tuyến nằm trong `src/lib/theme-init.mjs`, hash của nó được tính trong `astro.config.mjs`. Không thêm `<script is:inline>` mới (Astro không tự hash loại này); nếu bắt buộc phải thêm thì làm giống `theme-init.mjs`. `style-src` có `'unsafe-inline'` vì Shiki dùng style nội tuyến. Header còn lại (HSTS, frame-ancestors, Permissions-Policy, cache `/_astro/`) ở `public/_headers`. Kiểm thử header bằng `npx wrangler pages dev dist` (`astro preview` không áp `_headers`).
 - Icon: `src/components/Icon.astro` (SVG inline, không dùng thư viện icon).
+- Chuyển động: chỉ dùng CSS, nằm ở mục "Chuyển động" cuối `global.css` (không thêm JS, CSP không đổi), theo quy tắc chuyển động của plugin osaf (`ui-quality.md`, UQ-M): chỉ animate `transform`/`opacity`, phản hồi khi rê chuột ≤ 200ms, không hiệu ứng nào quá 400ms (trừ hiệu ứng gắn với vị trí cuộn). Cuộn có hiệu ứng chỉ ở trang giới thiệu (trang chủ, Experience, Projects); trang Knowledge giữ yên để tra cứu, chỉ có thanh tiến độ đọc. Class dùng lại: `.reveal`/`.reveal-zoom` (hiện khi cuộn tới), `.stagger-grid` (card cột chẵn hiện trễ một nhịp), `.grow-on-view`, `.stagger` (hero khi tải trang), `.hero-scroll` + `.hero-content`/`.hero-grid` (hero mờ dần, lưới parallax), `.timeline-draw` + `.timeline-dot` (vạch timeline chạy theo cuộn, chấm bật ra), `.card-lift` (bóng ở lớp giả `::before`, chỉ đổi opacity), `.nav-link`. Chuyển trang bằng cross-document view transition; tiêu đề dự án/ghi chú "bay" từ danh sách sang trang chi tiết nhờ `view-transition-name: pj-<slug>` / `kb-<slug>` kèm `view-transition-class: morph` (tên phải duy nhất trong một trang, trùng là Chrome bỏ cả hiệu ứng). Hiệu ứng theo cuộn phải viết bằng longhand (`animation-name`, `animation-timeline`…): Lightning CSS gộp shorthand thành `animation: … view()` và Chrome bỏ qua cả khai báo. Phần tử nằm trong khung `overflow-hidden` thì dùng timeline có tên (`view-timeline-name`) đặt trên khung. Mọi hiệu ứng tắt khi `prefers-reduced-motion: reduce`; trình duyệt không hỗ trợ thì nội dung vẫn hiện bình thường.
 - Import alias `@/` = `src/`.
 
 ## Lưu ý môi trường

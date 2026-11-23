@@ -24,11 +24,11 @@ const meta = [data.type && t(`type.${data.type}`), data.location].filter(
 );
 ---
 
-<article class="relative pl-7">
+<article class="reveal relative pl-7">
   <!-- Chấm timeline -->
   <span
     class:list={[
-      "absolute top-1.5 left-0 size-3 rounded-full border-2",
+      "timeline-dot absolute top-1.5 left-0 size-3 rounded-full border-2",
       current ? "border-accent bg-accent" : "border-border bg-bg",
     ]}
     aria-hidden="true"
