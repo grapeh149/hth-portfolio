@@ -239,13 +239,18 @@ html:not(.js) .js-only {
     @apply font-mono text-xs text-muted;
   }
 
-  /* Tag: chữ mono, ngăn bằng dấu chấm giữa, không nền không viền */
+  /* Tag: ngăn bằng dấu chấm giữa, không nền không viền. Mục nào cũng có dấu chấm đứng trước; lề trái âm + clip-path
+     che dấu chấm của mục đầu mỗi dòng, nên xuống dòng không bị dấu chấm lơ lửng ở đầu dòng. */
   .tags {
-    @apply flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xs text-muted;
+    --tag-sep: 1.25rem;
+    @apply flex flex-wrap items-baseline gap-y-1 text-xs text-muted;
+    margin-left: calc(var(--tag-sep) * -1);
+    clip-path: inset(-0.25rem -0.25rem -0.25rem var(--tag-sep));
   }
-  .tags > li + li::before {
+  .tags > li::before {
     content: "·";
-    @apply mr-2 opacity-60;
+    @apply inline-block text-center opacity-60;
+    width: var(--tag-sep);
   }
   .chip {
     @apply inline-flex items-center font-mono text-[0.72rem] leading-5 text-muted;

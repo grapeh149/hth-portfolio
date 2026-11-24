@@ -1,5 +1,6 @@
 ---
 title: Thực tập sinh Analytics Engineer
+location: TP. Hồ Chí Minh
 summary: Làm pipeline dữ liệu, phân tích SQL và báo cáo cho mảng vận hành logistics.
 ---
 

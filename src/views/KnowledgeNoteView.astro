@@ -4,6 +4,7 @@ import Icon from "@/components/Icon.astro";
 import TagList from "@/components/TagList.astro";
 import CodeCopy from "@/components/CodeCopy.astro";
 import type { Note } from "@/lib/knowledge";
+import { breadcrumbs } from "@/lib/structured-data";
 import { localePath, useTranslations, type Lang } from "@/i18n/ui";
 
 interface Props {
@@ -24,9 +25,18 @@ const showToc = toc.length >= 3;
 // Nội dung viết bằng ngôn ngữ khác giao diện thì gắn lang cho đúng (trình đọc màn hình, font)
 const contentLang = note.contentLang !== lang ? note.contentLang : undefined;
 const categoryLabel = t(`kb.cat.${data.category}`);
+const url = (path: string) => new URL(localePath(lang, path), Astro.site).href;
 ---
 
-<BaseLayout lang={lang} title={data.title} description={data.summary}>
+<BaseLayout
+  lang={lang}
+  title={data.title}
+  description={data.summary}
+  jsonLd={breadcrumbs([
+    { name: t("kb.title"), url: url("/knowledge") },
+    { name: data.title, url: url(`/knowledge/${note.id}`) },
+  ])}
+>
   <div class="reading-progress" aria-hidden="true"></div>
   <article class="container-page pt-10 sm:pt-14">
     <a href={localePath(lang, "/knowledge")} class="link-back">

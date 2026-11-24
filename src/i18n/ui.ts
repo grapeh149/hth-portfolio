@@ -36,7 +36,8 @@ const en = {
   "exp.evidence": "Evidence",
 
   "proj.title": "Projects",
-  "proj.intro": "Projects I've finished, am working on, or plan to start.",
+  "proj.intro":
+    "Infrastructure work first, then earlier data and software projects.",
   "proj.all": "All",
   "proj.filterStatus": "Filter by status",
   "proj.filterTag": "Filter by technology",
@@ -152,7 +153,8 @@ const vi: Record<UIKey, string> = {
   "exp.evidence": "Minh chứng",
 
   "proj.title": "Dự án",
-  "proj.intro": "Các dự án đã xong, đang làm và dự định làm.",
+  "proj.intro":
+    "Dự án hạ tầng trước, rồi tới các dự án dữ liệu và phần mềm trước đây.",
   "proj.all": "Tất cả",
   "proj.filterStatus": "Lọc theo trạng thái",
   "proj.filterTag": "Lọc theo công nghệ",

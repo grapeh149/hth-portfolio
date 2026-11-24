@@ -12,6 +12,7 @@ import monoVi from "@fontsource-variable/jetbrains-mono/files/jetbrains-mono-vie
 import { getProfile } from "@/lib/content";
 import { THEME_INIT_SCRIPT } from "@/lib/theme-init.mjs";
 import { SPECULATION_RULES } from "@/lib/speculation-rules.mjs";
+import { serializeJsonLd, type JsonLd } from "@/lib/structured-data";
 import {
   languages,
   localePath,
@@ -26,9 +27,20 @@ interface Props {
   description?: string;
   /** Không sinh link hreflang (VD: trang 404) */
   noAlternates?: boolean;
+  /** Ảnh xem trước riêng của trang (1200×630); mặc định là /og.png */
+  image?: { src: string; alt?: string };
+  /** Dữ liệu có cấu trúc (src/lib/structured-data.ts) */
+  jsonLd?: JsonLd;
 }
 
-const { lang, title, description, noAlternates = false } = Astro.props;
+const {
+  lang,
+  title,
+  description,
+  noAlternates = false,
+  image,
+  jsonLd,
+} = Astro.props;
 const t = useTranslations(lang);
 const { data: profile } = await getProfile(lang);
 
@@ -41,7 +53,8 @@ const site = Astro.site ?? new URL("http://localhost:4321");
 const basePath = stripLang(Astro.url.pathname);
 const canonical = new URL(Astro.url.pathname, site);
 // Ảnh xem trước khi chia sẻ link (tạo bằng `npm run og` từ scripts/og/og.html)
-const ogImage = new URL("/og.png", site).href;
+const ogImage = new URL(image?.src ?? "/og.png", site).href;
+const ogImageAlt = image?.alt ?? siteName;
 const alternates = (Object.keys(languages) as Lang[]).map((l) => ({
   lang: l,
   href: new URL(localePath(l, basePath), site).href,
@@ -49,7 +62,7 @@ const alternates = (Object.keys(languages) as Lang[]).map((l) => ({
 ---
 
 <!doctype html>
-<html lang={lang} data-theme="light">
+<html lang={lang} data-theme="dark">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -94,9 +107,17 @@ const alternates = (Object.keys(languages) as Lang[]).map((l) => ({
     <meta property="og:image" content={ogImage} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content={siteName} />
+    <meta property="og:image:alt" content={ogImageAlt} />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content={ogImage} />
+
+    {jsonLd && (
+      <script
+        is:inline
+        type="application/ld+json"
+        set:html={serializeJsonLd(jsonLd)}
+      />
+    )}
 
     <!-- Áp theme trước khi vẽ trang để không bị nháy -->
     <script is:inline set:html={THEME_INIT_SCRIPT} />

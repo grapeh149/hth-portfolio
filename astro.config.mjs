@@ -46,8 +46,8 @@ export default defineConfig({
     locales: ["en", "vi"],
     routing: { prefixDefaultLocale: false },
   },
-  // Chuyển trang nhanh bằng Speculation Rules tự viết (src/lib/speculation-rules.mjs): rê chuột thì prefetch,
-  // nhấn chuột xuống mới prerender. Tắt prefetch/clientPrerender của Astro vì Astro prerender ngay khi rê chuột,
+  // Chuyển trang nhanh bằng Speculation Rules tự viết (src/lib/speculation-rules.mjs): chỉ tải trước khi
+  // nhấn chuột xuống. Tắt prefetch/clientPrerender của Astro vì Astro prerender ngay khi rê chuột,
   // làm Chrome mở/huỷ prerender liên tục lúc lăn chuột qua danh sách (giật khi cuộn).
   prefetch: false,
   integrations: [

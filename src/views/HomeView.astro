@@ -6,6 +6,7 @@ import ExperienceItem from "@/components/ExperienceItem.astro";
 import Section from "@/components/Section.astro";
 import EducationAwards from "@/components/EducationAwards.astro";
 import { getExperience, getProfile, getProjects } from "@/lib/content";
+import { profilePage } from "@/lib/structured-data";
 import { localePath, useTranslations, type Lang } from "@/i18n/ui";
 
 interface Props {
@@ -29,9 +30,14 @@ const currentJob = experience.find((e) => !e.data.end);
 const cvFileName = profile.cv?.split("/").pop();
 // "+84 902 650 802" -> "+84902650802" cho link tel:
 const telHref = profile.phone?.replace(/[^+\d]/g, "");
+const jsonLd = profilePage(profile, {
+  url: new URL(localePath(lang, "/"), Astro.site).href,
+  lang,
+  job: currentJob?.data,
+});
 ---
 
-<BaseLayout lang={lang}>
+<BaseLayout lang={lang} jsonLd={jsonLd}>
   <!-- Hero: ai, làm gì, ở đâu, liên hệ. Cột phải chỉ có định hướng.
        Tên và câu giới thiệu (ứng viên LCP) không animate; phần phụ hiện lần lượt (.hero-in). -->
   <section class="hero-bg">

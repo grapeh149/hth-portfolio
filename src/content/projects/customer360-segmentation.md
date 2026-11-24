@@ -4,10 +4,8 @@ status: done
 start: 2026-03-01
 end: 2026-03-01
 tags: [SQL, Power BI, DAX, RFM]
-summary: Built a Customer360 dataset from 700K+ transactions, segmented customers with RFM, IQR and the BCG matrix, and made Power BI dashboards on top.
+summary: Built a Customer360 dataset of about 770K customers from more than 1 million transactions, segmented them with RFM, IQR and the BCG matrix, and made Power BI dashboards on top.
 repo: "https://github.com/grapeh149/customer360_rfm_analysis"
-# Ẩn khỏi site (file vẫn giữ). Xoá dòng dưới hoặc đặt false để hiện lại.
-draft: false
 area: earlier
 cover: ../../assets/projects/customer360-segmentation-dark.png
 coverLight: ../../assets/projects/customer360-segmentation-light.png
@@ -20,10 +18,10 @@ Transaction data tells you what was bought, not who your customers are. I wanted
 
 ## What I did
 
-- Processed 700K+ transaction records from OLTP tables with SQL (joins, subqueries, window functions) and aggregated them into OLAP datasets for Customer360 analysis and Power BI.
+- Processed more than 1 million transaction records from OLTP tables with SQL (joins, subqueries, window functions) and aggregated them into OLAP datasets for Customer360 analysis and Power BI.
 - Segmented customers with RFM (recency, frequency, monetary), the IQR method and the BCG matrix.
 - Built interactive Power BI dashboards with DAX.
 
 ## Result
 
-A Customer360 dataset and dashboards showing how customers in each segment behave.
+A Customer360 dataset covering about 770K customers served between June and August 2022, and dashboards showing how customers in each segment behave.

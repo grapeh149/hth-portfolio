@@ -13,7 +13,8 @@ coverAlt: "Trang chủ của ứng dụng, bên dưới là pipeline GitHub Acti
 
 - Làm trưởng nhóm kiêm PM: chia việc, quản lý repo và version control, họp tiến độ hằng tuần.
 - Thiết kế schema quan hệ trên Azure SQL Server (thực thể, quan hệ, ràng buộc) cho đặt sân, xếp lịch và khách hàng.
-- Dựng workflow GitHub Actions: chạy test JUnit, build image Docker cho frontend và backend, đẩy lên Azure Container Registry rồi deploy lên hai app Azure App Service.
+- Dựng workflow GitHub Actions: chạy test JUnit, build image Docker cho frontend và backend, đẩy lên Azure Container Registry rồi deploy lên hai app Azure App Service. Job sau chờ job trước, nên test hỏng là dừng release.
+- Cho GitHub Actions đăng nhập Azure bằng **OIDC**, không phải lưu client secret trên GitHub; mỗi image gắn tag là **commit SHA** và App Service deploy đúng tag đó, nên bản đang chạy luôn truy được về một commit.
 - Viết test case cho các module backend chính dựa trên đặc tả chức năng, cùng tài liệu kỹ thuật: kiến trúc, thiết kế database, kiểm thử và chức năng.
 
 ```plaintext

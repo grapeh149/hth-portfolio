@@ -6,8 +6,6 @@ end: 2026-04-01
 tags: [SQL, Power BI, DAX]
 summary: Analysed 100K+ records of branch revenue, regional performance and service usage, and wrote a report with an action plan aimed at 20% revenue growth.
 repo: "https://github.com/grapeh149/diagnostic_analysis/tree/main/VPBank"
-# Ẩn khỏi site (file vẫn giữ). Xoá dòng dưới hoặc đặt false để hiện lại.
-draft: false
 area: earlier
 cover: ../../assets/projects/bank-region-performance-dark.png
 coverLight: ../../assets/projects/bank-region-performance-light.png

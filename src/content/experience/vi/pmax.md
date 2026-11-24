@@ -1,5 +1,6 @@
 ---
 title: Kỹ sư DevOps
+location: TP. Hồ Chí Minh
 summary: Lo CI/CD, runner tự host, server và giám sát cho bốn nền tảng nội bộ của PMAX.
 ---
 

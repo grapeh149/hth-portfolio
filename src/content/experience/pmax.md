@@ -2,8 +2,8 @@
 title: DevOps Engineer
 company: PMAX - Total Marketing Partner
 companyUrl: "https://pmax.com.vn"
-# type: full-time        # điền nếu muốn hiện hình thức làm việc
-# location: Ho Chi Minh City
+type: full-time
+location: Ho Chi Minh City
 start: 2026-09-01
 tags: [GitLab CI/CD, GitLab Runner, Docker, AWS Lightsail, AWS ECR, Cloudflare, Bash, Grafana, CloudWatch, Amazon RDS, Google Cloud APIs]
 summary: CI/CD, self-hosted runners, servers and monitoring for PMAX's four internal platforms.
