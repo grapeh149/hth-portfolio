@@ -18,6 +18,22 @@ const statuses = ["done", "in-progress", "planned"] as const;
 const counts = Object.fromEntries(
   statuses.map((s) => [s, projects.filter((p) => p.data.status === s).length]),
 );
+// Chỉ hiện tab lọc trạng thái khi có từ 2 trạng thái trở lên (toàn "Done" thì lọc là vô nghĩa)
+const showStatus = statuses.filter((s) => counts[s] > 0).length > 1;
+
+// Hai nhóm: hạ tầng/DevOps trước, dự án trước đây (dữ liệu, phần mềm, bài tập) sau
+const groups = [
+  {
+    id: "infra",
+    title: t("proj.groupInfra"),
+    items: projects.filter((p) => p.data.area === "infra"),
+  },
+  {
+    id: "earlier",
+    title: t("proj.groupEarlier"),
+    items: projects.filter((p) => p.data.area === "earlier"),
+  },
+].filter((g) => g.items.length > 0);
 ---
 
 <BaseLayout lang={lang} title={t("proj.title")} description={t("proj.intro")}>
@@ -31,34 +47,36 @@ const counts = Object.fromEntries(
       id="project-filters"
       class="js-only mt-10 flex flex-wrap items-center justify-between gap-3"
     >
-      <div
-        role="group"
-        aria-label={t("proj.filterStatus")}
-        class="flex flex-wrap gap-1.5"
-      >
-        <button
-          type="button"
-          data-status-filter="all"
-          class="filter-btn"
-          aria-pressed="true"
+      {showStatus && (
+        <div
+          role="group"
+          aria-label={t("proj.filterStatus")}
+          class="flex flex-wrap gap-1.5"
         >
-          {t("proj.all")}{" "}
-          <span class="text-muted tabular-nums">{projects.length}</span>
-        </button>
-        {statuses
-          .filter((s) => counts[s] > 0)
-          .map((s) => (
-            <button
-              type="button"
-              data-status-filter={s}
-              class="filter-btn"
-              aria-pressed="false"
-            >
-              {t(`status.${s}`)}{" "}
-              <span class="text-muted tabular-nums">{counts[s]}</span>
-            </button>
-          ))}
-      </div>
+          <button
+            type="button"
+            data-status-filter="all"
+            class="filter-btn"
+            aria-pressed="true"
+          >
+            {t("proj.all")}{" "}
+            <span class="text-muted tabular-nums">{projects.length}</span>
+          </button>
+          {statuses
+            .filter((s) => counts[s] > 0)
+            .map((s) => (
+              <button
+                type="button"
+                data-status-filter={s}
+                class="filter-btn"
+                aria-pressed="false"
+              >
+                {t(`status.${s}`)}{" "}
+                <span class="text-muted tabular-nums">{counts[s]}</span>
+              </button>
+            ))}
+        </div>
+      )}
       <label class="flex items-center gap-2 text-sm text-muted">
         <span class="sr-only">{t("proj.filterTag")}</span>
         <select
@@ -73,16 +91,33 @@ const counts = Object.fromEntries(
       </label>
     </div>
 
-    <ul
-      id="project-grid"
-      class="mt-6 grid gap-x-10 border-b border-border md:grid-cols-2"
-    >
-      {projects.map((p) => (
-        <li data-status={p.data.status} data-tags={p.data.tags.join("|")}>
-          <ProjectCard project={p} lang={lang} headingLevel="h2" />
-        </li>
-      ))}
-    </ul>
+    {groups.map((g, gi) => (
+      <section
+        data-project-group
+        class="mt-10"
+        aria-labelledby={`group-${g.id}`}
+      >
+        <h2 id={`group-${g.id}`} class="eyebrow">
+          {g.title} <span class="tabular-nums">{g.items.length}</span>
+        </h2>
+        <ul
+          data-project-list
+          class="mt-2 grid gap-x-10 border-b border-border md:grid-cols-2"
+        >
+          {g.items.map((p, i) => (
+            <li data-status={p.data.status} data-tags={p.data.tags.join("|")}>
+              <ProjectCard
+                project={p}
+                lang={lang}
+                headingLevel="h3"
+                thumb
+                thumbPriority={gi === 0 && i < 2}
+              />
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
     <p id="project-empty" class="mt-6 text-sm text-muted" hidden>
       {t("proj.empty")}
     </p>
@@ -92,7 +127,10 @@ const counts = Object.fromEntries(
 <script>
   const filters = document.getElementById("project-filters");
   const items = [
-    ...document.querySelectorAll<HTMLLIElement>("#project-grid > li"),
+    ...document.querySelectorAll<HTMLLIElement>("[data-project-list] > li"),
+  ];
+  const groups = [
+    ...document.querySelectorAll<HTMLElement>("[data-project-group]"),
   ];
   const buttons = [
     ...document.querySelectorAll<HTMLButtonElement>("[data-status-filter]"),
@@ -125,6 +163,9 @@ const counts = Object.fromEntries(
           String(b.dataset.statusFilter === status),
         );
       if (empty) empty.hidden = visible > 0;
+      // Nhóm không còn dự án nào khớp thì ẩn luôn tiêu đề nhóm
+      for (const g of groups)
+        g.hidden = !g.querySelector("[data-project-list] > li:not([hidden])");
 
       const url = new URL(location.href);
       status === "all"

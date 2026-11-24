@@ -2,6 +2,7 @@
 title: Dự đoán giá nhà tại TP.HCM
 role: Trưởng nhóm
 summary: Cào hơn 100.000 tin rao từ Nhà Tốt, huấn luyện mô hình đoán một căn nhà ở TP.HCM thuộc nhóm giá cao hay thấp, rồi đưa lên web app chạy trên AWS EC2.
+coverAlt: "Ma trận nhầm lẫn của ba mức giá cao, thấp, trung bình trên 7.932 tin kiểm thử: độ chính xác 79%, F1 lần lượt 0,84, 0,82 và 0,71."
 ---
 
 ## Bài toán

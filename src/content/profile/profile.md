@@ -21,27 +21,27 @@ links:
 
 # Mỗi nhóm một ô; số nhóm chẵn thì lưới đẹp nhất.
 # Phần tử có dấu phẩy phải đặt trong ngoặc kép.
+# Theo CV_Infras.tex (bản CV hướng hạ tầng). Phần tử có dấu phẩy phải đặt trong ngoặc kép.
 skills:
-  - group: Languages & Scripting
-    items: [Python, Java, SQL, Bash, Shell, YAML, JSON]
   - group: Linux & Systems
-    items: [Linux administration, SSH keys, Firewall rules, Microsoft Windows]
+    items: [Linux administration, SSH keys, Firewall rules]
   - group: Networking
     items: [TCP/IP, DNS, Subnetting, AWS VPC & subnets, "Cloudflare (DNS, TLS, proxy)"]
+  - group: Containers & VMs
+    items: [Docker, Docker Compose, "GitLab Runner (Docker executor)", AWS EC2 & Lightsail instances]
+  - group: Automation & CI/CD
+    items: [Bash, Python, YAML, Git, GitLab CI/CD, GitHub Actions]
   - group: Cloud & Monitoring
     items:
-      - "AWS (EC2, Lightsail, S3, IAM, VPC, Lambda, RDS, ECR, CloudWatch)"
+      - "AWS (EC2, Lightsail, VPC, IAM, S3, ECR, RDS, CloudWatch)"
       - Grafana
-      - Google Cloud (familiar)
       - Azure (familiar)
-  - group: Containers & CI/CD
-    items: [Docker, Docker Compose, GitLab CI/CD, "GitLab Runner (Docker executor)", GitHub Actions, GitOps]
-  - group: Data
-    items: [Apache Airflow, PostgreSQL, MySQL, SQL Server, BigQuery, MinIO]
-  - group: BI & Reporting
-    items: [Looker Studio, Power BI (DAX), AppSheet, Google Sheets]
-  - group: Tools
-    items: [Git, Jira, Claude Code, OpenAI Codex, AI-assisted tools]
+      - Google Cloud (familiar)
+  - group: Data & Other
+    items: [PostgreSQL, MySQL, SQL Server, Apache Airflow, BigQuery, SQL, Java]
+  # Đang học: chủ đề có bài trong tab Knowledge, chưa dùng ở công việc (không ghi là kỹ năng thành thạo)
+  - group: Learning
+    items: [Kubernetes (k3s), Terraform, Ansible, Ceph, Prometheus & Loki, Nginx]
 
 education:
   - school: Ho Chi Minh City Open University (HCMCOU)
@@ -49,6 +49,7 @@ education:
     start: 2022-09-01
     end: 2026-07-01
     gpa: 3.29/4.0
+    logo: ../../assets/logos/hcmcou.png
     details: "Relevant coursework: Data Structures & Algorithms, Statistics, Database, Database Management, Systems Analysis and Design, Cloud Computing, Data Analysis, Data Mining."
 
 certifications:
@@ -84,10 +85,6 @@ awards:
 
 I'm a DevOps engineer at PMAX in Ho Chi Minh City. I graduated from HCMC Open University in 2026 with a degree in Computer Science, majoring in Data Science.
 
-Most of my day goes to CI/CD and servers. I run our self-hosted GitLab Runners on VPS and AWS Lightsail, maintain the pipelines that deploy CreativeOS, MediaOS, CompanyOS and FinOS, handle DNS and TLS on Cloudflare, and watch our RDS PostgreSQL databases in Grafana.
+Most of my day goes to CI/CD and servers. I run our self-hosted GitLab Runners on VPS and AWS Lightsail, maintain the pipelines that deploy CreativeOS, MediaOS, CompanyOS and FinOS, handle DNS and TLS on Cloudflare, and watch our RDS PostgreSQL databases in Grafana. Before this I worked with data at GiaoHangNhanh and FPT Information System, which still helps when I need to work out what a service needs from the infrastructure under it.
 
-Before this I worked with data: Airflow pipelines and BigQuery reports at GiaoHangNhanh, and backend data for the HCMC Metro at FPT Information System. That still helps when I need to work out what a service needs from the infrastructure under it.
-
-I want to build systems that scale, don't waste resources, and are easy to bring back when something breaks. Day to day that means automating the repetitive parts, writing runbooks, and dry-running every change before it goes out, including the ones Claude Code or Codex suggest.
-
-Further along in my career, I want to go deeper into private and public cloud, distributed storage and HPC networking - build efficient, high-performance solutions for the need of the industry.
+I want systems that scale, don't waste resources, and are easy to bring back when something breaks: I automate the repetitive parts, write runbooks, and dry-run every change before it goes out. Next I want to go deeper into private and public cloud, distributed storage and HPC networking, and I keep what I learn as runbook-style notes in [Knowledge](/knowledge/).

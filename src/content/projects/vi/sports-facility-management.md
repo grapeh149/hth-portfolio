@@ -2,6 +2,7 @@
 title: Hệ thống quản lý cơ sở thể thao
 role: Trưởng nhóm / Quản lý dự án
 summary: Quản lý đặt sân, lịch và khách hàng cho một cơ sở thể thao. Pipeline GitHub Actions tự chạy test, build image Docker và deploy frontend, backend lên Azure.
+coverAlt: "Trang chủ của ứng dụng, bên dưới là pipeline GitHub Actions: test JUnit 5, docker build cho frontend và backend, Azure Container Registry, rồi hai App Service."
 ---
 
 ## Bài toán
@@ -15,11 +16,25 @@ summary: Quản lý đặt sân, lịch và khách hàng cho một cơ sở th�
 - Dựng workflow GitHub Actions: chạy test JUnit, build image Docker cho frontend và backend, đẩy lên Azure Container Registry rồi deploy lên hai app Azure App Service.
 - Viết test case cho các module backend chính dựa trên đặc tả chức năng, cùng tài liệu kỹ thuật: kiến trúc, thiết kế database, kiểm thử và chức năng.
 
-```text
-push ──► test JUnit 5 ──► docker build (frontend + backend) ──► Azure Container Registry
-                                                                   │
-                                    Azure App Service × 2  ◄───────┘
+```plaintext
+push
+  │
+  ▼
+test JUnit 5
+  │
+  ▼
+docker build (frontend + backend)
+  │
+  ▼
+Azure Container Registry ──► Azure App Service × 2
 ```
+
+## Luồng đặt sân
+
+Mỗi đơn đi qua các trạng thái cố định. Chủ sân không cần trực: 00:01 mỗi ngày, một job tự xác nhận các đơn còn chờ từ những ngày trước.
+
+![Luồng đặt sân. Khách chọn khung giờ, hệ thống kiểm tra còn trống: PENDING_PAYMENT. Trả tiền cọc qua VNPay thì sang PENDING_CONFIRM và chủ sân nhận thông báo. Chủ sân hoặc job lúc 00:01 chuyển sang CONFIRMED. Chủ sân check-in vào ngày đặt: CHECKED_IN, khách viết được đánh giá. Khách được huỷ cho tới khi check-in.](../../../assets/projects/sports-flow-vi-dark.png)
+![Luồng đặt sân. Khách chọn khung giờ, hệ thống kiểm tra còn trống: PENDING_PAYMENT. Trả tiền cọc qua VNPay thì sang PENDING_CONFIRM và chủ sân nhận thông báo. Chủ sân hoặc job lúc 00:01 chuyển sang CONFIRMED. Chủ sân check-in vào ngày đặt: CHECKED_IN, khách viết được đánh giá. Khách được huỷ cho tới khi check-in.](../../../assets/projects/sports-flow-vi-light.png)
 
 ## Kết quả
 

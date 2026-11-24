@@ -1,0 +1,59 @@
+---
+import { Image } from "astro:assets";
+import type { ImageMetadata } from "astro";
+
+/**
+ * Ảnh bìa dự án theo theme: bản tối là mặc định, bản sáng hiện khi data-theme="light"
+ * (CSS .cover-dark/.cover-light). Ảnh của theme kia bị ẩn nên lazy không tải.
+ */
+interface Props {
+  cover: ImageMetadata;
+  coverLight?: ImageMetadata;
+  /** Để trống khi ảnh chỉ minh hoạ cho link đã có chữ (thẻ trong danh sách) */
+  alt?: string;
+  widths: number[];
+  sizes: string;
+  /** Ảnh nằm ở màn đầu (có thể là phần tử LCP): bản tối tải ngay */
+  priority?: boolean;
+  class?: string;
+  /** Khung của ảnh (viền, bo góc); mặc định viền mảnh bo 8px */
+  frame?: string;
+}
+
+const {
+  cover,
+  coverLight,
+  alt = "",
+  widths,
+  sizes,
+  priority = false,
+  class: className,
+  frame = "aspect-[16/9] h-auto rounded-lg border border-border",
+} = Astro.props;
+const base = `w-full object-cover ${frame}`;
+const common = {
+  alt,
+  widths,
+  sizes,
+  format: "webp",
+  decoding: "async",
+} as const;
+---
+
+<div class={className}>
+  <Image
+    src={cover}
+    {...common}
+    class:list={[base, coverLight && "cover-dark"]}
+    loading={priority ? "eager" : "lazy"}
+    fetchpriority={priority ? "high" : undefined}
+  />
+  {coverLight && (
+    <Image
+      src={coverLight}
+      {...common}
+      class:list={[base, "cover-light"]}
+      loading="lazy"
+    />
+  )}
+</div>

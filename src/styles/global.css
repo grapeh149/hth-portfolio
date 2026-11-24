@@ -185,6 +185,36 @@ html:not(.js) .js-only {
     @apply mx-auto w-full max-w-5xl px-5 sm:px-6;
   }
 
+  .logo-chip {
+    @apply grid size-14 place-items-center rounded-md border border-border bg-surface;
+  }
+  /* Logo một màu: hình lấy từ alpha của ảnh, màu theo màu nhấn của theme */
+  .logo-mark {
+    @apply block size-10 bg-accent;
+    mask: var(--logo) center / contain no-repeat;
+  }
+
+  /* Ảnh bìa dự án: hai bản tối/sáng, chỉ hiện bản hợp theme (tối là mặc định, kể cả khi tắt JS) */
+  .cover-light,
+  [data-theme="light"] .cover-dark {
+    display: none;
+  }
+  [data-theme="light"] .cover-light {
+    display: block;
+  }
+  /* Hình trong bài viết cũng có hai bản: tên file kết thúc bằng -dark/-light (đặt hai ảnh liền nhau trong Markdown) */
+  .prose-site img[src*="-dark."],
+  .prose-site img[src*="-light."] {
+    @apply w-full rounded-lg border border-border;
+  }
+  .prose-site img[src*="-light."],
+  [data-theme="light"] .prose-site img[src*="-dark."] {
+    display: none;
+  }
+  [data-theme="light"] .prose-site img[src*="-light."] {
+    display: block;
+  }
+
   /* Tiêu đề lớn của trang và của hero */
   .display {
     font-family: var(--font-display);
@@ -639,8 +669,8 @@ html:not(.js) .js-only {
   pointer-events: none;
 }
 
-/* Ô Bento (ProjectCard variant tile/feature): hover làm viền sáng lên (đổi màu viền, không đổi kích thước),
-   mũi tên chéo trượt; focus bằng bàn phím viền màu nhấn trên cả ô. Ô lớn có lưới kẻ mảnh mờ góc trên phải. */
+/* Ô Bento (ProjectCard variant tile/feature): hover làm viền sáng lên và nền chữ sáng một bậc, mũi tên trượt;
+   focus bằng bàn phím viền màu nhấn trên cả ô. Ảnh bìa tràn mép nên tự bo theo góc trong của ô (8px - viền 1px). */
 .bento-cell {
   isolation: isolate;
   box-shadow: var(--shadow-card);
@@ -663,21 +693,20 @@ html:not(.js) .js-only {
   opacity: 1;
   transition-duration: var(--m-in);
 }
-.bento-feature {
-  isolation: isolate;
-  overflow: hidden;
+.bento-media {
+  border-radius: 7px 7px 0 0;
 }
-.bento-feature::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background-image:
-    linear-gradient(var(--grid-line) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
-  background-size: 32px 32px;
-  mask-image: radial-gradient(ellipse 80% 70% at 100% 0%, #000 5%, transparent 65%);
-  pointer-events: none;
+/* Ô ngang "feature" từ lg: ảnh bên trái */
+@media (min-width: 64rem) {
+  .bento-media.lg\:h-full {
+    border-radius: 7px 0 0 7px;
+  }
+}
+/* "tile" nằm ngang: ảnh lùi vào trong ô, bo đủ bốn góc */
+@media (min-width: 40rem) and (max-width: 47.999rem) {
+  .bento-media:not(.lg\:h-full) {
+    border-radius: 6px;
+  }
 }
 
 /* Experience trên trang chủ: timeline. Màn rộng: đường dọc chạy giữa cột ngày (9rem) và cột nội dung

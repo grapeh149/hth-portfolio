@@ -3,6 +3,7 @@ import BaseLayout from "@/layouts/BaseLayout.astro";
 import StatusBadge from "@/components/StatusBadge.astro";
 import TagList from "@/components/TagList.astro";
 import Icon from "@/components/Icon.astro";
+import ProjectCover from "@/components/ProjectCover.astro";
 import TodoList from "@/components/TodoList.astro";
 import { progressOf, type Project } from "@/lib/content";
 import { projectPeriod } from "@/lib/date";
@@ -26,9 +27,9 @@ const facts = [
   data.grade && { label: t("proj.grade"), value: data.grade },
 ].filter(Boolean) as { label: string; value: string }[];
 
-// Mục lục giống trang Knowledge: heading cấp 2–3, chỉ hiện khi bài có từ 3 heading
+// Mục lục: heading cấp 2–3, chỉ hiện khi bài có từ 4 heading (bài ngắn thì mục lục thừa)
 const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
-const showToc = toc.length >= 3;
+const showToc = toc.length >= 4;
 ---
 
 <BaseLayout lang={lang} title={data.title} description={data.summary}>
@@ -51,12 +52,14 @@ const showToc = toc.length >= 3;
     </header>
 
     {data.cover && (
-      <img
-        src={data.cover}
-        alt=""
-        class="mt-10 aspect-[16/9] w-full rounded-lg border border-border object-cover"
-        loading="lazy"
-        decoding="async"
+      <ProjectCover
+        cover={data.cover}
+        coverLight={data.coverLight}
+        alt={data.coverAlt}
+        widths={[640, 1024, 1440, 1920]}
+        sizes="(min-width: 64rem) 61rem, calc(100vw - 2.5rem)"
+        priority
+        class="mt-10"
       />
     )}
 
@@ -78,9 +81,9 @@ const showToc = toc.length >= 3;
                 </dd>
               </div>
               {facts.map((f) => (
-                <div class="flex items-baseline justify-between gap-4 px-4 py-3">
-                  <dt class="eyebrow shrink-0">{f.label}</dt>
-                  <dd class="text-right">{f.value}</dd>
+                <div class="px-4 py-3">
+                  <dt class="eyebrow">{f.label}</dt>
+                  <dd class="mt-1">{f.value}</dd>
                 </div>
               ))}
               {data.tags.length > 0 && (

@@ -12,6 +12,7 @@
     "deploy": "npm run build && npm run deploy:upload",
     "deploy:upload": "wrangler pages deploy dist --project-name hth-portfolio --branch main",
     "cv": "node scripts/build-cv.mjs",
+    "covers": "node scripts/covers/build.mjs",
     "og": "google-chrome --headless=new --disable-gpu --hide-scrollbars --force-device-scale-factor=1 --window-size=1200,630 --screenshot=public/og.png \"file://$PWD/scripts/og/og.html\""
   },
   "dependencies": {

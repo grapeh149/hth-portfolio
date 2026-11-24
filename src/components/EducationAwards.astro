@@ -16,34 +16,40 @@ const t = useTranslations(lang);
 ---
 
 {profile.education.map((ed) => (
-  <article class="grid gap-x-8 gap-y-1.5 sm:grid-cols-[9rem_1fr]">
-    <p class="meta sm:pt-0.5">{formatRange(ed.start, ed.end, lang)}</p>
-    <div class="min-w-0">
-      <h3 class="leading-snug font-semibold tracking-tight">
-        {ed.url ? (
-          <a
-            href={ed.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            class="link ext"
-          >
-            {ed.school}
-            <span class="sr-only"> {t("a11y.newTab")}</span>
-          </a>
-        ) : (
-          ed.school
-        )}
-      </h3>
-      <p class="mt-1 text-sm">
-        {ed.degree}
-        {ed.gpa && (
-          <span class="meta ml-2 whitespace-nowrap">
-            · {t("exp.gpa")} {ed.gpa}
-          </span>
-        )}
-      </p>
+  <article class="grid gap-x-8 gap-y-3 sm:grid-cols-[9rem_1fr]">
+    <p class="meta sm:pt-1">{formatRange(ed.start, ed.end, lang)}</p>
+    <div class="grid grid-cols-[auto_1fr] gap-x-4 sm:grid-cols-[auto_1fr_auto]">
+      {ed.logo && (
+        <span class="logo-chip" aria-hidden="true">
+          <span class="logo-mark" style={`--logo:url("${ed.logo.src}")`} />
+        </span>
+      )}
+      <div class:list={["min-w-0 self-center", !ed.logo && "col-span-2"]}>
+        <h3 class="leading-snug font-semibold tracking-tight">
+          {ed.url ? (
+            <a
+              href={ed.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="link ext"
+            >
+              {ed.school}
+              <span class="sr-only"> {t("a11y.newTab")}</span>
+            </a>
+          ) : (
+            ed.school
+          )}
+        </h3>
+        <p class="mt-1 text-sm">{ed.degree}</p>
+      </div>
+      {ed.gpa && (
+        <dl class="col-start-2 mt-1.5 flex items-baseline gap-2 text-sm sm:col-start-3 sm:mt-0 sm:pt-1 sm:pl-6">
+          <dt class="meta">{t("exp.gpa")}</dt>
+          <dd class="font-medium tabular-nums">{ed.gpa}</dd>
+        </dl>
+      )}
       {ed.details && (
-        <p class="mt-2 max-w-2xl text-sm leading-relaxed text-muted">
+        <p class="col-span-full mt-4 max-w-2xl text-sm leading-relaxed text-muted sm:col-start-2">
           {ed.details}
         </p>
       )}
@@ -51,10 +57,10 @@ const t = useTranslations(lang);
   </article>
 ))}
 
-<div class="mt-10 grid gap-x-10 gap-y-8 md:grid-cols-2">
+<div class="mt-12 grid gap-x-10 gap-y-8 md:grid-cols-2">
   {profile.certifications.length > 0 && (
     <div>
-      <h3 id="certifications" class="eyebrow mb-4">
+      <h3 id="certifications" class="title mb-4 text-lg">
         {t("exp.certifications")}
       </h3>
       <CredentialList
@@ -67,7 +73,7 @@ const t = useTranslations(lang);
 
   {profile.awards.length > 0 && (
     <div>
-      <h3 id="awards" class="eyebrow mb-4">
+      <h3 id="awards" class="title mb-4 text-lg">
         {t("exp.awards")}
       </h3>
       <CredentialList

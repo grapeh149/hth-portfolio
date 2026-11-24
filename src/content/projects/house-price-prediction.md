@@ -7,7 +7,10 @@ role: Team Leader
 tags: [AWS EC2, Python, Selenium, Scikit-learn, Pandas, Google Sheets]
 summary: Scraped 100,000+ listings from Nha Tot, trained a model that tells whether a house in Ho Chi Minh City is in the high or low price range, and put it online as a web app on AWS EC2.
 repo: "https://github.com/grapeh149/house-price-classification"
-featured: true
+area: earlier
+cover: ../../assets/projects/house-price-prediction-dark.png
+coverLight: ../../assets/projects/house-price-prediction-light.png
+coverAlt: "Confusion matrix for the high, low and average price classes on 7,932 test listings: 79% accuracy, F1 of 0.84, 0.82 and 0.71."
 ---
 
 ## Problem

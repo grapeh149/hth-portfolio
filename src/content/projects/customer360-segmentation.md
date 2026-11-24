@@ -8,6 +8,10 @@ summary: Built a Customer360 dataset from 700K+ transactions, segmented customer
 repo: "https://github.com/grapeh149/customer360_rfm_analysis"
 # Ẩn khỏi site (file vẫn giữ). Xoá dòng dưới hoặc đặt false để hiện lại.
 draft: false
+area: earlier
+cover: ../../assets/projects/customer360-segmentation-dark.png
+coverLight: ../../assets/projects/customer360-segmentation-light.png
+coverAlt: "RFM segments on the BCG matrix: Champions 158K customers with 70K average spend, Loyal 212K and 60K, New 136K and 16K, Lost 262K and 17K."
 ---
 
 ## Problem

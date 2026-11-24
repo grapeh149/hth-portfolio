@@ -1,15 +1,26 @@
 ---
 title: Giám sát PostgreSQL trên Amazon RDS bằng Grafana
 summary: Dashboard Grafana cho Amazon RDS PostgreSQL dựng từ metric và log của CloudWatch, chạy thử trên staging trước khi đưa lên production.
+tagline: "Dashboard Grafana cho RDS PostgreSQL: CPU, số kết nối, dung lượng, độ trễ và slow query."
+coverAlt: "Sơ đồ: metric và log của Amazon RDS PostgreSQL vào CloudWatch rồi lên dashboard Grafana gồm CPU, số kết nối, dung lượng còn lại, độ trễ và truy vấn chậm. Các đường cong chỉ minh hoạ, không phải số liệu thật."
 ---
 
-## Mục tiêu
+## Bối cảnh
 
-Cho team một chỗ duy nhất để xem tình trạng các database PostgreSQL trên Amazon RDS: đang bận cỡ nào, còn bao nhiêu dung lượng, trả lời nhanh hay chậm, và query nào đang chậm.
+Team cần một chỗ duy nhất để xem tình trạng các database PostgreSQL trên Amazon RDS: đang bận cỡ nào, còn bao nhiêu dung lượng, trả lời nhanh hay chậm, và query nào đang chậm.
 
-## Tôi đã làm
+## Cách hoạt động
 
-Tôi dựng dashboard **Grafana** cho Amazon RDS PostgreSQL từ metric và log của **CloudWatch**, tập trung vào những tín hiệu nói lên nhiều nhất về sức khoẻ của database:
+```plaintext
+Amazon RDS PostgreSQL (staging trước, rồi production)
+  │  metric + log của database
+  ▼
+Amazon CloudWatch
+  │
+  ▼
+Dashboard Grafana
+  CPU · kết nối · dung lượng · độ trễ · slow query
+```
 
 | Tín hiệu | Cho biết điều gì |
 |---|---|
@@ -19,7 +30,11 @@ Tôi dựng dashboard **Grafana** cho Amazon RDS PostgreSQL từ metric và log 
 | Độ trễ | Đọc, ghi mất bao lâu |
 | Slow query | Query nào chạy lâu nhất, lấy từ log của database |
 
-Tôi dựng và kiểm tra dashboard trên database staging trước, khi số liệu hiện đúng mới đưa sang production.
+## Quyết định và lý do
+
+- **Lấy dữ liệu từ CloudWatch.** RDS là dịch vụ managed, không có server để cài agent, và vốn đã đẩy metric lên CloudWatch; log của database cũng đưa về đó, nên một nguồn là đủ cho cả hai.
+- **Năm tín hiệu, không phải mọi metric.** Chúng trả lời đúng những câu hay gặp: có đang bận không, sắp đầy chưa, có chậm không, và query nào gây ra.
+- **Staging trước.** Dashboard được dựng và kiểm tra trên database staging, khi số liệu hiện đúng mới đưa sang production.
 
 ## Kết quả
 

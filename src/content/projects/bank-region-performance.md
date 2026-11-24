@@ -8,11 +8,15 @@ summary: Analysed 100K+ records of branch revenue, regional performance and serv
 repo: "https://github.com/grapeh149/diagnostic_analysis/tree/main/VPBank"
 # Ẩn khỏi site (file vẫn giữ). Xoá dòng dưới hoặc đặt false để hiện lại.
 draft: false
+area: earlier
+cover: ../../assets/projects/bank-region-performance-dark.png
+coverLight: ../../assets/projects/bank-region-performance-light.png
+coverAlt: "Share of customers against share of deposits. Gold customers are 3.2% of customers and hold 78% of deposits; Ho Chi Minh City has 34% of customers and 60% of deposits, Hanoi 34% and 16%."
 ---
 
 ## Problem
 
-Find out which regions and products were falseunderperforming, and why, from branch-level revenue and service-usage data.
+Find out which regions and products were underperforming, and why, from branch-level revenue and service-usage data.
 
 ## What I did
 

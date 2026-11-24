@@ -5,25 +5,35 @@ start: 2026-09-01
 role: DevOps Engineer @ PMAX
 tags: [Google Chat, Google Cloud APIs, PostgreSQL, AWS Lightsail, RBAC]
 summary: A Google Chat bot that writes data to the company's PostgreSQL database, with role-based access control and an audit log of every interaction.
-draft: true
+featured: true
+order: 3
+draft: false
+tagline: "Writes to PostgreSQL from Google Chat, with a role check and an audit log for every write."
+cover: ../../assets/projects/pmax-chat-bot-rbac-dark.png
+coverLight: ../../assets/projects/pmax-chat-bot-rbac-light.png
+coverAlt: "Diagram: two users ask the Google Chat bot to write a record. The bot checks the role; user A's write goes to PostgreSQL, user B's stops at the bot, and both appear in the audit log in Google Sheets."
 ---
 
-## Goal
+## Context
 
-Let people in the company workspace send data to the PostgreSQL database on AWS straight from Google Chat, while controlling who is allowed to write and keeping a record of every action.
+People in the company workspace needed to send data to the PostgreSQL database on AWS straight from Google Chat, while the company controls who is allowed to write and keeps a record of every action.
 
-## What I did
+## How it works
 
-- Built a **Google Chat** bot for the company workspace with **Google Cloud APIs**.
-- **Role-based access control:** only users with the right role can write data to the database.
-- **Audit log:** every interaction is recorded in Google Sheets with the user, the action and its status.
-- Hosted the bot on an **AWS Lightsail** instance.
-
-```text
-user in Google Chat ──► bot (AWS Lightsail) ──► role check ──► PostgreSQL (AWS)
-                                 │
-                                 └──► audit log (Google Sheets): user, action, status
+```plaintext
+user in Google Chat
+  │
+  ▼
+bot on AWS Lightsail (Google Cloud APIs)
+  ├─► role check ── allowed ──► write to PostgreSQL (AWS)
+  └─► audit log in Google Sheets: user, action, status
 ```
+
+## Decisions
+
+- **Check the role before every write.** Only users with the right role can write data to the database; for everyone else the request stops at the bot.
+- **Log every interaction, not only the writes.** The audit log records the user, the action and its status, so every change can be traced back to a person, and it can be read without access to the database.
+- **Meet people where they already work.** Writing from Google Chat means no new tool to learn and no database access to hand out.
 
 ## Result
 

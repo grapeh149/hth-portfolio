@@ -1,4 +1,4 @@
-import { defineCollection } from "astro:content";
+import { defineCollection, type SchemaContext } from "astro:content";
 import { glob } from "astro/loaders";
 import { z } from "astro/zod";
 import { KNOWLEDGE_CATEGORIES } from "./lib/knowledge-categories";
@@ -23,15 +23,17 @@ const skillGroup = z.object({
   items: z.array(z.string()).min(1),
 });
 
-const education = z.object({
-  school: z.string(),
-  degree: z.string(),
-  start: z.coerce.date(),
-  end: z.coerce.date().optional(),
-  details: z.string().optional(),
-  gpa: z.string().optional(),
-  url: z.url().optional(),
-});
+const education = (image: SchemaContext["image"]) =>
+  z.object({
+    school: z.string(),
+    degree: z.string(),
+    start: z.coerce.date(),
+    end: z.coerce.date().optional(),
+    details: z.string().optional(),
+    gpa: z.string().optional(),
+    url: z.url().optional(),
+    logo: image().optional(), // logo trường: PNG vuông nền trong suốt (chỉ dùng alpha, màu lấy theo --accent), trong src/assets/logos/
+  });
 
 const credential = z.object({
   name: z.string(),
@@ -46,37 +48,39 @@ const todo = z.object({ text: z.string(), done: z.boolean().default(false) });
 // ---------- profile ----------
 const profile = defineCollection({
   loader: glob({ base: "./src/content/profile", pattern: "*.md" }),
-  schema: z.object({
-    name: z.string(),
-    role: z.string(),
-    headline: z.string(),
-    location: z.string(),
-    email: z.email().optional(),
-    phone: z.string().optional(), // hiện dạng chữ, link tel: tự bỏ khoảng trắng
-    avatar: z.string().optional(),
-    cv: z.string().optional(),
-    openToWork: z.boolean().default(false),
-    focus: z.array(z.string()).default([]),
-    links: z.array(link).default([]),
-    skills: z.array(skillGroup).default([]),
-    education: z.array(education).default([]),
-    certifications: z.array(credential).default([]),
-    awards: z.array(credential).default([]),
-  }),
+  schema: ({ image }) =>
+    z.object({
+      name: z.string(),
+      role: z.string(),
+      headline: z.string(),
+      location: z.string(),
+      email: z.email().optional(),
+      phone: z.string().optional(), // hiện dạng chữ, link tel: tự bỏ khoảng trắng
+      avatar: z.string().optional(),
+      cv: z.string().optional(),
+      openToWork: z.boolean().default(false),
+      focus: z.array(z.string()).default([]),
+      links: z.array(link).default([]),
+      skills: z.array(skillGroup).default([]),
+      education: z.array(education(image)).default([]),
+      certifications: z.array(credential).default([]),
+      awards: z.array(credential).default([]),
+    }),
 });
 
 const profileVi = defineCollection({
   loader: glob({ base: "./src/content/profile/vi", pattern: "*.md" }),
-  schema: z.object({
-    role: z.string().optional(),
-    headline: z.string().optional(),
-    location: z.string().optional(),
-    focus: z.array(z.string()).optional(),
-    skills: z.array(skillGroup).optional(),
-    education: z.array(education).optional(),
-    certifications: z.array(credential).optional(),
-    awards: z.array(credential).optional(),
-  }),
+  schema: ({ image }) =>
+    z.object({
+      role: z.string().optional(),
+      headline: z.string().optional(),
+      location: z.string().optional(),
+      focus: z.array(z.string()).optional(),
+      skills: z.array(skillGroup).optional(),
+      education: z.array(education(image)).optional(),
+      certifications: z.array(credential).optional(),
+      awards: z.array(credential).optional(),
+    }),
 });
 
 // ---------- experience ----------
@@ -110,22 +114,34 @@ const experienceVi = defineCollection({
 // ---------- projects ----------
 const projects = defineCollection({
   loader: glob({ base: "./src/content/projects", pattern: "*.md" }),
-  schema: z.object({
-    title: z.string(),
-    status: z.enum(["done", "in-progress", "planned"]),
-    start: z.coerce.date().optional(),
-    end: z.coerce.date().optional(),
-    role: z.string().optional(),
-    tags: z.array(z.string()).default([]),
-    summary: z.string(),
-    repo: z.url().optional(),
-    demo: z.url().optional(),
-    cover: z.string().optional(), // đường dẫn trong public/, VD: /images/projects/abc-cover.png
-    grade: z.string().optional(),
-    featured: z.boolean().default(false),
-    todo: z.array(todo).default([]),
-    draft: z.boolean().default(false),
-  }),
+  schema: ({ image }) =>
+    z.object({
+      title: z.string(),
+      status: z.enum(["done", "in-progress", "planned"]),
+      start: z.coerce.date().optional(),
+      end: z.coerce.date().optional(),
+      role: z.string().optional(),
+      tags: z.array(z.string()).default([]),
+      summary: z.string(),
+      repo: z.url().optional(),
+      demo: z.url().optional(),
+      // Ảnh bìa 16:9 trong src/assets/projects/ (tạo bằng `npm run covers`): bản tối, bản sáng và mô tả cho trình đọc màn hình
+      cover: image().optional(),
+      coverLight: image().optional(),
+      coverAlt: z.string().optional(),
+      grade: z.string().optional(),
+      featured: z.boolean().default(false),
+      // Thứ tự trong lưới Bento trang chủ (nhỏ lên trước); ô đầu tiên là ô lớn
+      order: z.number().optional(),
+      // Nhóm trên trang Projects: hạ tầng/DevOps, hay dự án trước đây (dữ liệu, phần mềm, bài tập)
+      area: z.enum(["infra", "earlier"]).default("infra"),
+      // Một câu ngắn cho card trên trang chủ (không có thì dùng summary)
+      tagline: z.string().optional(),
+      // Con số kết quả hiện cỡ lớn ở ô lớn của Bento, VD { value: "20 → 5 min", label: "..." }
+      metric: z.object({ value: z.string(), label: z.string() }).optional(),
+      todo: z.array(todo).default([]),
+      draft: z.boolean().default(false),
+    }),
 });
 
 const projectsVi = defineCollection({
@@ -134,6 +150,9 @@ const projectsVi = defineCollection({
     title: z.string().optional(),
     role: z.string().optional(),
     summary: z.string().optional(),
+    tagline: z.string().optional(),
+    coverAlt: z.string().optional(),
+    metric: z.object({ value: z.string(), label: z.string() }).optional(),
     todo: z.array(todo).optional(),
   }),
 });

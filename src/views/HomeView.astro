@@ -18,7 +18,11 @@ const { data: profile, Content: About } = await getProfile(lang);
 const experience = await getExperience(lang);
 const projects = await getProjects(lang);
 
-const featured = projects.filter((p) => p.data.featured).slice(0, 4);
+// Lưới Bento: dự án featured theo `order` (ô đầu là ô lớn), tối đa 4
+const featured = projects
+  .filter((p) => p.data.featured)
+  .sort((a, b) => (a.data.order ?? 99) - (b.data.order ?? 99))
+  .slice(0, 4);
 const recent = experience.slice(0, 3);
 const currentJob = experience.find((e) => !e.data.end);
 // Tên file khi người xem tải CV, VD "/CV_HoangThaiHuy.pdf" -> "CV_HoangThaiHuy.pdf"
@@ -127,7 +131,7 @@ const telHref = profile.phone?.replace(/[^+\d]/g, "");
 
         {profile.focus.length > 0 && (
           <aside
-            class="hero-in self-end border-l border-border pl-6 md:mb-1"
+            class="hero-in self-center border-l border-border pl-6"
             style="--d:200ms"
           >
             <h2 class="eyebrow">{t("home.focus")}</h2>
@@ -170,8 +174,7 @@ const telHref = profile.phone?.replace(/[^+\d]/g, "");
     </Section>
   </div>
 
-  <!-- Dự án nổi bật: lưới Bento. Ô lớn là dự án đầu tiên (đang làm ở công ty), ba ô nhỏ xếp dọc bên phải.
-       md: ô lớn trải 2 cột, ô cuối trải 2 cột để lưới không hở. -->
+  <!-- Dự án nổi bật: ô đầu ngang cả hàng (ảnh + con số kết quả), các ô sau chia đều hàng dưới. -->
   {featured.length > 0 && (
     <div class="container-page">
       <Section index="03" title={t("home.featured")} id="featured">
@@ -182,24 +185,13 @@ const telHref = profile.phone?.replace(/[^+\d]/g, "");
         >
           {t("home.allProjects")} <Icon name="arrow-right" class="size-3.5" />
         </a>
-        <div class="grid gap-3 md:grid-cols-2 lg:grid-cols-12">
+        <div class="grid grid-cols-1 gap-3 md:grid-cols-3">
           {featured.map((p, i) => (
-            <div
-              class:list={[
-                i === 0
-                  ? "md:col-span-2 lg:col-span-7 lg:row-span-3"
-                  : "lg:col-span-5",
-                i === featured.length - 1 &&
-                  i !== 0 &&
-                  featured.length % 2 === 0 &&
-                  "md:col-span-2 lg:col-span-5",
-              ]}
-            >
+            <div class={i === 0 ? "md:col-span-3" : undefined}>
               <ProjectCard
                 project={p}
                 lang={lang}
-                index={String(i + 1).padStart(2, "0")}
-                maxTags={3}
+                maxTags={2}
                 variant={i === 0 ? "feature" : "tile"}
               />
             </div>
