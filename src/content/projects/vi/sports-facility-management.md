@@ -3,6 +3,7 @@ title: Hệ thống quản lý cơ sở thể thao
 role: Trưởng nhóm / Quản lý dự án
 summary: Quản lý đặt sân, lịch và khách hàng cho một cơ sở thể thao. Pipeline GitHub Actions tự chạy test, build image Docker và deploy frontend, backend lên Azure.
 coverAlt: "Trang chủ của ứng dụng, bên dưới là pipeline GitHub Actions: test JUnit 5, docker build cho frontend và backend, Azure Container Registry, rồi hai App Service."
+tagline: "App đặt sân có pipeline GitHub Actions tự test, build image Docker và deploy lên Azure."
 ---
 
 ## Bài toán

@@ -12,6 +12,9 @@ area: earlier
 cover: ../../assets/projects/saas-etl-platform-dark.png
 coverLight: ../../assets/projects/saas-etl-platform-light.png
 coverAlt: "Diagram: user-defined sources feed a scheduled Apache Airflow DAG on AWS; raw files go to MinIO, processed data goes to MySQL and is shown in a Flask web app."
+featured: true
+order: 2
+tagline: "ETL as a service: Airflow loads user-defined sources into MinIO and MySQL on AWS EC2."
 ---
 
 ## Problem

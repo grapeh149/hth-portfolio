@@ -6,12 +6,12 @@ role: DevOps Engineer @ PMAX
 tags: [Google Chat, Google Cloud APIs, PostgreSQL, AWS Lightsail, RBAC]
 summary: A Google Chat bot that writes data to the company's PostgreSQL database, with role-based access control and an audit log of every interaction.
 featured: true
-order: 3
 draft: false
 tagline: "Writes to PostgreSQL from Google Chat, with a role check and an audit log for every write."
 cover: ../../assets/projects/pmax-chat-bot-rbac-dark.png
 coverLight: ../../assets/projects/pmax-chat-bot-rbac-light.png
 coverAlt: "Diagram: two users ask the Google Chat bot to write a record. The bot checks the role; user A's write goes to PostgreSQL, user B's stops at the bot, and both appear in the audit log in Google Sheets."
+order: 3
 ---
 
 ## Context

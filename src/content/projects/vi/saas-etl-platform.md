@@ -2,6 +2,7 @@
 title: Nền tảng ETL dạng SaaS
 summary: Nền tảng ETL dạng dịch vụ. Người dùng tự khai báo nguồn dữ liệu và thiết kế database, các job Airflow chạy theo lịch nạp dữ liệu vào MinIO và MySQL trên AWS EC2.
 coverAlt: "Sơ đồ: các nguồn do người dùng khai báo đi vào DAG Apache Airflow chạy theo lịch trên AWS; file thô vào MinIO, dữ liệu đã xử lý vào MySQL và hiện trên web app Flask."
+tagline: "ETL dạng dịch vụ: Airflow nạp nguồn dữ liệu do người dùng khai báo vào MinIO và MySQL trên AWS EC2."
 ---
 
 ## Bài toán

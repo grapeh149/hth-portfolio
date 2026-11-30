@@ -5,8 +5,6 @@ start: 2026-09-01
 role: DevOps Engineer @ PMAX
 tags: [Grafana, Amazon RDS, PostgreSQL, CloudWatch]
 summary: Grafana dashboards for Amazon RDS PostgreSQL built from CloudWatch metrics and logs, tested on staging before going to production.
-featured: true
-order: 2
 draft: false
 tagline: "Grafana dashboards for RDS PostgreSQL: CPU, connections, storage, latency and slow queries."
 cover: ../../assets/projects/pmax-rds-monitoring-grafana-dark.png

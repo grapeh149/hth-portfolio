@@ -12,6 +12,9 @@ area: earlier
 cover: ../../assets/projects/sports-facility-management-dark.png
 coverLight: ../../assets/projects/sports-facility-management-light.png
 coverAlt: "The app's landing page, and below it the GitHub Actions pipeline: JUnit 5 tests, docker build for frontend and backend, Azure Container Registry, then two App Services."
+featured: true
+order: 4
+tagline: "Booking app with a GitHub Actions pipeline that tests, builds Docker images and deploys to Azure."
 ---
 
 ## Problem

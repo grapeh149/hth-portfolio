@@ -6,8 +6,6 @@ end: 2026-11-01
 role: Solo
 tags: [Astro, TypeScript, Tailwind CSS, Markdown, Cloudflare Pages]
 summary: This website. A static, bilingual portfolio where each job and project is a Markdown file.
-featured: true
-order: 4
 tagline: "This site: static, bilingual, strict CSP, deployed by GitHub Actions with a smoke test."
 cover: ../../assets/projects/portfolio-site-dark.png
 coverLight: ../../assets/projects/portfolio-site-light.png
