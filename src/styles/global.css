@@ -1,6 +1,8 @@
 /* Inter có trục opsz: tiêu đề cỡ lớn tự dùng nét "Display" gọn, chữ nhỏ dùng nét "Text" rộng dễ đọc */
 @import "@fontsource-variable/inter/opsz.css";
 @import "@fontsource-variable/jetbrains-mono";
+/* Chakra Petch: font tiêu đề kiểu máy (góc cạnh, có bộ vietnamese); chỉ độ đậm 600 */
+@import "@fontsource/chakra-petch/600.css";
 @import "tailwindcss";
 @plugin "@tailwindcss/typography";
 
@@ -13,11 +15,12 @@
    Dark là mặc định (:root, cũng là giao diện khi tắt JS); light bật bằng data-theme="light". */
 :root,
 [data-theme="dark"] {
-  --bg: #0b0c0e;
-  --surface: #111215;
-  --surface-2: #17181c;
-  --text: #e8e9ec;
-  --muted: #8b8f98;
+  /* 2026-12-01: nền nâng sáng một chút, ngả xanh lạnh (cyberpunk) */
+  --bg: #0e1117;
+  --surface: #141922;
+  --surface-2: #1b212b;
+  --text: #e8ebf0;
+  --muted: #8f98a7;
   --border: rgb(255 255 255 / 0.08);
   --border-strong: rgb(255 255 255 / 0.16);
   --accent: #5ad1a0;
@@ -36,35 +39,66 @@
   --dot: rgb(255 255 255 / 0.06);
   --grid-line: rgb(255 255 255 / 0.045);
   --glow: rgb(90 209 160 / 0.07);
-  --packet: #5ad1a0; /* gói tin của nền động (.page-net) */
+  /* Hai màu phụ cyberpunk, dùng tiết kiệm (glitch, góc ngoặc dưới phải, mã module, tia quét, thước đo, 2 gói tin,
+     quầng nền); xanh lá vẫn là màu nhấn chính. Chữ cyan/magenta trên mọi nền ≥ 5.09:1 (cả blueprint). */
+  --cyan: #3fe0ea;
+  --magenta: #ff5ca8;
+  --glow-cyan: rgb(63 224 234 / 0.07);
+  --glow-magenta: rgb(255 92 168 / 0.06);
+  /* thành phố ở mép dưới nền (CitySkyline.astro): khối nhà tối hơn/sáng hơn nền một chút, không viền */
+  --city-far: #121823;
+  --city-near: #161e2b;
+  --city-line: transparent;
+  --city-line-near: transparent;
+  --city-antenna: #2a3446;
+  --city-win: rgb(232 235 240 / 0.3);
+  --city-haze: rgb(255 92 168 / 0.07);
+  /* đèn rọi trời: hình nón SVG có sẵn độ mờ (không dùng clip-path: lớp xoay có clip-path làm compositor tốn
+     thêm ~80 ms/giây, đo 2026-12-01) */
+  --beam-1: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 140 700' preserveAspectRatio='none'%3E%3ClinearGradient id='g' x1='0' y1='1' x2='0' y2='0'%3E%3Cstop offset='0' stop-color='%233fe0ea' stop-opacity='.22'/%3E%3Cstop offset='.8' stop-color='%233fe0ea' stop-opacity='0'/%3E%3C/linearGradient%3E%3Cpolygon points='66 700 74 700 140 0 0 0' fill='url(%23g)'/%3E%3C/svg%3E");
+  --beam-2: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 140 700' preserveAspectRatio='none'%3E%3ClinearGradient id='g' x1='0' y1='1' x2='0' y2='0'%3E%3Cstop offset='0' stop-color='%23dfe9ff' stop-opacity='.16'/%3E%3Cstop offset='.8' stop-color='%23dfe9ff' stop-opacity='0'/%3E%3C/linearGradient%3E%3Cpolygon points='66 700 74 700 140 0 0 0' fill='url(%23g)'/%3E%3C/svg%3E");
   color-scheme: dark;
 }
 
+/* Theme sáng "blueprint" (2026-12-01, cùng đợt phong cách máy): giấy bản vẽ xanh nhạt, mực xanh navy, lưới
+   xanh rõ hơn theme tối; màu nhấn xanh lá giữ nguyên. Cặp chữ/nền thấp nhất 5.18:1 (--progress trên --progress-soft). */
 [data-theme="light"] {
-  --bg: #f7f8f9;
-  --surface: #ffffff;
-  --surface-2: #eef0f2;
-  --text: #0f1012;
-  --muted: #5b606a;
-  --border: #e2e4e8;
-  --border-strong: #c9cdd3;
+  --bg: #eef3f8;
+  --surface: #f8fbfd;
+  --surface-2: #e3ebf3;
+  --text: #0b1d30;
+  --muted: #4a5d72;
+  --border: #cdd9e5;
+  --border-strong: #a8bccf;
   --accent: #0a6a4f;
-  --accent-soft: #dcefe7;
+  --accent-soft: #d5ebe2;
   --on-accent: #ffffff;
 
   --done: #0a6a4f;
-  --done-soft: #dcefe7;
-  --progress: #8a5a00;
-  --progress-soft: #f6ead0;
-  --planned: #3550c4;
-  --planned-soft: #e3e8fa;
+  --done-soft: #d5ebe2;
+  --progress: #845500;
+  --progress-soft: #f3e6cb;
+  --planned: #2f4bbf;
+  --planned-soft: #dde4f7;
 
   --shadow-card: none;
-  --dot: rgb(15 16 18 / 0.09);
-  --grid-line: rgb(15 16 18 / 0.04);
-  --glow: rgb(10 106 79 / 0.06);
-  /* xanh tươi hơn --accent: vạch 1px mờ 50% bằng --accent (#0a6a4f) trên nền sáng trông thành xám */
-  --packet: #1fa77a;
+  --dot: rgb(28 78 140 / 0.12);
+  --grid-line: rgb(28 78 140 / 0.08);
+  --glow: rgb(28 78 140 / 0.07);
+  --cyan: #0a6b80;
+  --magenta: #b0175f;
+  --glow-cyan: rgb(10 107 128 / 0.06);
+  --glow-magenta: rgb(176 23 95 / 0.05);
+  /* blueprint: thành phố là nét viền mực xanh như bản vẽ kiến trúc */
+  --city-far: rgb(28 78 140 / 0.03);
+  --city-near: rgb(238 243 248 / 0.85);
+  --city-line: rgb(28 78 140 / 0.16);
+  --city-line-near: rgb(28 78 140 / 0.3);
+  --city-antenna: rgb(28 78 140 / 0.3);
+  --city-win: rgb(28 78 140 / 0.28);
+  --city-haze: rgb(28 78 140 / 0.05);
+  --beam-1: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 140 700' preserveAspectRatio='none'%3E%3ClinearGradient id='g' x1='0' y1='1' x2='0' y2='0'%3E%3Cstop offset='0' stop-color='%230a6b80' stop-opacity='.14'/%3E%3Cstop offset='.8' stop-color='%230a6b80' stop-opacity='0'/%3E%3C/linearGradient%3E%3Cpolygon points='66 700 74 700 140 0 0 0' fill='url(%23g)'/%3E%3C/svg%3E");
+  --beam-2: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 140 700' preserveAspectRatio='none'%3E%3ClinearGradient id='g' x1='0' y1='1' x2='0' y2='0'%3E%3Cstop offset='0' stop-color='%231c4e8c' stop-opacity='.1'/%3E%3Cstop offset='.8' stop-color='%231c4e8c' stop-opacity='0'/%3E%3C/linearGradient%3E%3Cpolygon points='66 700 74 700 140 0 0 0' fill='url(%23g)'/%3E%3C/svg%3E");
   color-scheme: light;
 }
 
@@ -98,6 +132,8 @@
   --color-muted: var(--muted);
   --color-border: var(--border);
   --color-accent: var(--accent);
+  --color-cyan: var(--cyan);
+  --color-magenta: var(--magenta);
   --color-accent-soft: var(--accent-soft);
   --color-on-accent: var(--on-accent);
   --color-done: var(--done);
@@ -108,11 +144,13 @@
   --color-planned-soft: var(--planned-soft);
 
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display:
+    "Chakra Petch", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
 
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
+  /* phong cách máy: góc gần vuông; góc vát (◢) làm riêng bằng corner-shape ở mục "Chi tiết máy" */
+  --radius-sm: 2px;
+  --radius-md: 2px;
+  --radius-lg: 3px;
   --color-border-strong: var(--border-strong);
   --font-mono:
     "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -132,11 +170,18 @@
   body {
     background-color: var(--bg);
     /* Quầng màu nhấn rất nhạt ở góc trên phải, chỉ ở đầu trang (không lặp, không cố định nên không vẽ lại khi cuộn) */
-    background-image: radial-gradient(
-      60rem 28rem at 85% -8rem,
-      var(--glow),
-      transparent 70%
-    );
+    background-image:
+      radial-gradient(60rem 28rem at 85% -8rem, var(--glow), transparent 70%),
+      radial-gradient(
+        40rem 30rem at -6rem 52rem,
+        var(--glow-magenta),
+        transparent 70%
+      ),
+      radial-gradient(
+        44rem 30rem at calc(100% + 6rem) 100rem,
+        var(--glow-cyan),
+        transparent 70%
+      );
     background-repeat: no-repeat;
     color: var(--text);
     font-family: var(--font-sans);
@@ -222,7 +267,7 @@ html:not(.js) .js-only {
   .display {
     font-family: var(--font-display);
     font-weight: 600;
-    letter-spacing: -0.035em;
+    letter-spacing: -0.005em;
     line-height: 1.05;
     font-optical-sizing: auto;
   }
@@ -230,7 +275,7 @@ html:not(.js) .js-only {
   .title {
     font-family: var(--font-display);
     font-weight: 600;
-    letter-spacing: -0.02em;
+    letter-spacing: 0;
     font-optical-sizing: auto;
   }
 
@@ -381,8 +426,10 @@ html:not(.js) .js-only {
     transform: scale(3);
   }
 }
+/* Đèn LED trạng thái: ô vuông có quầng sáng tĩnh (không animate box-shadow) */
 .status-dot {
-  @apply relative inline-block size-2 rounded-full bg-accent;
+  @apply relative inline-block size-2 rounded-[1px] bg-accent;
+  box-shadow: 0 0 6px var(--accent);
 }
 .status-dot::after {
   content: "";
@@ -607,7 +654,7 @@ html:not(.js) .js-only {
   position: absolute;
   inset: 0 -0.75rem;
   z-index: -1;
-  border-radius: 0.375rem;
+  border-radius: 2px;
   background: var(--surface);
   opacity: 0;
   transition: opacity var(--m-out) var(--m-ease);
@@ -669,19 +716,842 @@ html:not(.js) .js-only {
   pointer-events: none;
 }
 
-/* Nền động toàn trang (trang chủ; chủ site chọn ngày 2026-12-01 sau khi xem Theme Lab): lưới 64px cố định
-   sau nội dung, 4 "gói tin" (vạch 96px + chấm đầu) chạy ngang trên đường kẻ, trải đều theo chiều cao màn hình.
-   Trang Projects, Experience dùng cùng lưới nhưng tĩnh (.page-net không có gói). Cách giữ cho mượt:
-   - Chỉ animate transform + opacity: chạy trên compositor, luồng chính (JS, layout, cuộn) không phải làm gì.
-   - KHÔNG đặt mask-image/filter lên lớp có gói tin: mask buộc compositor ghép lại cả lớp mỗi khung
-     (đo ở Theme Lab: compositor 178 -> 31 ms/giây khi bỏ mask). Gói tự mờ vào/ra bằng opacity trong keyframes.
-   - Không có gói chạy dọc: 2 gói dọc làm compositor tốn gần gấp đôi (đo 2026-12-01, Chrome headless 1440px:
-     140 -> 78 ms/giây khi bỏ), vì gói dọc cắt qua toàn bộ nội dung phía trên, kể cả header dính.
+/* ---------- Phong cách máy v2 (2026-12-01: "đổi hẳn, chỉ giữ màu") ----------
+   Module/HUD: mỗi mục là một panel viền cắt góc có thanh tiêu đề; tiêu đề Chakra Petch viết hoa; nút chính
+   xanh neon; tên ở hero viết hoa, quầng neon tĩnh + glitch chạy một lần lúc tải; khung góc ngoặc, vạch sọc
+   cảnh báo, scanline tĩnh. Không có gì chạy mỗi khung (trừ nền .page-net đã có).
+   Góc vát dùng corner-shape (Chrome 139+); trình duyệt chưa hỗ trợ thì góc vuông 2px. */
+
+/* Panel (Section.astro) */
+.panel {
+  position: relative;
+  border: 1px solid var(--border-strong);
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
+}
+.panel-head {
+  @apply flex items-center gap-3 border-b border-border px-4 py-2.5 sm:px-5;
+  /* nền + đinh tán: xem mục "Phong cách máy v3" */
+}
+.panel-title {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.05rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+@media (min-width: 40rem) {
+  .panel-title {
+    font-size: 1.2rem;
+  }
+}
+.panel-line {
+  @apply hidden h-px flex-1 bg-border sm:block;
+}
+.panel-code {
+  @apply ml-auto hidden items-center gap-2 font-mono text-[0.68rem] tracking-[0.12em] text-muted sm:inline-flex;
+}
+.panel-body {
+  @apply px-4 py-6 sm:px-7 sm:py-8;
+}
+/* góc ngoặc màu nhấn ở hai góc panel (trên trái, dưới phải) */
+.panel::before,
+.panel::after {
+  content: "";
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--accent), var(--accent)) 0 0 / 100% 2px no-repeat,
+    linear-gradient(var(--accent), var(--accent)) 0 0 / 2px 100% no-repeat;
+}
+.panel::before {
+  top: -1px;
+  left: -1px;
+}
+.panel::after {
+  right: -1px;
+  bottom: -1px;
+  scale: -1 -1;
+}
+
+/* Số trong ngoặc vuông: [01] */
+.sec-idx::before {
+  content: "[";
+  color: var(--muted);
+}
+.sec-idx::after {
+  content: "]";
+  color: var(--muted);
+}
+
+/* Nút: chữ máy viết hoa; nút chính tô xanh neon, nút phụ viền; góc vát trên trái + dưới phải */
+.btn {
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.8rem;
+}
+.btn-primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.btn-primary:hover {
+  border-color: var(--accent);
+  background: var(--accent);
+  opacity: 1;
+  box-shadow: 0 0 18px -2px var(--accent);
+}
+@supports (corner-shape: bevel) {
+  .btn {
+    border-top-left-radius: 8px;
+    border-bottom-right-radius: 8px;
+    corner-top-left-shape: bevel;
+    corner-bottom-right-shape: bevel;
+  }
+  .bento-cell,
+  .bento-cell::after,
+  .panel {
+    border-bottom-right-radius: 18px;
+    corner-bottom-right-shape: bevel;
+  }
+  .logo-chip,
+  .focus-panel {
+    border-bottom-right-radius: 12px;
+    corner-bottom-right-shape: bevel;
+  }
+}
+
+/* Menu: chữ máy viết hoa; mục đang xem màu nhấn có quầng */
+.nav-link {
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-size: 0.8rem;
+}
+.nav-link[aria-current="page"] {
+  color: var(--accent);
+}
+:root:not([data-theme="light"]) .nav-link[aria-current="page"] {
+  text-shadow: 0 0 12px rgb(90 209 160 / 0.45);
+}
+
+/* Hero */
+.hero-name {
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+:root:not([data-theme="light"]) .hero-name {
+  text-shadow:
+    0 0 28px rgb(90 209 160 / 0.28),
+    0 0 2px rgb(90 209 160 / 0.4);
+}
+/* Glitch một lần lúc tải: hai bản chữ (lớp giả, nội dung lấy từ data-text, alt rỗng để trình đọc màn hình bỏ qua)
+   lệch ngang và cắt lát trong 700ms rồi biến mất; chữ thật đứng yên (ứng viên LCP). Trình duyệt không hiểu
+   cú pháp alt "/ """ thì bỏ qua cả khai báo: không có glitch, không sao. */
+.glitch {
+  position: relative;
+}
+.glitch::before,
+.glitch::after {
+  content: attr(data-text) / "";
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.glitch::before {
+  color: var(--cyan);
+}
+.glitch::after {
+  color: var(--magenta);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .glitch::before {
+    animation: glitch-a 700ms steps(1) 250ms 1;
+  }
+  .glitch::after {
+    animation: glitch-b 700ms steps(1) 250ms 1;
+  }
+}
+@keyframes glitch-a {
+  0% {
+    opacity: 1;
+    clip-path: inset(8% 0 72% 0);
+    translate: -5px 0;
+  }
+  20% {
+    clip-path: inset(55% 0 25% 0);
+    translate: 4px 0;
+  }
+  40% {
+    clip-path: inset(30% 0 52% 0);
+    translate: -3px 0;
+  }
+  60% {
+    clip-path: inset(78% 0 6% 0);
+    translate: 5px 0;
+  }
+  80% {
+    clip-path: inset(15% 0 70% 0);
+    translate: -2px 0;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes glitch-b {
+  0% {
+    opacity: 1;
+    clip-path: inset(62% 0 18% 0);
+    translate: 4px 0;
+  }
+  25% {
+    clip-path: inset(12% 0 66% 0);
+    translate: -4px 0;
+  }
+  50% {
+    clip-path: inset(44% 0 38% 0);
+    translate: 3px 0;
+  }
+  75% {
+    clip-path: inset(85% 0 2% 0);
+    translate: -5px 0;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Thanh HUD đầu và cuối hero */
+.hud-bar {
+  @apply mb-8 flex items-center gap-3 font-mono text-[0.68rem] tracking-[0.12em] text-muted uppercase;
+}
+.hud-foot {
+  @apply mt-12 mb-0;
+}
+.hud-bar-line {
+  @apply h-px flex-1 bg-border;
+}
+/* Vạch sọc cảnh báo */
+.hazard {
+  @apply inline-block h-2 w-14 shrink-0;
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--accent) 0 4px,
+    transparent 4px 8px
+  );
+  opacity: 0.85;
+}
+/* Khung góc ngoặc quanh nội dung hero */
+.hud-frame {
+  position: relative;
+}
+@media (min-width: 40rem) {
+  .hud-frame::before,
+  .hud-frame::after {
+    content: "";
+    position: absolute;
+    width: 22px;
+    height: 22px;
+    pointer-events: none;
+    background:
+      linear-gradient(var(--accent), var(--accent)) 0 0 / 100% 2px no-repeat,
+      linear-gradient(var(--accent), var(--accent)) 0 0 / 2px 100% no-repeat;
+  }
+  .hud-frame::before {
+    top: -1.25rem;
+    left: -1.25rem;
+  }
+  .hud-frame::after {
+    right: -1.25rem;
+    bottom: -1.25rem;
+    scale: -1 -1;
+  }
+}
+/* Focus areas thành module nhỏ */
+.focus-panel {
+  border: 1px solid var(--border-strong);
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+}
+.focus-head {
+  @apply border-b border-border px-4 py-2 font-mono text-[0.7rem] tracking-[0.12em] text-muted uppercase;
+  background: color-mix(in srgb, var(--surface-2) 70%, transparent);
+}
+/* Scanline tĩnh trên hero, chỉ theme tối */
+:root:not([data-theme="light"]) .hero-bg::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    180deg,
+    transparent 0 2px,
+    rgb(255 255 255 / 0.03) 2px 3px
+  );
+}
+
+/* Dải liên hệ: mép trên là vạch sọc cảnh báo */
+.band-ink {
+  position: relative;
+}
+.band-ink::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 6px;
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--accent) 0 6px,
+    transparent 6px 12px
+  );
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+/* ---------- Phong cách máy v3: thêm chi tiết cơ khí / cyberpunk (2026-12-01) ----------
+   Tĩnh: đinh tán ở góc panel, mã vạch cạnh mã module, thước đo hai mép hero, quầng ở đầu gói tin.
+   Chạy: dòng lệnh gõ ra một lần + con trỏ nhấp nháy, tia quét dọc hero (transform, dừng khi hero khuất,
+   khi bấm dừng hoặc giảm chuyển động; điện thoại không có), glitch tên khi rê chuột. */
+
+/* Đinh tán: hai con ở hai đầu thanh tiêu đề panel, một con ở góc dưới trái thân panel */
+.panel-head {
+  background:
+    radial-gradient(
+        circle,
+        var(--muted) 0 1px,
+        var(--border-strong) 1.5px 2.5px,
+        transparent 3px
+      )
+      left 5px center / 7px 7px no-repeat,
+    radial-gradient(
+        circle,
+        var(--muted) 0 1px,
+        var(--border-strong) 1.5px 2.5px,
+        transparent 3px
+      )
+      right 5px center / 7px 7px no-repeat,
+    color-mix(in srgb, var(--surface-2) 70%, transparent);
+}
+.panel-body {
+  background: radial-gradient(
+      circle,
+      var(--muted) 0 1px,
+      var(--border-strong) 1.5px 2.5px,
+      transparent 3px
+    )
+    left 6px bottom 6px / 7px 7px no-repeat;
+}
+/* Mã vạch cạnh mã module */
+.barcode {
+  @apply inline-block h-3 w-10;
+  opacity: 0.55;
+  background: linear-gradient(
+    90deg,
+    var(--muted) 0 1px,
+    transparent 1px 3px,
+    var(--muted) 3px 5px,
+    transparent 5px 6px,
+    var(--muted) 6px 7px,
+    transparent 7px 10px,
+    var(--muted) 10px 13px,
+    transparent 13px 14px,
+    var(--muted) 14px 15px,
+    transparent 15px 17px,
+    var(--muted) 17px 18px,
+    transparent 18px 20px,
+    var(--muted) 20px 23px,
+    transparent 23px 24px,
+    var(--muted) 24px 25px,
+    transparent 25px 28px,
+    var(--muted) 28px 30px,
+    transparent 30px 31px,
+    var(--muted) 31px 32px,
+    transparent 32px 35px,
+    var(--muted) 35px 38px,
+    transparent 38px 39px,
+    var(--muted) 39px 40px
+  );
+}
+
+/* Thước đo hai mép hero: vạch nhỏ mỗi 8px, vạch màu nhấn mỗi 64px (khớp lưới nền), chỉ màn rộng */
+.hud-ruler {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: -1;
+  display: none;
+  width: 14px;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(180deg, var(--accent) 0 1px, transparent 1px 64px)
+      0 63px / 14px 100% no-repeat,
+    repeating-linear-gradient(
+        180deg,
+        var(--border-strong) 0 1px,
+        transparent 1px 8px
+      )
+      0 63px / 6px 100% no-repeat;
+}
+.hud-ruler-l {
+  left: 0;
+}
+.hud-ruler-r {
+  right: 0;
+  scale: -1 1;
+}
+@media (min-width: 72rem) {
+  .hud-ruler {
+    display: block;
+  }
+}
+
+/* Tia quét: khung cao bằng hero (container-type: size, không tự vẽ gì) chứa một dải 120px có vạch sáng ở mép
+   dưới, trượt từ trên xuống bằng transform. Chỉ dải 120px là lớp chuyển động: đo 2026-12-01, cho cả lớp cao bằng
+   hero trượt thì compositor tốn gấp đôi. */
+.hero-scan {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  display: none;
+  overflow: hidden;
+  container-type: size;
+  pointer-events: none;
+}
+.hero-scan > span {
+  display: block;
+  height: 120px;
+  background: linear-gradient(
+    180deg,
+    transparent,
+    color-mix(in srgb, var(--accent) 6%, transparent) 75%,
+    color-mix(in srgb, var(--accent) 32%, transparent) 98%,
+    transparent
+  );
+}
+@media (prefers-reduced-motion: no-preference) and (min-width: 40rem) {
+  .hero-scan {
+    display: block;
+  }
+  .hero-scan > span {
+    will-change: transform;
+    animation: hero-scan 7s linear infinite;
+  }
+  .hero-bg.is-off .hero-scan > span {
+    animation-play-state: paused;
+  }
+  [data-motion="off"] .hero-scan {
+    display: none;
+  }
+}
+@keyframes hero-scan {
+  from {
+    transform: translateY(-120px);
+  }
+  to {
+    transform: translateY(100cqh);
+  }
+}
+
+/* Dòng lệnh khởi động: gõ ra một lần (clip-path theo bước, ~1 giây), con trỏ khối nhấp nháy */
+.boot {
+  white-space: nowrap;
+}
+.boot-cursor {
+  @apply inline-block h-3 w-1.5 shrink-0 bg-accent;
+  margin-left: -0.5rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .boot {
+    animation: boot-type 1s steps(24, end) 300ms both;
+  }
+  .boot-cursor {
+    /* nháy 8 lần rồi đứng yên: hoạt ảnh chạy mãi bắt trình duyệt vẽ khung liên tục, kể cả trên điện thoại */
+    animation: blink 1s steps(1) 8;
+  }
+  [data-motion="off"] .boot-cursor {
+    animation: none;
+  }
+}
+@keyframes boot-type {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* Glitch tên khi rê chuột (cùng keyframes với lúc tải, ngắn hơn) */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .glitch:hover::before {
+    animation: glitch-a 450ms steps(1) 1;
+  }
+  .glitch:hover::after {
+    animation: glitch-b 450ms steps(1) 1;
+  }
+  /* Menu: lệch màu nhẹ khi rê chuột */
+  .nav-link:hover {
+    text-shadow:
+      -1px 0 color-mix(in srgb, var(--accent) 70%, transparent),
+      1px 0 color-mix(in srgb, var(--muted) 60%, transparent);
+  }
+}
+
+/* Đèn LED trang trí (thanh HUD, thanh tiêu đề panel) đứng yên; chỉ đèn "Currently" nhấp nháy 3 lần lúc tải.
+   Mỗi đèn nhấp nháy là một hoạt ảnh bắt trình duyệt vẽ khung liên tục trong lúc chạy. */
+.hud-bar .status-dot::after,
+.panel-head .status-dot::after {
+  animation: none;
+}
+
+/* ---------- Màu phụ cyberpunk (2026-12-01) ----------
+   Cyan và magenta chỉ ở các điểm này; xanh lá vẫn là màu nhấn chính (nút, đèn, công ty, số mục). */
+/* góc ngoặc dưới phải của panel và hero: magenta (trên trái vẫn xanh lá) */
+.panel::after,
+.hud-frame::after {
+  background:
+    linear-gradient(var(--magenta), var(--magenta)) 0 0 / 100% 2px no-repeat,
+    linear-gradient(var(--magenta), var(--magenta)) 0 0 / 2px 100% no-repeat;
+}
+/* ngoặc vuông quanh số mục: magenta; mã module + mã vạch: cyan */
+.sec-idx::before,
+.sec-idx::after {
+  color: var(--magenta);
+}
+.panel-code {
+  color: var(--cyan);
+}
+.barcode {
+  --muted: var(--cyan);
+}
+/* thước đo hai mép và tia quét: cyan */
+.hud-ruler,
+.hero-scan {
+  --accent: var(--cyan);
+}
+/* mép sọc của dải liên hệ: magenta */
+.band-ink::before {
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--magenta) 0 6px,
+    transparent 6px 12px
+  );
+}
+/* menu: lệch màu xanh lá / magenta khi rê chuột */
+@media (hover: hover) and (pointer: fine) {
+  .nav-link:hover {
+    text-shadow:
+      -1px 0 color-mix(in srgb, var(--accent) 70%, transparent),
+      1px 0 color-mix(in srgb, var(--magenta) 70%, transparent);
+  }
+}
+
+/* ---------- Thành phố cyberpunk ở mép dưới nền (2026-12-01) ----------
+   SVG tĩnh trong .page-net (cố định, contain: strict), nằm sau gói tin; vẽ một lần, không tốn gì mỗi khung.
+   Cao ~30% màn hình (150–300px), cắt hai bên trên màn hẹp (preserveAspectRatio slice). */
+.city {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: clamp(150px, 30vh, 300px);
+}
+.city-haze {
+  fill: url(#city-haze);
+}
+.city-layer-far .city-bld {
+  fill: var(--city-far);
+  stroke: var(--city-line);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.city-layer-near .city-bld {
+  fill: var(--city-near);
+  stroke: var(--city-line-near);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.city-antenna {
+  fill: none;
+  stroke: var(--city-antenna);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.city-beacon {
+  fill: var(--magenta);
+}
+.city-win-pale {
+  fill: var(--city-win);
+}
+.city-win-cyan {
+  fill: var(--cyan);
+  opacity: 0.55;
+}
+.city-win-magenta {
+  fill: var(--magenta);
+  opacity: 0.5;
+}
+.city-win-green {
+  fill: var(--accent);
+  opacity: 0.55;
+}
+.city-layer-far .city-win {
+  opacity: 0.35;
+}
+.city-neon-cyan {
+  fill: var(--cyan);
+  opacity: 0.7;
+}
+.city-neon-magenta {
+  fill: var(--magenta);
+  opacity: 0.7;
+}
+
+/* Thành phố "sống" (CitySkyline alive, chỉ trang chủ): đèn ăng-ten nháy, hai nhóm cửa sổ bật/tắt lệch nhịp,
+   một biển neon chập chờn, ba xe bay. Mỗi thứ chuyển động là một lớp riêng chỉ đổi opacity/transform (compositor);
+   dừng theo nút dừng / giảm chuyển động; điện thoại đứng yên (cửa sổ, đèn sáng tĩnh, không xe). */
+.car {
+  position: absolute;
+  left: 0;
+  display: none;
+  width: 22px;
+  height: 2px;
+  opacity: 0;
+  background: linear-gradient(90deg, transparent, var(--car));
+}
+.car::after {
+  content: "";
+  position: absolute;
+  right: -2px;
+  top: -1px;
+  width: 4px;
+  height: 4px;
+  border-radius: 9999px;
+  background: var(--car);
+  box-shadow: 0 0 8px var(--car);
+}
+/* độ cao bay tính theo chiều cao thành phố (clamp(150px, 30vh, 300px)) */
+.car-1 {
+  --car: var(--cyan);
+  bottom: calc(clamp(150px, 30vh, 300px) * 0.62);
+  --t: 16s;
+  --d: -5s;
+}
+.car-2 {
+  --car: var(--magenta);
+  bottom: calc(clamp(150px, 30vh, 300px) * 0.8);
+  --t: 23s;
+  --d: -14s;
+  /* bay từ phải sang trái: neo mép phải rồi lật ngang, cùng keyframes car-fly */
+  left: auto;
+  right: 0;
+  scale: -1 1;
+}
+.car-3 {
+  --car: var(--city-win);
+  bottom: calc(clamp(150px, 30vh, 300px) * 0.45);
+  --t: 19s;
+  --d: -2s;
+}
+@media (prefers-reduced-motion: no-preference) and (min-width: 40rem) {
+  .city-fx {
+    will-change: opacity;
+  }
+  .city-fx-beacon {
+    animation: city-beacon 1.8s linear infinite;
+  }
+  .city-fx-a {
+    animation: city-blink-a 7s linear infinite;
+  }
+  .city-fx-b {
+    animation: city-blink-b 9.5s linear infinite;
+  }
+  .car {
+    display: block;
+    will-change: transform, opacity;
+    animation: car-fly var(--t) linear var(--d) infinite;
+  }
+  [data-motion="off"] .city-fx {
+    animation: none;
+  }
+  [data-motion="off"] .car {
+    display: none;
+  }
+}
+@keyframes city-beacon {
+  0%,
+  55% {
+    opacity: 1;
+  }
+  58%,
+  100% {
+    opacity: 0.15;
+  }
+}
+@keyframes city-blink-a {
+  0%,
+  34% {
+    opacity: 1;
+  }
+  36%,
+  70% {
+    opacity: 0;
+  }
+  72%,
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes city-blink-b {
+  0%,
+  20% {
+    opacity: 0;
+  }
+  22%,
+  61% {
+    opacity: 1;
+  }
+  62% {
+    opacity: 0.2;
+  }
+  63% {
+    opacity: 1;
+  }
+  65% {
+    opacity: 0.3;
+  }
+  66%,
+  88% {
+    opacity: 1;
+  }
+  90%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes car-fly {
+  0% {
+    transform: translateX(-30px);
+    opacity: 0;
+  }
+  6%,
+  94% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(100cqw);
+    opacity: 0;
+  }
+}
+/* Khung thành phố: phủ cả .page-net (cars dùng cqw/cqh của .page-net) */
+.city-wrap {
+  position: absolute;
+  inset: 0;
+}
+/* Đèn rọi trời (chỉ thành phố alive): hình nón SVG (token --beam-1/--beam-2), sáng ở gốc, mờ dần lên trời; gốc đặt sau
+   dãy nhà, xoay quanh gốc qua lại (thuộc tính rotate, chạy trên compositor). Ngoại lệ duy nhất của quy tắc
+   "không xoay". Điện thoại, giảm chuyển động, nút dừng: không có đèn. */
+.searchlight {
+  position: absolute;
+  bottom: calc(clamp(150px, 30vh, 300px) * 0.3);
+  display: none;
+  width: 140px;
+  height: 70vh;
+  margin-left: -70px;
+  transform-origin: 50% 100%;
+  background: var(--beam) center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+.searchlight-1 {
+  --beam: var(--beam-1);
+  left: 23%;
+}
+.searchlight-2 {
+  --beam: var(--beam-2);
+  left: 72%;
+}
+@media (prefers-reduced-motion: no-preference) and (min-width: 40rem) {
+  .searchlight {
+    display: block;
+    will-change: transform;
+    animation: searchlight-a 11s ease-in-out infinite alternate;
+  }
+  .searchlight-2 {
+    animation: searchlight-b 14s ease-in-out -6s infinite alternate;
+  }
+  [data-motion="off"] .searchlight {
+    display: none;
+  }
+}
+@keyframes searchlight-a {
+  from {
+    rotate: -30deg;
+  }
+  to {
+    rotate: 22deg;
+  }
+}
+@keyframes searchlight-b {
+  from {
+    rotate: 28deg;
+  }
+  to {
+    rotate: -18deg;
+  }
+}
+
+/* Thanh HUD tĩnh ở đầu các trang trong (PageHeader): nối với trang chủ mà không chuyển động */
+.hud-bar.page-hud {
+  @apply mb-0;
+}
+
+/* Blueprint: lưới nền có thêm đường chính mỗi 4 ô (256px), như giấy bản vẽ; dải liên hệ thành màu mực navy */
+[data-theme="light"] .page-net {
+  background-image:
+    linear-gradient(rgb(28 78 140 / 0.1) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(28 78 140 / 0.1) 1px, transparent 1px),
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size:
+    256px 256px,
+    256px 256px,
+    64px 64px,
+    64px 64px;
+  background-position: -1px -1px;
+}
+[data-theme="light"] .band-ink {
+  --bg: #0d2238;
+  --surface: #12304d;
+  --surface-2: #173a5c;
+  --text: #e8eef5;
+  --muted: #9fb3c8;
+  --border: rgb(255 255 255 / 0.1);
+  --border-strong: rgb(255 255 255 / 0.2);
+  --dot: rgb(255 255 255 / 0.07);
+}
+
+/* Nền trang chủ (chỉ trang chủ; các trang khác nền trơn): lưới 64px cố định sau nội dung + thành phố cyberpunk
+   (CitySkyline.astro, mục "Thành phố cyberpunk"). Lịch sử: 2026-12-01 từng có 4 "gói tin" chạy trên đường kẻ,
+   bỏ khi thành phố đã "sống" (xe bay, đèn rọi) để trang chủ bớt thứ chuyển động cùng lúc.
+   Bài học còn giữ cho mọi lớp chuyển động trong .page-net:
+   - Chỉ animate transform + opacity (compositor); không mask-image/filter/clip-path trên lớp chuyển động
+     (mask: compositor 178 -> 31 ms/giây khi bỏ; clip-path trên đèn rọi: ~100 -> ~15).
    - contain: strict + position: fixed: lớp riêng cỡ màn hình, không vẽ lại khi cuộn, không ảnh hưởng layout.
-   - Độ trễ âm: lúc tải trang các gói đã đang chạy, không có cảnh "bắt đầu".
-   - Điện thoại (< 40rem): chỉ lưới tĩnh (màn hẹp thì gói nào cũng chạy sau chữ, lại tốn pin).
    - Dừng: nút trong Header (data-motion="off" trên <html>, lưu localStorage "motion", WCAG 2.2.2); giảm chuyển
-     động thì quy tắc chung tắt animation. Cả hai trường hợp gói ở opacity 0, còn lại lưới tĩnh. */
+     động và điện thoại (< 40rem): không có gì chạy. */
 .page-net {
   position: fixed;
   inset: 0;
@@ -695,84 +1565,13 @@ html:not(.js) .js-only {
   background-size: 64px 64px;
   background-position: -1px -1px;
 }
-.pkt {
-  position: absolute;
-  top: calc(64px * var(--r) - 1px);
-  left: 0;
-  display: block;
-  width: 96px;
-  height: 1px;
-  opacity: 0;
-  background: linear-gradient(90deg, transparent, var(--packet));
-}
-.pkt::after {
-  content: "";
-  position: absolute;
-  right: -1px;
-  top: -1px;
-  width: 3px;
-  height: 3px;
-  border-radius: 9999px;
-  background: var(--packet);
-}
-/* làn (hàng --r, bội 64px) và nhịp từng gói */
-.page-net .pkt:nth-child(1) {
-  --r: 2;
-  --t: 11s;
-  --d: -2s;
-}
-.page-net .pkt:nth-child(2) {
-  --r: 5;
-  --t: 14s;
-  --d: -9s;
-}
-.page-net .pkt:nth-child(3) {
-  --r: 8;
-  --t: 12s;
-  --d: -4s;
-}
-.page-net .pkt:nth-child(4) {
-  --r: 11;
-  --t: 10s;
-  --d: -6.5s;
-}
-@media (prefers-reduced-motion: no-preference) and (min-width: 40rem) {
-  .pkt {
-    will-change: transform, opacity;
-    animation: pkt-run var(--t) linear var(--d) infinite;
-  }
-  [data-motion="off"] .pkt {
-    animation: none;
-    will-change: auto;
-  }
-}
-@media (max-width: 39.999rem) {
-  .pkt {
-    display: none;
-  }
-}
-@keyframes pkt-run {
-  0% {
-    transform: translateX(-96px);
-    opacity: 0;
-  }
-  12%,
-  85% {
-    opacity: 0.5;
-  }
-  100% {
-    transform: translateX(100cqw);
-    opacity: 0;
-  }
-}
-
-/* Nút dừng nền chuyển động (Header): chỉ hiện khi trang có gói tin đang chạy được (có JS, từ 40rem, không bật
+/* Nút dừng nền chuyển động (Header): chỉ hiện khi trang có thành phố "sống" (có JS, từ 40rem, không bật
    giảm chuyển động); biểu tượng: đang chạy thì "pause", đã dừng thì "play" */
 .motion-toggle {
   display: none;
 }
 @media (prefers-reduced-motion: no-preference) and (min-width: 40rem) {
-  html.js:has(.page-net .pkt) .motion-toggle {
+  html.js:has(.city-fx) .motion-toggle {
     display: grid;
   }
 }
@@ -835,7 +1634,9 @@ html:not(.js) .js-only {
   inset: -1px;
   z-index: -1;
   border-radius: inherit;
-  border: 1px solid var(--border-strong);
+  /* phong cách máy: viền màu nhấn + quầng tĩnh, chỉ đổi opacity của cả lớp */
+  border: 1px solid var(--accent);
+  box-shadow: 0 0 24px -10px var(--accent);
   background: var(--surface-2);
   opacity: 0;
   transition: opacity var(--m-out) var(--m-ease);
@@ -847,18 +1648,18 @@ html:not(.js) .js-only {
   transition-duration: var(--m-in);
 }
 .bento-media {
-  border-radius: 7px 7px 0 0;
+  border-radius: 2px 2px 0 0;
 }
 /* Ô ngang "feature" từ lg: ảnh bên trái */
 @media (min-width: 64rem) {
   .bento-media.lg\:h-full {
-    border-radius: 7px 0 0 7px;
+    border-radius: 2px 0 0 2px;
   }
 }
 /* "tile" nằm ngang: ảnh lùi vào trong ô, bo đủ bốn góc */
 @media (min-width: 40rem) and (max-width: 47.999rem) {
   .bento-media:not(.lg\:h-full) {
-    border-radius: 6px;
+    border-radius: 2px;
   }
 }
 
@@ -891,7 +1692,7 @@ html:not(.js) .js-only {
     left: calc(10rem - 4px);
     width: 9px;
     height: 9px;
-    border-radius: 9999px;
+    border-radius: 1px;
     background: var(--bg);
     border: 1px solid var(--border-strong);
   }
@@ -924,11 +1725,11 @@ main:has(> .band-ink:last-child) + footer {
   border-block: 1px solid var(--border);
 }
 .band-ink {
-  --bg: #0f1013;
-  --surface: #15161a;
-  --surface-2: #1c1d22;
-  --text: #e8e9ec;
-  --muted: #8f939c;
+  --bg: #0a0d12;
+  --surface: #10141b;
+  --surface-2: #161b23;
+  --text: #e8ebf0;
+  --muted: #8f98a7;
   --border: rgb(255 255 255 / 0.09);
   --border-strong: rgb(255 255 255 / 0.18);
   --accent: #5ad1a0;
@@ -991,7 +1792,7 @@ main:has(> .band-ink:last-child) + footer {
 /* Câu dẫn và hai cột bên dưới trải hết bề ngang khung nội dung: sát mép trái lẫn mép phải,
    thẳng với đường kẻ tiêu đề mục và các mục khác */
 .prose.about-cols > p:first-child {
-  font-family: var(--font-display);
+  font-family: var(--font-sans);
   font-size: 1.35rem;
   font-weight: 500;
   letter-spacing: -0.015em;

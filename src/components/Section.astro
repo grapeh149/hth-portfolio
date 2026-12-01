@@ -1,37 +1,65 @@
 ---
 /*
- * Một mục của trang. Hàng tiêu đề: số mục (mono, màu nhấn) + tiêu đề (.title), một đường kẻ mảnh chạy tới
- * link phụ bên phải. Đường kẻ nối tiêu đề với hành động thay cho kẻ ngang trên đầu mỗi mục, nên các mục
- * tách nhau bằng khoảng trắng và trang có nhịp hơn.
- * slot "action": link phụ (VD "Xem tất cả →").
+ * Một mục của trang, dạng module máy (phong cách máy v2, 2026-12-01): khung viền cắt góc, thanh tiêu đề
+ * trên cùng (đèn LED + [01] + tiêu đề viết hoa, mã module bên phải hoặc link phụ), nội dung bên dưới.
+ * slot "action": link phụ (VD "Xem tất cả →"), nằm ở mép phải thanh tiêu đề.
  */
 interface Props {
   index?: string;
   title: string;
   id: string;
+  /** Trang trong (VD Skills ở Experience): hàng tiêu đề + đường kẻ, không khung panel, cho đồng bộ với danh sách phẳng */
+  plain?: boolean;
   class?: string;
 }
 
-const { index, title, id, class: className } = Astro.props;
+const { index, title, id, plain = false, class: className } = Astro.props;
 ---
 
-<section class:list={["py-10 sm:py-14", className]} aria-labelledby={id}>
-  <header class="mb-7 flex items-center justify-between gap-4 sm:mb-9">
-    <h2 id={id} class="flex min-w-0 items-baseline gap-3 sm:shrink-0">
-      {index && <span class="font-mono text-xs text-accent">{index}</span>}
-      <span class="title text-[1.45rem] leading-none sm:text-[1.7rem]">
+{plain ? (
+  <section class:list={["py-10 sm:py-14", className]} aria-labelledby={id}>
+    <header class="mb-7 flex items-center gap-4 sm:mb-9">
+      <h2
+        id={id}
+        class="title shrink-0 text-[1.3rem] tracking-[0.06em] uppercase sm:text-[1.5rem]"
+      >
         {title}
-      </span>
-    </h2>
-    <span
-      class="hidden h-px flex-1 bg-border sm:block"
-      aria-hidden="true"
-    ></span>
-    {Astro.slots.has("action") && (
-      <div class="shrink-0">
-        <slot name="action" />
+      </h2>
+      <span
+        class="hidden h-px flex-1 bg-border sm:block"
+        aria-hidden="true"
+      ></span>
+    </header>
+    <slot />
+  </section>
+) : (
+  <section class:list={["py-6 sm:py-8", className]} aria-labelledby={id}>
+    <div class="panel">
+      <header class="panel-head">
+        <h2 id={id} class="flex min-w-0 items-center gap-3">
+          <span class="status-dot shrink-0" aria-hidden="true"></span>
+          {index && (
+            <span class="sec-idx font-mono text-xs text-accent">{index}</span>
+          )}
+          <span class="panel-title truncate">{title}</span>
+        </h2>
+        <span class="panel-line" aria-hidden="true"></span>
+        {Astro.slots.has("action") ? (
+          <div class="shrink-0">
+            <slot name="action" />
+          </div>
+        ) : (
+          index && (
+            <span class="panel-code" aria-hidden="true">
+              <span class="barcode"></span>
+              MOD.{index}
+            </span>
+          )
+        )}
+      </header>
+      <div class="panel-body">
+        <slot />
       </div>
-    )}
-  </header>
-  <slot />
-</section>
+    </div>
+  </section>
+)}

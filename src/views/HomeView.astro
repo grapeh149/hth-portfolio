@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
+import CitySkyline from "@/components/CitySkyline.astro";
 import Icon from "@/components/Icon.astro";
 import ProjectCard from "@/components/ProjectCard.astro";
 import ExperienceItem from "@/components/ExperienceItem.astro";
@@ -30,6 +31,8 @@ const currentJob = experience.find((e) => !e.data.end);
 const cvFileName = profile.cv?.split("/").pop();
 // "+84 902 650 802" -> "+84902650802" cho link tel:
 const telHref = profile.phone?.replace(/[^+\d]/g, "");
+// Mã build thật (CI truyền PUBLIC_COMMIT_SHA, giống <meta name="build-sha">) cho dải HUD dưới hero
+const buildSha = (import.meta.env.PUBLIC_COMMIT_SHA || "local").slice(0, 7);
 const jsonLd = profilePage(profile, {
   url: new URL(localePath(lang, "/"), Astro.site).href,
   lang,
@@ -38,20 +41,31 @@ const jsonLd = profilePage(profile, {
 ---
 
 <BaseLayout lang={lang} jsonLd={jsonLd}>
-  <!-- Nền động toàn trang: lưới 64px cố định sau nội dung + gói tin chạy trên đường kẻ.
-       Làn, nhịp từng gói và cách tối ưu ở global.css (mục "Chuyển động", .page-net). -->
+  <!-- Nền trang chủ: lưới 64px cố định sau nội dung + thành phố cyberpunk "sống" (global.css, .page-net) -->
   <div class="page-net" aria-hidden="true">
-    <span class="pkt"></span>
-    <span class="pkt"></span>
-    <span class="pkt"></span>
-    <span class="pkt"></span>
+    <CitySkyline alive />
   </div>
 
   <!-- Hero: ai, làm gì, ở đâu, liên hệ. Cột phải chỉ có định hướng.
        Tên và câu giới thiệu (ứng viên LCP) không animate; phần phụ hiện lần lượt (.hero-in). -->
   <section class="hero-bg">
+    <!-- Trang trí máy: thước đo hai mép (từ lg), tia quét chạy dọc hero (dừng khi hero khuất / bấm dừng) -->
+    <div class="hud-ruler hud-ruler-l" aria-hidden="true"></div>
+    <div class="hud-ruler hud-ruler-r" aria-hidden="true"></div>
+    <div class="hero-scan" aria-hidden="true">
+      <span></span>
+    </div>
     <div class="container-page pt-12 pb-14 sm:pt-20 sm:pb-20">
-      <div class="grid grid-cols-1 gap-10 md:grid-cols-[1fr_15rem] md:gap-16">
+      <!-- Thanh HUD (trang trí, phong cách máy): dòng lệnh khởi động gõ ra một lần, đèn trạng thái -->
+      <div class="hud-bar hero-in" aria-hidden="true">
+        <span class="boot">sys://hth &gt; init profile</span>
+        <span class="boot-cursor"></span>
+        <span class="hazard"></span>
+        <span class="hud-bar-line"></span>
+        <span class="status-dot"></span>
+        <span>online</span>
+      </div>
+      <div class="hud-frame grid grid-cols-1 gap-10 md:grid-cols-[1fr_15rem] md:gap-16">
         <div>
           <p class="hero-in flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs tracking-wide uppercase">
             <span class="text-accent">{profile.role}</span>
@@ -61,7 +75,10 @@ const jsonLd = profilePage(profile, {
               {profile.location}
             </span>
           </p>
-          <h1 class="display mt-4 text-[2.75rem] sm:text-[3.75rem]">
+          <h1
+            class="display hero-name glitch mt-4 text-[2.6rem] sm:text-[4.1rem]"
+            data-text={profile.name}
+          >
             {profile.name}
           </h1>
           <p class="mt-5 max-w-[34rem] text-[1.2rem] leading-snug tracking-[-0.01em] text-pretty text-text/85 sm:text-[1.4rem]">
@@ -105,7 +122,9 @@ const jsonLd = profilePage(profile, {
                 class="btn btn-primary min-w-0"
               >
                 <Icon name="mail" class="size-3.5 shrink-0" />
-                <span class="truncate">{profile.email}</span>
+                <span class="truncate normal-case tracking-normal">
+                  {profile.email}
+                </span>
               </a>
             )}
             {profile.cv && (
@@ -145,15 +164,12 @@ const jsonLd = profilePage(profile, {
         </div>
 
         {profile.focus.length > 0 && (
-          <aside
-            class="hero-in self-center border-l border-border pl-6"
-            style="--d:200ms"
-          >
-            <h2 class="eyebrow">{t("home.focus")}</h2>
-            <ol class="mt-4 space-y-2.5 text-sm">
+          <aside class="focus-panel hero-in self-center" style="--d:200ms">
+            <h2 class="focus-head">{t("home.focus")}</h2>
+            <ol class="space-y-2.5 px-4 py-4 text-sm">
               {profile.focus.map((f, i) => (
                 <li class="flex items-baseline gap-3">
-                  <span class="font-mono text-[0.7rem] text-accent">
+                  <span class="sec-idx font-mono text-[0.7rem] text-accent">
                     {String(i + 1).padStart(2, "0")}
                   </span>
                   {f}
@@ -162,6 +178,17 @@ const jsonLd = profilePage(profile, {
             </ol>
           </aside>
         )}
+      </div>
+      <!-- Dải HUD dưới hero: toạ độ trung tâm TP.HCM và múi giờ (trang trí, aria-hidden) -->
+      <div
+        class="hud-bar hud-foot hero-in"
+        style="--d:240ms"
+        aria-hidden="true"
+      >
+        <span>10.78°N 106.70°E</span>
+        <span class="hud-bar-line"></span>
+        <span class="hidden sm:inline">build {buildSha}</span>
+        <span>UTC+7</span>
       </div>
     </div>
   </section>
@@ -238,7 +265,9 @@ const jsonLd = profilePage(profile, {
                   class="btn btn-primary min-w-0"
                 >
                   <Icon name="mail" class="size-3.5 shrink-0" />
-                  <span class="truncate">{profile.email}</span>
+                  <span class="truncate normal-case tracking-normal">
+                    {profile.email}
+                  </span>
                 </a>
               )}
               {profile.cv && (
@@ -277,3 +306,13 @@ const jsonLd = profilePage(profile, {
     </div>
   </div>
 </BaseLayout>
+
+<script>
+  // Tia quét ở hero: dừng khi hero ra khỏi màn hình (đọc phần dưới thì hero không chạy nữa)
+  const hero = document.querySelector(".hero-bg");
+  if (hero) {
+    new IntersectionObserver(([e]) =>
+      hero.classList.toggle("is-off", !e.isIntersecting),
+    ).observe(hero);
+  }
+</script>

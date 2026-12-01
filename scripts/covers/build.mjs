@@ -18,15 +18,16 @@ const H = 720;
 
 // Token lấy từ src/styles/global.css (màu viền đậm hơn một chút vì ảnh bị thu nhỏ)
 const THEMES = {
+  // Theme tối (2026-12-01): nền ngả xanh lạnh, cùng họ với --bg/--surface trong global.css
   dark: {
-    bg: "#0f1013",
-    panel: "#17181c",
-    panel2: "#1e2025",
+    bg: "#11151c",
+    panel: "#181d26",
+    panel2: "#1f2530",
     line: "rgb(255 255 255 / 0.16)",
     faint: "rgb(255 255 255 / 0.08)",
     dot: "rgb(255 255 255 / 0.05)",
-    text: "#e8e9ec",
-    muted: "#9a9ea7",
+    text: "#e8ebf0",
+    muted: "#9aa3b2",
     accent: "#5ad1a0",
     soft: "rgb(90 209 160 / 0.14)",
     onAccent: "#05130d",
@@ -34,21 +35,22 @@ const THEMES = {
     warnSoft: "rgb(232 183 90 / 0.14)",
     neutral: "#5d626c",
   },
+  // Theme sáng "blueprint" (2026-12-01): cùng token với [data-theme="light"] trong global.css
   light: {
-    bg: "#ffffff",
-    panel: "#f7f8f9",
-    panel2: "#eef0f2",
-    line: "#c9cdd3",
-    faint: "#e2e4e8",
-    dot: "rgb(15 16 18 / 0.06)",
-    text: "#0f1012",
-    muted: "#5b606a",
+    bg: "#f8fbfd",
+    panel: "#eef3f8",
+    panel2: "#e3ebf3",
+    line: "#a8bccf",
+    faint: "#cdd9e5",
+    dot: "rgb(28 78 140 / 0.08)",
+    text: "#0b1d30",
+    muted: "#4a5d72",
     accent: "#0a6a4f",
-    soft: "#dcefe7",
+    soft: "#d5ebe2",
     onAccent: "#ffffff",
-    warn: "#8a5a00",
-    warnSoft: "#f6ead0",
-    neutral: "#a3a8b1",
+    warn: "#845500",
+    warnSoft: "#f3e6cb",
+    neutral: "#9aaabb",
   },
 };
 
@@ -256,7 +258,7 @@ const covers = {
     s += text(x0 + 24, 514, "about 20 minutes", {
       size: 24,
       weight: 600,
-      fill: theme === "dark" ? "#ffffff" : "#0f1012",
+      fill: theme === "dark" ? "#ffffff" : "#0b1d30",
     });
     s += text(x0 + 5 * k + 20, 602, "about 5 minutes", {
       weight: 650,

@@ -1,0 +1,230 @@
+---
+/*
+ * Đường chân trời thành phố cyberpunk ở mép dưới nền (.page-net), 2026-12-01.
+ * SVG tạo lúc build, không JS: hai lớp nhà (xa, gần) có tầng thu nhỏ trên nóc, cửa sổ sáng rải ngẫu nhiên theo
+ * một hạt giống cố định (lần build nào cũng ra cùng một hình), ăng-ten có đèn, biển neon dọc, quầng sáng
+ * đường chân trời. Màu lấy từ token CSS (.city-* trong global.css): theme tối là khối nhà tối + đèn neon,
+ * blueprint là nét viền mực xanh như bản vẽ kiến trúc. Cửa sổ cùng màu gộp thành một <path> để HTML nhỏ.
+ *
+ * alive (chỉ trang chủ, nơi có nút dừng chuyển động): thành phố "sống", thêm 2 đèn rọi trời quét qua lại sau dãy nhà. Hoạt ảnh BÊN TRONG SVG không chạy trên
+ * compositor (Chrome vẽ lại cả lớp mỗi khung), nên phần chuyển động tách ra:
+ *   - 3 lớp SVG phủ cùng khung hình với thành phố, mỗi lớp chỉ đổi opacity của CẢ lớp: đèn ăng-ten nháy,
+ *     hai nhóm cửa sổ bật/tắt lệch nhịp (một nhóm kèm biển neon chập chờn);
+ *   - 3 xe bay là <span> trượt ngang bằng transform.
+ * Không alive: mọi thứ vẽ tĩnh trong một SVG (hiện chưa trang nào dùng; nền chỉ có ở trang chủ).
+ */
+interface Props {
+  alive?: boolean;
+}
+const { alive = false } = Astro.props;
+
+// PRNG mulberry32: cùng hạt giống -> cùng thành phố
+function rng(seed: number) {
+  return () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const W = 1600;
+const H = 300;
+const r = rng(1409);
+const between = (a: number, b: number) => a + r() * (b - a);
+const round = (n: number) => Math.round(n);
+
+type Layer = "far" | "near";
+type Tone = "pale" | "cyan" | "magenta" | "green";
+const tones: Tone[] = ["pale", "cyan", "magenta", "green"];
+const emptyTones = (): Record<Tone, string> => ({
+  pale: "",
+  cyan: "",
+  magenta: "",
+  green: "",
+});
+const buildings: Record<Layer, string> = { far: "", near: "" };
+const windows: Record<Layer, Record<Tone, string>> = {
+  far: emptyTones(),
+  near: emptyTones(),
+};
+// cửa sổ bật/tắt: nhóm A (trắng + cyan), nhóm B (trắng + magenta)
+const blink = { a: emptyTones(), b: emptyTones() };
+let antennas = "";
+const beacons: [number, number][] = [];
+const neon: Record<"cyan" | "magenta", string> = { cyan: "", magenta: "" };
+let neonFlicker = ""; // một biển neon chập chờn (nhóm B)
+
+const tone = (): Tone => {
+  const x = r();
+  return x < 0.6 ? "pale" : x < 0.84 ? "cyan" : x < 0.94 ? "magenta" : "green";
+};
+const rect = (x: number, y: number, w: number, h: number) =>
+  `M${x} ${y}h${w}v${h}h-${w}z`;
+
+function layer(
+  name: Layer,
+  o: {
+    w: [number, number];
+    h: [number, number];
+    gap: number;
+    lit: number;
+    win: [number, number];
+    step: [number, number];
+  },
+) {
+  let x = -20;
+  while (x < W + 20) {
+    const w = round(between(...o.w));
+    const h = round(between(...o.h));
+    const y = H - h;
+    buildings[name] += `M${x} ${H}V${y}h${w}V${H}z`;
+    // tầng thu nhỏ trên nóc
+    if (r() < 0.35) {
+      const sw = round(w * between(0.3, 0.6));
+      const sh = round(between(8, 26));
+      const sx = x + round((w - sw) / 2);
+      buildings[name] += `M${sx} ${y}V${y - sh}h${sw}V${y}z`;
+      if (name === "far" && r() < 0.6) {
+        const ah = round(between(12, 34));
+        const ax = sx + round(sw / 2);
+        antennas += `M${ax} ${y - sh}v-${ah}`;
+        beacons.push([ax, y - sh - ah]);
+      }
+    }
+    // cửa sổ: sáng tĩnh, hoặc (nhà gần) thuộc nhóm bật/tắt
+    for (let wy = y + 8; wy < H - 6; wy += o.step[1]) {
+      for (let wx = x + 5; wx < x + w - 5; wx += o.step[0]) {
+        const d = rect(wx, wy, o.win[0], o.win[1]);
+        const roll = r();
+        if (roll < o.lit) windows[name][tone()] += d;
+        else if (name === "near" && roll < o.lit + 0.035) {
+          const g = r() < 0.5 ? "a" : "b";
+          const t: Tone = r() < 0.6 ? "pale" : g === "a" ? "cyan" : "magenta";
+          blink[g][t] += d;
+        }
+      }
+    }
+    // biển neon dọc trên mặt nhà gần
+    if (name === "near" && w > 60 && r() < 0.28) {
+      const nh = round(between(22, 54));
+      const nx = x + round(w * between(0.15, 0.75));
+      const ny = y + round(between(10, 30));
+      const d = rect(nx, ny, 3, nh);
+      if (!neonFlicker && r() < 0.5) neonFlicker = d;
+      else neon[r() < 0.5 ? "cyan" : "magenta"] += d;
+    }
+    x += w + round(between(0, o.gap));
+  }
+}
+
+layer("far", {
+  w: [26, 64],
+  h: [110, 250],
+  gap: 6,
+  lit: 0.07,
+  win: [2, 3],
+  step: [7, 9],
+});
+layer("near", {
+  w: [48, 120],
+  h: [40, 150],
+  gap: 16,
+  lit: 0.1,
+  win: [3, 4],
+  step: [9, 11],
+});
+
+const view = `0 0 ${W} ${H}`;
+---
+
+<!-- Khung phủ cả .page-net; xe bay dùng cqw/cqh của .page-net -->
+<div class="city-wrap">
+  {alive && (
+    <>
+      <div class="searchlight searchlight-1"></div>
+      <div class="searchlight searchlight-2"></div>
+    </>
+  )}
+  <svg
+    class="city"
+    viewBox={view}
+    preserveAspectRatio="xMidYMax slice"
+    aria-hidden="true"
+    focusable="false"
+  >
+    <defs>
+      <linearGradient id="city-haze" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="var(--city-haze)" stop-opacity="0"></stop>
+        <stop offset="1" stop-color="var(--city-haze)" stop-opacity="1"></stop>
+      </linearGradient>
+    </defs>
+    <rect class="city-haze" x="0" y="60" width={W} height={H - 60}></rect>
+    <g class="city-layer-far">
+      <path class="city-bld" d={buildings.far}></path>
+      <path class="city-antenna" d={antennas}></path>
+      {!alive &&
+        beacons.map(([cx, cy]) => (
+          <circle class="city-beacon" cx={cx} cy={cy} r="1.6" />
+        ))}
+      {tones.map((t) => (
+        <path class={`city-win city-win-${t}`} d={windows.far[t]} />
+      ))}
+    </g>
+    <g class="city-layer-near">
+      <path class="city-bld" d={buildings.near}></path>
+      {tones.map((t) => (
+        <path class={`city-win city-win-${t}`} d={windows.near[t]} />
+      ))}
+      {!alive &&
+        tones.map((t) => (
+          <path class={`city-win city-win-${t}`} d={blink.a[t] + blink.b[t]} />
+        ))}
+      <path class="city-neon city-neon-cyan" d={neon.cyan}></path>
+      <path class="city-neon city-neon-magenta" d={neon.magenta}></path>
+      {!alive && <path class="city-neon city-neon-magenta" d={neonFlicker} />}
+    </g>
+  </svg>
+
+  {alive && (
+    <>
+      <svg
+        class="city city-fx city-fx-beacon"
+        viewBox={view}
+        preserveAspectRatio="xMidYMax slice"
+        aria-hidden="true"
+        focusable="false"
+      >
+        {beacons.map(([cx, cy]) => (
+          <circle class="city-beacon" cx={cx} cy={cy} r="1.8" />
+        ))}
+      </svg>
+      <svg
+        class="city city-fx city-fx-a"
+        viewBox={view}
+        preserveAspectRatio="xMidYMax slice"
+        aria-hidden="true"
+        focusable="false"
+      >
+        {tones.map((t) => (
+          <path class={`city-win city-win-${t}`} d={blink.a[t]} />
+        ))}
+      </svg>
+      <svg
+        class="city city-fx city-fx-b"
+        viewBox={view}
+        preserveAspectRatio="xMidYMax slice"
+        aria-hidden="true"
+        focusable="false"
+      >
+        {tones.map((t) => (
+          <path class={`city-win city-win-${t}`} d={blink.b[t]} />
+        ))}
+        <path class="city-neon city-neon-magenta" d={neonFlicker}></path>
+      </svg>
+      <span class="car car-1"></span>
+      <span class="car car-2"></span>
+      <span class="car car-3"></span>
+    </>
+  )}
+</div>

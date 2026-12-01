@@ -18,8 +18,6 @@ const experience = await getExperience(lang);
 ---
 
 <BaseLayout lang={lang} title={t("exp.title")} description={t("exp.intro")}>
-  <!-- Lưới 64px tĩnh sau nội dung, cùng lưới với nền động trang chủ nhưng không có gói tin -->
-  <div class="page-net" aria-hidden="true"></div>
   <div class="container-page">
     <PageHeader label="experience" title={t("exp.title")}>
       <p>{t("exp.intro")}</p>
@@ -32,7 +30,7 @@ const experience = await getExperience(lang);
     </div>
 
     {profile.skills.length > 0 && (
-      <Section title={t("home.skills")} id="skills" class="mt-12">
+      <Section title={t("home.skills")} id="skills" class="mt-12" plain>
         <SkillGrid skills={profile.skills} />
       </Section>
     )}

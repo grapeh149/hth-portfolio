@@ -4,11 +4,14 @@ import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
 import BackToTop from "@/components/BackToTop.astro";
 // Font cần cho phần nhìn thấy đầu tiên: tải sớm (preload) để chữ không bị thay font giữa chừng làm xô trang (CLS).
-// Tiếng Việt cần thêm bộ ký tự vietnamese (ă, đ, ơ, ư, dấu thanh) của cả hai font (Inter, JetBrains Mono).
+// Tiếng Việt cần thêm bộ ký tự vietnamese (ă, đ, ơ, ư, dấu thanh) của cả ba font (Inter, JetBrains Mono, Chakra Petch).
 import interLatin from "@fontsource-variable/inter/files/inter-latin-opsz-normal.woff2?url";
 import interVi from "@fontsource-variable/inter/files/inter-vietnamese-opsz-normal.woff2?url";
 import monoLatin from "@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2?url";
 import monoVi from "@fontsource-variable/jetbrains-mono/files/jetbrains-mono-vietnamese-wght-normal.woff2?url";
+// Font tiêu đề kiểu máy (Chakra Petch 600, chỉ một độ đậm)
+import displayLatin from "@fontsource/chakra-petch/files/chakra-petch-latin-600-normal.woff2?url";
+import displayVi from "@fontsource/chakra-petch/files/chakra-petch-vietnamese-600-normal.woff2?url";
 import { getProfile } from "@/lib/content";
 import { THEME_INIT_SCRIPT } from "@/lib/theme-init.mjs";
 import { SPECULATION_RULES } from "@/lib/speculation-rules.mjs";
@@ -84,19 +87,16 @@ const alternates = (Object.keys(languages) as Lang[]).map((l) => ({
     )}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="sitemap" href="/sitemap-index.xml" />
-    {[interLatin, monoLatin, ...(lang === "vi" ? [interVi, monoVi] : [])].map(
-      (href) => (
-        <link
-          rel="preload"
-          as="font"
-          type="font/woff2"
-          href={href}
-          crossorigin
-        />
-      ),
-    )}
+    {[
+      interLatin,
+      monoLatin,
+      displayLatin,
+      ...(lang === "vi" ? [interVi, monoVi, displayVi] : []),
+    ].map((href) => (
+      <link rel="preload" as="font" type="font/woff2" href={href} crossorigin />
+    ))}
     <!-- Màu thanh trình duyệt trên điện thoại = --bg của theme tối (mặc định). Meta không đọc được biến CSS. -->
-    <meta name="theme-color" content="#0b0c0e" />
+    <meta name="theme-color" content="#0e1117" />
 
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content={siteName} />
