@@ -88,6 +88,17 @@ const isActive = (href: string) =>
       </a>
       <button
         type="button"
+        id="motion-toggle"
+        class="motion-toggle size-11 place-items-center sm:size-8 rounded-md border border-transparent text-muted transition-colors hover:border-border hover:bg-surface hover:text-text"
+        aria-label={t("motion.toggle")}
+        title={t("motion.toggle")}
+        aria-pressed="false"
+      >
+        <Icon name="pause" class="motion-icon-pause size-4" />
+        <Icon name="play" class="motion-icon-play size-4" />
+      </button>
+      <button
+        type="button"
         id="theme-toggle"
         class="theme-toggle grid size-11 place-items-center sm:size-8 rounded-md border border-transparent text-muted transition-colors hover:border-border hover:bg-surface hover:text-text"
         aria-label={t("theme.toggle")}
@@ -101,6 +112,31 @@ const isActive = (href: string) =>
 </header>
 
 <script>
+  // Dừng/chạy nền chuyển động (WCAG 2.2.2): theme-init.mjs đã gắn data-motion="off" trước lần vẽ đầu nếu
+  // người xem từng chọn dừng; ở đây chỉ đồng bộ aria-pressed và lưu lựa chọn mới.
+  const motion = document.getElementById("motion-toggle");
+  if (motion) {
+    const root = document.documentElement;
+    const sync = () =>
+      motion.setAttribute(
+        "aria-pressed",
+        String(root.dataset.motion === "off"),
+      );
+    sync();
+    motion.addEventListener("click", () => {
+      const off = root.dataset.motion !== "off";
+      if (off) root.dataset.motion = "off";
+      else delete root.dataset.motion;
+      sync();
+      try {
+        if (off) localStorage.setItem("motion", "off");
+        else localStorage.removeItem("motion");
+      } catch {
+        /* chế độ riêng tư: bỏ qua */
+      }
+    });
+  }
+
   const btn = document.getElementById("theme-toggle");
   btn?.addEventListener("click", () => {
     const root = document.documentElement;

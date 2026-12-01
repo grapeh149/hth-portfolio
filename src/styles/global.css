@@ -36,6 +36,7 @@
   --dot: rgb(255 255 255 / 0.06);
   --grid-line: rgb(255 255 255 / 0.045);
   --glow: rgb(90 209 160 / 0.07);
+  --packet: #5ad1a0; /* gói tin của nền động (.page-net) */
   color-scheme: dark;
 }
 
@@ -62,6 +63,8 @@
   --dot: rgb(15 16 18 / 0.09);
   --grid-line: rgb(15 16 18 / 0.04);
   --glow: rgb(10 106 79 / 0.06);
+  /* xanh tươi hơn --accent: vạch 1px mờ 50% bằng --accent (#0a6a4f) trên nền sáng trông thành xám */
+  --packet: #1fa77a;
   color-scheme: light;
 }
 
@@ -455,6 +458,7 @@ html:not(.js) .js-only {
   --m-press: 90ms; /* nhấn */
   --m-card: 180ms; /* thẻ nhấc lên */
   --m-panel: 200ms; /* lớp phủ hiện ra: nút lên đầu trang, hoà mờ đổi theme */
+  --m-trace: 420ms; /* vạch màu nhấn chạy dọc viền trên ô Bento khi rê chuột */
   --m-ease: cubic-bezier(0.2, 0.8, 0.2, 1); /* giảm tốc, không vượt mốc */
   --m-ease-enter: cubic-bezier(0.22, 1, 0.36, 1); /* hero vào lúc tải */
 }
@@ -644,34 +648,178 @@ html:not(.js) .js-only {
   @apply -my-3 inline-flex items-center gap-1.5 py-3 text-sm text-muted hover:text-text sm:my-0 sm:py-0;
 }
 
-/* Hero trang chủ: lưới kẻ mảnh 64px mờ dần về các phía, cộng một quầng màu nhấn rất nhạt phía trên phải.
-   Nền tĩnh (gradient), vẽ một lần, không animate. */
+/* Hero trang chủ: một quầng màu nhấn rất nhạt phía trên phải (tĩnh). Lưới kẻ 64px nằm ở .page-net
+   (cố định sau cả trang chủ, có gói tin chạy), không vẽ lại ở đây để hai lưới không lệch nhau khi cuộn. */
 .hero-bg {
   position: relative;
   isolation: isolate;
   overflow: hidden;
   border-bottom: 1px solid var(--border);
 }
-.hero-bg::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background-image:
-    linear-gradient(var(--grid-line) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
-  background-size: 64px 64px;
-  background-position: -1px -1px;
-  mask-image: radial-gradient(ellipse 70% 90% at 70% 0%, #000 10%, transparent 70%);
-  pointer-events: none;
-}
 .hero-bg::after {
   content: "";
   position: absolute;
   inset: 0;
   z-index: -2;
-  background: radial-gradient(40rem 22rem at 80% -6rem, var(--glow), transparent 70%);
+  background: radial-gradient(
+    40rem 22rem at 80% -6rem,
+    var(--glow),
+    transparent 70%
+  );
   pointer-events: none;
+}
+
+/* Nền động toàn trang (trang chủ; chủ site chọn ngày 2026-12-01 sau khi xem Theme Lab): lưới 64px cố định
+   sau nội dung, 4 "gói tin" (vạch 96px + chấm đầu) chạy ngang trên đường kẻ, trải đều theo chiều cao màn hình.
+   Trang Projects, Experience dùng cùng lưới nhưng tĩnh (.page-net không có gói). Cách giữ cho mượt:
+   - Chỉ animate transform + opacity: chạy trên compositor, luồng chính (JS, layout, cuộn) không phải làm gì.
+   - KHÔNG đặt mask-image/filter lên lớp có gói tin: mask buộc compositor ghép lại cả lớp mỗi khung
+     (đo ở Theme Lab: compositor 178 -> 31 ms/giây khi bỏ mask). Gói tự mờ vào/ra bằng opacity trong keyframes.
+   - Không có gói chạy dọc: 2 gói dọc làm compositor tốn gần gấp đôi (đo 2026-12-01, Chrome headless 1440px:
+     140 -> 78 ms/giây khi bỏ), vì gói dọc cắt qua toàn bộ nội dung phía trên, kể cả header dính.
+   - contain: strict + position: fixed: lớp riêng cỡ màn hình, không vẽ lại khi cuộn, không ảnh hưởng layout.
+   - Độ trễ âm: lúc tải trang các gói đã đang chạy, không có cảnh "bắt đầu".
+   - Điện thoại (< 40rem): chỉ lưới tĩnh (màn hẹp thì gói nào cũng chạy sau chữ, lại tốn pin).
+   - Dừng: nút trong Header (data-motion="off" trên <html>, lưu localStorage "motion", WCAG 2.2.2); giảm chuyển
+     động thì quy tắc chung tắt animation. Cả hai trường hợp gói ở opacity 0, còn lại lưới tĩnh. */
+.page-net {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  contain: strict;
+  container-type: size;
+  background-image:
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: 64px 64px;
+  background-position: -1px -1px;
+}
+.pkt {
+  position: absolute;
+  top: calc(64px * var(--r) - 1px);
+  left: 0;
+  display: block;
+  width: 96px;
+  height: 1px;
+  opacity: 0;
+  background: linear-gradient(90deg, transparent, var(--packet));
+}
+.pkt::after {
+  content: "";
+  position: absolute;
+  right: -1px;
+  top: -1px;
+  width: 3px;
+  height: 3px;
+  border-radius: 9999px;
+  background: var(--packet);
+}
+/* làn (hàng --r, bội 64px) và nhịp từng gói */
+.page-net .pkt:nth-child(1) {
+  --r: 2;
+  --t: 11s;
+  --d: -2s;
+}
+.page-net .pkt:nth-child(2) {
+  --r: 5;
+  --t: 14s;
+  --d: -9s;
+}
+.page-net .pkt:nth-child(3) {
+  --r: 8;
+  --t: 12s;
+  --d: -4s;
+}
+.page-net .pkt:nth-child(4) {
+  --r: 11;
+  --t: 10s;
+  --d: -6.5s;
+}
+@media (prefers-reduced-motion: no-preference) and (min-width: 40rem) {
+  .pkt {
+    will-change: transform, opacity;
+    animation: pkt-run var(--t) linear var(--d) infinite;
+  }
+  [data-motion="off"] .pkt {
+    animation: none;
+    will-change: auto;
+  }
+}
+@media (max-width: 39.999rem) {
+  .pkt {
+    display: none;
+  }
+}
+@keyframes pkt-run {
+  0% {
+    transform: translateX(-96px);
+    opacity: 0;
+  }
+  12%,
+  85% {
+    opacity: 0.5;
+  }
+  100% {
+    transform: translateX(100cqw);
+    opacity: 0;
+  }
+}
+
+/* Nút dừng nền chuyển động (Header): chỉ hiện khi trang có gói tin đang chạy được (có JS, từ 40rem, không bật
+   giảm chuyển động); biểu tượng: đang chạy thì "pause", đã dừng thì "play" */
+.motion-toggle {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) and (min-width: 40rem) {
+  html.js:has(.page-net .pkt) .motion-toggle {
+    display: grid;
+  }
+}
+.motion-icon-play,
+[data-motion="off"] .motion-icon-pause {
+  display: none;
+}
+[data-motion="off"] .motion-icon-play {
+  display: block;
+}
+
+/* Ô Bento: rê chuột (hoặc focus bàn phím) thì một vạch màu nhấn chạy dọc viền trên, như gói tin của nền;
+   rời chuột thì thu về. Chỉ scale + opacity, chừa 8px hai đầu để không đè góc bo. */
+.bento-cell::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: 8px;
+  right: 8px;
+  z-index: 1;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--accent) 25%,
+    var(--accent) 75%,
+    transparent
+  );
+  opacity: 0;
+  scale: 0 1;
+  transform-origin: left;
+  transition:
+    opacity var(--m-out) var(--m-ease),
+    scale var(--m-out) var(--m-ease);
+  pointer-events: none;
+}
+.bento-cell:has(a:focus-visible)::before {
+  opacity: 1;
+  scale: 1 1;
+  transition-duration: var(--m-in), var(--m-trace);
+}
+@media (hover: hover) and (pointer: fine) {
+  .bento-cell:hover::before {
+    opacity: 1;
+    scale: 1 1;
+    transition-duration: var(--m-in), var(--m-trace);
+  }
 }
 
 /* Ô Bento (ProjectCard variant tile/feature): hover làm viền sáng lên và nền chữ sáng một bậc, mũi tên trượt;
@@ -788,7 +936,11 @@ main:has(> .band-ink:last-child) + footer {
   --shadow-card: inset 0 1px 0 rgb(255 255 255 / 0.04);
   --dot: rgb(255 255 255 / 0.05);
   background-color: var(--bg);
-  background-image: radial-gradient(circle at 1px 1px, var(--dot) 1px, transparent 0);
+  background-image: radial-gradient(
+    circle at 1px 1px,
+    var(--dot) 1px,
+    transparent 0
+  );
   background-size: 24px 24px;
   border-top: 1px solid var(--border);
   color: var(--text);
@@ -865,7 +1017,6 @@ main:has(> .band-ink:last-child) + footer {
   color: var(--muted);
 }
 
-
 /* Menu: gạch chân chạy ra từ trái khi rê chuột, giữ nguyên ở trang hiện tại */
 .nav-link::after {
   content: "";
@@ -929,4 +1080,3 @@ main:has(> .band-ink:last-child) + footer {
 .prose a[target="_blank"]:hover::after {
   translate: 0.15em -0.15em;
 }
-

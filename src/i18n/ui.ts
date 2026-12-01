@@ -9,6 +9,7 @@ const en = {
   "nav.projects": "Projects",
   "nav.skip": "Skip to content",
   "theme.toggle": "Toggle dark mode",
+  "motion.toggle": "Pause background animation",
   "lang.switch": "Đọc bằng tiếng Việt",
 
   "home.now": "Currently",
@@ -125,6 +126,7 @@ const vi: Record<UIKey, string> = {
   "nav.projects": "Dự án",
   "nav.skip": "Bỏ qua tới nội dung",
   "theme.toggle": "Bật/tắt chế độ tối",
+  "motion.toggle": "Dừng nền chuyển động",
   "lang.switch": "Read in English",
 
   "home.now": "Hiện tại",

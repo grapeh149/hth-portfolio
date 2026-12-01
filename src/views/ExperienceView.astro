@@ -18,6 +18,8 @@ const experience = await getExperience(lang);
 ---
 
 <BaseLayout lang={lang} title={t("exp.title")} description={t("exp.intro")}>
+  <!-- Lưới 64px tĩnh sau nội dung, cùng lưới với nền động trang chủ nhưng không có gói tin -->
+  <div class="page-net" aria-hidden="true"></div>
   <div class="container-page">
     <PageHeader label="experience" title={t("exp.title")}>
       <p>{t("exp.intro")}</p>

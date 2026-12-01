@@ -38,6 +38,15 @@ const jsonLd = profilePage(profile, {
 ---
 
 <BaseLayout lang={lang} jsonLd={jsonLd}>
+  <!-- Nền động toàn trang: lưới 64px cố định sau nội dung + gói tin chạy trên đường kẻ.
+       Làn, nhịp từng gói và cách tối ưu ở global.css (mục "Chuyển động", .page-net). -->
+  <div class="page-net" aria-hidden="true">
+    <span class="pkt"></span>
+    <span class="pkt"></span>
+    <span class="pkt"></span>
+    <span class="pkt"></span>
+  </div>
+
   <!-- Hero: ai, làm gì, ở đâu, liên hệ. Cột phải chỉ có định hướng.
        Tên và câu giới thiệu (ứng viên LCP) không animate; phần phụ hiện lần lượt (.hero-in). -->
   <section class="hero-bg">
