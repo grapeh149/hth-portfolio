@@ -85,7 +85,12 @@ const alternates = (Object.keys(languages) as Lang[]).map((l) => ({
     {!noAlternates && (
       <link rel="alternate" hreflang="x-default" href={alternates[0].href} />
     )}
+    <!-- Favicon: SVG cho tab trình duyệt; PNG 96px (bội số 48) cho Google Search; .ico cho trình duyệt cũ
+         và bot gọi thẳng /favicon.ico; 180px ô đặc cho iPhone (iOS tự bo góc, phần trong suốt thành đen) -->
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-96.png" sizes="96x96" type="image/png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="sitemap" href="/sitemap-index.xml" />
     {[
       interLatin,

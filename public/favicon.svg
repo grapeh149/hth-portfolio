@@ -1,9 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <style>
-    rect { fill: #0c0e0d; }
-    path { stroke: #4fd1a5; }
-    @media (prefers-color-scheme: dark) { rect { fill: #e7e9e6; } path { stroke: #0b7356; } }
-  </style>
-  <rect width="32" height="32" rx="7"/>
-  <path d="M8 11l5 5-5 5M16 22h8" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- hth-portfolio favicon (2026-12-02): dấu nhắc terminal >_ trong ô vuông vát góc dưới phải, như nút và panel của site -->
+  <path d="M1 1h30v23l-7 7H1z" fill="#0e1117" stroke="#5ad1a0" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M7.5 10.5l5 5-5 5M15.5 21h8" fill="none" stroke="#5ad1a0" stroke-width="2.8" stroke-linecap="square" stroke-linejoin="miter"/>
 </svg>
