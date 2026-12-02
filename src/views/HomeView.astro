@@ -41,6 +41,28 @@ const jsonLd = profilePage(profile, {
 ---
 
 <BaseLayout lang={lang} jsonLd={jsonLd}>
+  <!-- Intro terminal "ssh session" (chỉ hiện khi theme-init.mjs bật data-intro="on": mỗi lần mở/tải lại site, có JS,
+       không giảm chuyển động, chưa bấm dừng). Trang trí, aria-hidden; bấm chuột/phím bất kỳ để bỏ qua.
+       Kịch bản và cách các phần của trang hiện theo từng dòng lệnh: script cuối file; CSS: mục "Intro terminal" ở global.css.
+       Tên ở hero (LCP) không bị ẩn: nó được vẽ ngay từ đầu dưới tấm phủ .intro-cover-hero. -->
+  <div class="intro" aria-hidden="true">
+    <div class="intro-cover intro-cover-hero"></div>
+    <div class="intro-cover intro-cover-below"></div>
+    <div class="intro-dim"></div>
+    <div class="intro-term">
+      <div class="intro-chrome">
+        <i></i>
+        <i></i>
+        <i></i>
+        <span>guest@local: ~</span>
+      </div>
+      <div class="intro-screen">
+        <div class="intro-scroll"></div>
+      </div>
+    </div>
+    <p class="intro-skip">click or press any key to skip</p>
+  </div>
+
   <!-- Nền trang chủ: lưới 64px cố định sau nội dung + thành phố cyberpunk "sống" (global.css, .page-net) -->
   <div class="page-net" aria-hidden="true">
     <CitySkyline alive />
@@ -314,5 +336,227 @@ const jsonLd = profilePage(profile, {
     new IntersectionObserver(([e]) =>
       hero.classList.toggle("is-off", !e.isIntersecting),
     ).observe(hero);
+  }
+</script>
+
+<script>
+  // Lưới nền khớp mép dưới header (biến --grid-y, xem global.css): đo header thật, đo lại khi header đổi cỡ
+  // (điện thoại: menu xuống hàng; xoay màn hình). Không có JS thì dùng mặc định 56px của màn từ 640px.
+  const siteHeader = document.querySelector<HTMLElement>(".site-header");
+  if (siteHeader) {
+    const setGridY = () =>
+      document.documentElement.style.setProperty(
+        "--grid-y",
+        siteHeader.getBoundingClientRect().height - 1 + "px",
+      );
+    setGridY();
+    new ResizeObserver(setGridY).observe(siteHeader);
+  }
+  // Hero cao đúng bội số 64px (khớp lưới): viền dưới hero rơi đúng một đường kẻ, không chừa ô cụt.
+  // Từ 1024px CSS đã đặt sẵn 640px; khổ khác chữ xuống dòng khác nhau nên đo nội dung rồi làm tròn lên.
+  const heroSec = document.querySelector<HTMLElement>(".hero-bg");
+  const heroInner = heroSec?.querySelector<HTMLElement>(
+    ":scope > .container-page",
+  );
+  if (heroSec && heroInner) {
+    const snapHero = () => {
+      const h = heroInner.offsetHeight + 1; // + viền dưới 1px của hero
+      heroSec.style.minHeight = Math.ceil(h / 64) * 64 + "px";
+    };
+    snapHero();
+    new ResizeObserver(snapHero).observe(heroInner);
+  }
+</script>
+
+<script>
+  /*
+   * Intro terminal "ssh session": một phiên ssh như thật dựng trang chủ trước mắt người xem.
+   * guest@local ssh vào hth (vào được thì nền chuyển từ màn tối trơn sang lưới của hth, lan ra từ chỗ terminal)
+   * → cd ~/hth → ./render --all; mỗi phần render xong thì phần đó hiện ra
+   * (menu trượt xuống, hero trượt lên khi tấm phủ tan, thành phố mọc lên trên nền trống, rồi các mục
+   * About… trượt lên phủ lên thành phố) → exit, logout,
+   * "Connection to hth closed.", dừng ~0.9 s rồi cửa sổ thu nhỏ đều trôi về logo ~/hth.
+   * Gõ theo nhịp tay (mỗi phím 28–70 ms), con trỏ chỉ nháy khi chờ, spinner rồi ✓, tự cuộn khi dài.
+   * Các bước nối theo sự kiện (await), không đặt giờ cứng. Bấm chuột/phím: bỏ qua (data-intro="skip").
+   */
+  const root = document.documentElement;
+  const intro = document.querySelector<HTMLElement>(".intro");
+  if (intro && root.dataset.intro === "on") runIntro(intro);
+
+  function runIntro(intro: HTMLElement) {
+    const SPIN = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏";
+    let alive = true;
+    const sleep = (ms: number) =>
+      new Promise<void>((ok, stop) =>
+        setTimeout(() => (alive ? ok() : stop(new Error("skip"))), ms),
+      );
+    const term = intro.querySelector<HTMLElement>(".intro-term")!;
+    const screen = intro.querySelector<HTMLElement>(".intro-screen")!;
+    const scroll = intro.querySelector<HTMLElement>(".intro-scroll")!;
+    const title = intro.querySelector<HTMLElement>(".intro-chrome span")!;
+    const cur = document.createElement("span");
+    cur.className = "intro-cur";
+    let user = "guest";
+    let host = "local";
+
+    // tấm phủ: phần hero (dưới header tới hết hero) và phần còn lại phía dưới
+    scrollTo(0, 0);
+    const head = document
+      .querySelector(".site-header")!
+      .getBoundingClientRect();
+    const hero = document.querySelector(".hero-bg")!.getBoundingClientRect();
+    const coverHero = intro.querySelector<HTMLElement>(".intro-cover-hero")!;
+    coverHero.style.top = head.bottom + "px";
+    coverHero.style.height = hero.bottom - head.bottom + "px";
+    intro.querySelector<HTMLElement>(".intro-cover-below")!.style.top =
+      hero.bottom + "px";
+
+    const fit = () => {
+      const cs = getComputedStyle(screen);
+      const room =
+        screen.clientHeight -
+        parseFloat(cs.paddingTop) -
+        parseFloat(cs.paddingBottom);
+      const over = scroll.scrollHeight - room;
+      scroll.style.transform = over > 0 ? `translateY(${-over}px)` : "";
+    };
+    const line = (html = "", cls = "") => {
+      const l = document.createElement("div");
+      l.className = "intro-ln " + cls;
+      l.innerHTML = html;
+      scroll.appendChild(l);
+      fit();
+      return l;
+    };
+    const idle = (on: boolean) => cur.classList.toggle("idle", on);
+    const prompt = (path: string) => {
+      line(
+        `<span class="u">${user}@${host}</span>:<span class="p">${path}</span>$ `,
+      ).appendChild(cur);
+      idle(true);
+    };
+    const type = async (text: string, think = 300) => {
+      await sleep(think);
+      idle(false);
+      for (const ch of text) {
+        cur.before(ch);
+        await sleep(
+          ch === " " ? 55 + Math.random() * 45 : 28 + Math.random() * 42,
+        );
+      }
+      idle(true);
+    };
+    const enter = async (pause = 260) => {
+      await sleep(pause);
+      cur.remove();
+      fit();
+    };
+    const spin = async (pending: string, done: string, ms: number) => {
+      const l = line();
+      const t0 = performance.now();
+      for (let i = 0; performance.now() - t0 < ms; i++) {
+        l.innerHTML = `<span class="sp">${SPIN[i % SPIN.length]}</span> ${pending}`;
+        await sleep(80);
+      }
+      l.innerHTML = done;
+    };
+    const now = new Date()
+      .toLocaleString("en-US", {
+        weekday: "short",
+        month: "short",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: false,
+      })
+      .replace(/,/g, "");
+
+    // kết thúc: đặt lớp nhận diện cho mọi phần, gỡ lớp phủ, logo sáng một vòng
+    const logo = document.querySelector<HTMLElement>(
+      '.site-header a[aria-label="Home"]',
+    );
+    const finish = () => {
+      root.classList.add("intro-h", "intro-r", "intro-c", "intro-s");
+      root.dataset.intro = "done";
+      logo?.classList.add("intro-glow");
+    };
+    // đóng terminal: thu nhỏ đều (giữ tỉ lệ) và trôi về logo, chỉ mờ ở đoạn cuối
+    const close = async () => {
+      if (logo) {
+        const L = logo.getBoundingClientRect();
+        const W = term.getBoundingClientRect();
+        const s = Math.max(L.height / W.height, 0.04);
+        term.style.setProperty("--tx", L.left - W.left + "px");
+        term.style.setProperty(
+          "--ty",
+          L.top + L.height / 2 - (W.height * s) / 2 - W.top + "px",
+        );
+        term.style.setProperty("--ts", String(s));
+      }
+      term.classList.add("closing");
+      await sleep(1000);
+    };
+
+    const skip = () => {
+      if (!alive) return;
+      alive = false;
+      root.classList.add("intro-h", "intro-r", "intro-c", "intro-s");
+      root.dataset.intro = "skip";
+      setTimeout(finish, 320);
+    };
+    intro.addEventListener("pointerdown", skip);
+    addEventListener("keydown", skip, { once: true });
+
+    (async () => {
+      await sleep(350);
+      intro.classList.add("on");
+      prompt("~");
+      await type("ssh visitor@hth", 500);
+      await enter();
+      await sleep(450);
+      line("Welcome to hth (GNU/Linux x86_64)");
+      intro.classList.add("remote"); // đã vào máy hth: nền chuyển sang môi trường hth
+      await sleep(110);
+      line(`Last login: ${now}`, "dim");
+      await sleep(160);
+      user = "visitor";
+      host = "hth";
+      title.textContent = "visitor@hth: ~";
+      prompt("~");
+      await type("cd ~/hth", 450);
+      await enter(220);
+      title.textContent = "visitor@hth: ~/hth";
+      prompt("~/hth");
+      await type("./render --all", 380);
+      await enter();
+      const parts: [string, number, string][] = [
+        ["header", 120, "intro-h"],
+        ["hero", 210, "intro-r"],
+        ["skyline", 340, "intro-c"],
+        ["sections", 260, "intro-s"],
+      ];
+      for (const [name, ms, cls] of parts) {
+        await spin(
+          `render ${name}`,
+          `<span class="ok">✓</span> render ${name.padEnd(8)} <span class="dim">${ms}ms</span>`,
+          300 + ms,
+        );
+        if (cls === "intro-h") intro.classList.add("lit");
+        root.classList.add(cls);
+        if (cls === "intro-c") await sleep(450); // để thành phố mọc lên trọn vẹn trước khi các mục phủ lên
+      }
+      line('<span class="ok">done</span> · 4 parts');
+      prompt("~/hth");
+      await type("exit", 650);
+      await enter(200);
+      line("logout");
+      line("Connection to hth closed.", "dim");
+      await sleep(900); // để kịp đọc dòng cuối trước khi cửa sổ đóng
+      await close();
+      alive = false;
+      intro.removeEventListener("pointerdown", skip);
+      finish();
+    })().catch(() => {});
   }
 </script>

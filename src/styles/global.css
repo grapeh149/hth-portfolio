@@ -1518,6 +1518,359 @@ html:not(.js) .js-only {
   @apply mb-0;
 }
 
+/* ---------- Intro terminal "ssh session" (trang chủ, 2026-12-02; chủ site chọn sau khi xem bản thử) ----------
+   Một phiên ssh như thật dựng trang: guest@local → ssh visitor@hth → cd ~/hth → ./render --all (mỗi phần xong thì
+   phần đó hiện) → exit → logout → "Connection to hth closed." → dừng ~0.9 s → cửa sổ thu nhỏ đều trôi về logo.
+   Kịch bản và nhịp gõ ở script cuối HomeView.astro; lớp trên <html> báo tiến độ: intro-h (menu), intro-r (hero),
+   intro-c (thành phố mọc lên trên nền trống), intro-s (các mục About… trượt lên phủ lên thành phố). Bật bởi theme-init.mjs (data-intro="on": mỗi lần mở/tải lại site).
+   Tên ở hero là phần tử LCP nên KHÔNG ẩn bằng opacity: nó được vẽ ngay từ đầu dưới tấm phủ .intro-cover-hero,
+   khi render hero thì tấm phủ tan và khối hero trượt lên. Chỉ transform/opacity. */
+:root {
+  --intro-void: #07090c;
+  /* lưới của "môi trường hth" (sau khi ssh vào): ngả màu nhấn để thấy rõ đã sang máy khác */
+  --intro-grid: color-mix(in srgb, var(--accent) 11%, transparent);
+}
+[data-theme="light"] {
+  --intro-void: #dfe8f1;
+}
+.intro {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-intro="on"] .intro,
+  [data-intro="skip"] .intro {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: block;
+    cursor: pointer;
+  }
+  [data-intro="skip"] .intro {
+    animation: intro-out 300ms linear forwards;
+  }
+}
+@keyframes intro-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes intro-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* lớp tối toàn màn (tan khi render header) và hai tấm phủ (tan khi render hero / skyline) */
+.intro-dim,
+.intro-cover {
+  position: absolute;
+  left: 0;
+  right: 0;
+  background:
+    linear-gradient(var(--intro-grid) 1px, transparent 1px) -1px var(--grid-y) /
+      64px 64px,
+    linear-gradient(90deg, var(--intro-grid) 1px, transparent 1px) -1px
+      var(--grid-y) / 64px 64px,
+    var(--intro-void);
+  /* lưới neo theo khung nhìn, cùng gốc với .page-net: không lệch hàng khi các lớp lần lượt tan */
+  background-attachment: fixed;
+}
+.intro-dim {
+  inset: 0;
+  /* trước khi ssh vào: màn tối trơn của máy khách (guest@local), không lưới */
+  background: var(--intro-void);
+  transition: opacity 500ms var(--m-ease);
+}
+/* ssh vào được (lớp .remote): nền chuyển sang "môi trường hth" (lưới ngả xanh phủ đều, KHÔNG quầng góc), lan ra từ
+   chỗ terminal: lớp nền mới hiện dần và thu từ 1.08 về 1 quanh tâm cửa sổ; viền terminal sáng lên một nhịp.
+   Không dùng vạch quét chạy ngang (chủ site không muốn). Chỉ opacity/transform. */
+.intro-dim::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--intro-grid) 1px, transparent 1px) -1px var(--grid-y) /
+      64px 64px,
+    linear-gradient(90deg, var(--intro-grid) 1px, transparent 1px) -1px
+      var(--grid-y) / 64px 64px,
+    var(--intro-void);
+  opacity: 0;
+  transform: scale(1.08);
+  transform-origin: calc(100% - max(16px, 3vw) - 18rem)
+    calc(100% - max(16px, 4vh) - 12rem);
+  transition:
+    opacity 900ms var(--m-ease),
+    transform 1200ms var(--m-ease-enter);
+  background-attachment: fixed;
+}
+.intro.remote .intro-dim::before {
+  opacity: 1;
+  transform: none;
+}
+.intro-term::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border: 1px solid var(--accent);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 45%, transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+.intro.remote .intro-term::after {
+  animation: intro-link 1000ms var(--m-ease) both;
+}
+@keyframes intro-link {
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.intro.lit .intro-dim {
+  opacity: 0;
+}
+.intro-cover-below {
+  bottom: 0;
+}
+.intro-r .intro-cover-hero {
+  box-shadow: inset 0 0 0 1px var(--accent);
+  animation: intro-out 450ms var(--m-ease) forwards;
+}
+.intro-c .intro-cover-below {
+  animation: intro-out 550ms var(--m-ease) forwards;
+}
+/* dòng "bỏ qua" tắt cùng lúc trang hiện đủ (không để chữ đè lên nội dung) */
+.intro-c .intro-skip {
+  animation: intro-out 300ms linear forwards;
+}
+
+/* cửa sổ terminal: góc dưới phải, gọn */
+.intro-term {
+  position: absolute;
+  right: max(16px, 3vw);
+  bottom: max(16px, 4vh);
+  z-index: 2;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  width: min(36rem, calc(100vw - 32px));
+  height: min(24rem, 54vh);
+  border: 1px solid var(--border-strong);
+  background: var(--bg);
+  transform-origin: 0 0;
+  opacity: 0;
+}
+.intro.on .intro-term {
+  animation: intro-in 450ms var(--m-ease) forwards;
+}
+.intro.on .intro-term.closing {
+  animation: intro-close 1000ms cubic-bezier(0.65, 0, 0.35, 1) forwards;
+}
+@keyframes intro-close {
+  0% {
+    opacity: 1;
+    transform: none;
+  }
+  65% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--tx), var(--ty)) scale(var(--ts));
+  }
+}
+.intro-chrome {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  font: 11px/1 var(--font-mono);
+  color: var(--muted);
+}
+.intro-chrome i {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: var(--accent);
+}
+.intro-chrome i:first-child {
+  background: var(--magenta);
+}
+.intro-chrome i:nth-child(2) {
+  background: var(--progress);
+}
+.intro-chrome span {
+  margin-inline: auto;
+  transform: translateX(-14px);
+}
+.intro-screen {
+  position: relative;
+  overflow: hidden;
+  padding: 14px 18px;
+}
+.intro-scroll {
+  display: grid;
+  align-content: start;
+  font: 13.5px/1.6 var(--font-mono);
+  color: var(--text);
+  transition: transform 260ms var(--m-ease);
+}
+.intro-ln {
+  min-height: 1.6em;
+  white-space: pre;
+}
+.intro-ln .u {
+  color: var(--accent);
+  font-weight: 700;
+}
+.intro-ln .p {
+  color: var(--planned);
+  font-weight: 700;
+}
+.intro-ln .ok {
+  color: var(--accent);
+}
+.intro-ln .sp {
+  color: var(--cyan);
+}
+.intro-ln.dim,
+.intro-ln .dim {
+  color: var(--muted);
+}
+.intro-cur {
+  display: inline-block;
+  width: 0.62em;
+  height: 1.15em;
+  vertical-align: -0.22em;
+  background: var(--text);
+}
+.intro-cur.idle {
+  animation: blink 1s steps(1) infinite;
+}
+.intro-skip {
+  position: absolute;
+  left: max(16px, 3vw);
+  bottom: max(16px, 4vh);
+  z-index: 2;
+  font: 10px/1 var(--font-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  opacity: 0.7;
+}
+@media (max-width: 39.999rem) {
+  .intro-term {
+    height: 50vh;
+  }
+  .intro-scroll {
+    font-size: 12.5px;
+  }
+  .intro-skip {
+    display: none;
+  }
+}
+
+/* các phần của trang theo tiến độ intro */
+@media (prefers-reduced-motion: no-preference) {
+  [data-intro="on"]:not(.intro-h) .site-header {
+    opacity: 0;
+  }
+  [data-intro="on"]:not(.intro-c) .city-wrap {
+    opacity: 0;
+  }
+  [data-intro="on"]:not(.intro-r) .hero-bg > .container-page {
+    transform: translateY(14px);
+  }
+  /* hoạt ảnh lúc tải của hero (vai trò, nút, Focus, glitch tên, dòng lệnh HUD) chờ tới lúc render hero */
+  [data-intro="on"]:not(.intro-r) .hero-in,
+  [data-intro="on"]:not(.intro-r) .glitch::before,
+  [data-intro="on"]:not(.intro-r) .glitch::after,
+  [data-intro="on"]:not(.intro-r) .boot {
+    animation-play-state: paused;
+  }
+  .intro-h .site-header {
+    animation: intro-down 560ms var(--m-ease-enter) both;
+  }
+  .intro-r .hero-bg > .container-page {
+    animation: intro-up 640ms var(--m-ease-enter) both;
+  }
+  /* Các mục dưới hero (About…) nằm ngoài màn hình tới bước render sections, để bước skyline thấy rõ thành phố.
+     Dùng transform chứ KHÔNG dùng opacity: mục vẫn được vẽ từ đầu (nằm ngoài khung nhìn), nên đoạn mở đầu
+     About (to hơn tên ở hero) không thành ứng viên LCP muộn lúc hiện ra. */
+  [data-intro="on"]:not(.intro-s) main > :is(.container-page, .band-ink) {
+    transform: translateY(100vh);
+  }
+  .intro-s main > :is(.container-page, .band-ink) {
+    animation: intro-sections 900ms var(--m-ease-enter) both;
+  }
+  /* Quầng màu ở góc (quầng hero, các quầng nền trên body) chỉ hiện khi render xong (bước sections):
+     trước đó nền phải đều, không loang sáng một góc */
+  [data-intro="on"]:not(.intro-s) .hero-bg::after {
+    opacity: 0;
+  }
+  [data-intro="on"]:not(.intro-s) body {
+    background-image: none;
+  }
+  .intro-s .hero-bg::after {
+    transition: opacity 900ms var(--m-ease);
+  }
+  .intro-c .city-wrap {
+    animation: intro-rise 820ms var(--m-ease-enter) both;
+  }
+}
+@keyframes intro-down {
+  from {
+    opacity: 0;
+    transform: translateY(-100%);
+  }
+}
+@keyframes intro-up {
+  from {
+    transform: translateY(14px);
+  }
+}
+@keyframes intro-sections {
+  from {
+    transform: translateY(100vh);
+  }
+}
+@keyframes intro-rise {
+  from {
+    opacity: 0;
+    transform: translateY(35%);
+  }
+}
+/* logo sáng một vòng khi cửa sổ terminal "đáp" vào */
+.intro-glow {
+  position: relative;
+}
+.intro-glow::after {
+  content: "";
+  position: absolute;
+  inset: 6px -6px;
+  border: 1px solid var(--accent);
+  box-shadow: 0 0 12px var(--accent);
+  opacity: 0;
+  pointer-events: none;
+  animation: intro-glow 1100ms var(--m-ease) both;
+}
+@media (min-width: 40rem) {
+  .intro-glow::after {
+    inset: -4px -6px;
+  }
+}
+@keyframes intro-glow {
+  25% {
+    opacity: 1;
+  }
+}
+
 /* Blueprint: lưới nền có thêm đường chính mỗi 4 ô (256px), như giấy bản vẽ; dải liên hệ thành màu mực navy */
 [data-theme="light"] .page-net {
   background-image:
@@ -1530,7 +1883,7 @@ html:not(.js) .js-only {
     256px 256px,
     64px 64px,
     64px 64px;
-  background-position: -1px -1px;
+  background-position: -1px var(--grid-y);
 }
 [data-theme="light"] .band-ink {
   --bg: #0d2238;
@@ -1552,6 +1905,19 @@ html:not(.js) .js-only {
    - contain: strict + position: fixed: lớp riêng cỡ màn hình, không vẽ lại khi cuộn, không ảnh hưởng layout.
    - Dừng: nút trong Header (data-motion="off" trên <html>, lưu localStorage "motion", WCAG 2.2.2); giảm chuyển
      động và điện thoại (< 40rem): không có gì chạy. */
+/* Hero cao đúng bội số 64px để viền dưới rơi đúng một đường lưới (từ 1024px nội dung hero ~630px -> 10 hàng);
+   khổ hẹp hơn chữ xuống dòng khác nhau nên script cuối HomeView.astro đo và làm tròn lên. */
+@media (min-width: 64rem) {
+  .hero-bg {
+    min-height: 640px;
+  }
+}
+:root {
+  /* Lưới nền khớp mép dưới header: đường kẻ ngang đầu tiên trùng viền dưới header, hàng ô đầu tiên bắt đầu
+     ngay dưới header. Script cuối HomeView.astro đo header thật (điện thoại menu xuống hàng: 87px, 130px…)
+     và ghi đè; 56px là giá trị đúng cho màn từ 640px (header 56px + viền 1px). */
+  --grid-y: 56px;
+}
 .page-net {
   position: fixed;
   inset: 0;
@@ -1563,7 +1929,7 @@ html:not(.js) .js-only {
     linear-gradient(var(--grid-line) 1px, transparent 1px),
     linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
   background-size: 64px 64px;
-  background-position: -1px -1px;
+  background-position: -1px var(--grid-y);
 }
 /* Nút dừng nền chuyển động (Header): chỉ hiện khi trang có thành phố "sống" (có JS, từ 40rem, không bật
    giảm chuyển động); biểu tượng: đang chạy thì "pause", đã dừng thì "play" */
