@@ -1,13 +1,20 @@
 <!doctype html>
 <!--
-  Mẫu ảnh xem trước khi chia sẻ link (Open Graph), 1200×630.
-  Sửa chữ ở đây rồi chạy `npm run og` để tạo lại public/og.png.
-  Màu lấy theo token chế độ tối của site (src/styles/global.css).
+  Ảnh xem trước khi chia sẻ link (Open Graph), 1200×630: bản thu nhỏ của hero trang chủ
+  (mẫu "Hero trang chủ", chủ site chọn 2026-12-02). Sửa chữ ở đây rồi chạy `npm run og` để tạo lại public/og.png;
+  đổi ảnh thì tăng ?v=N của /og.png trong BaseLayout.astro (Facebook, LinkedIn, Zalo lưu ảnh theo URL).
+  Màu = token theme tối của src/styles/global.css. SVG thành phố chép từ bản build của CitySkyline.astro
+  (lớp tĩnh; hạt giống cố định nên build nào cũng ra cùng hình): đổi thành phố thì chép lại từ dist/index.html.
 -->
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <style>
+      @font-face {
+        font-family: "Chakra Petch";
+        src: url("../../node_modules/@fontsource/chakra-petch/files/chakra-petch-latin-600-normal.woff2") format("woff2");
+        font-weight: 600;
+      }
       @font-face {
         font-family: "Inter";
         src: url("../../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2") format("woff2");
@@ -19,65 +26,99 @@
         font-weight: 100 800;
       }
       :root {
-        --bg: #0c0e0d;
-        --text: #e7e9e6;
-        --muted: #9ba29e;
-        --border: #272c29;
-        --accent: #4fd1a5;
+        --bg: #0e1117;
+        --text: #e8ebf0;
+        --muted: #8f98a7;
+        --accent: #5ad1a0;
+        --cyan: #3fe0ea;
+        --magenta: #ff5ca8;
+        --grid-line: rgb(255 255 255 / 0.045);
+        --city-far: #121823;
+        --city-near: #161e2b;
+        --city-antenna: #2a3446;
+        --city-win: rgb(232 235 240 / 0.3);
+        --city-haze: rgb(255 92 168 / 0.07);
       }
       * { box-sizing: border-box; margin: 0; }
       html, body { width: 1200px; height: 630px; overflow: hidden; }
-      body {
-        position: relative;
-        background: var(--bg);
-        color: var(--text);
-        font-family: "Inter", sans-serif;
-        padding: 72px 80px;
-        display: flex;
-        flex-direction: column;
-      }
+      body { position: relative; background: var(--bg); color: var(--text); font-family: "Inter", sans-serif; }
+      .mono { font-family: "JetBrains Mono", monospace; }
+      .layer { position: absolute; inset: 0; }
       .grid {
-        position: absolute; inset: 0;
         background-image:
-          linear-gradient(rgb(231 233 230 / 0.06) 1px, transparent 1px),
-          linear-gradient(90deg, rgb(231 233 230 / 0.06) 1px, transparent 1px);
-        background-size: 40px 40px;
-        mask-image: radial-gradient(ellipse 85% 75% at 25% 25%, #000 35%, transparent 100%);
+          linear-gradient(var(--grid-line) 1px, transparent 1px),
+          linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+        background-size: 64px 64px;
+        background-position: -1px -1px;
       }
       .glow {
-        position: absolute; right: -160px; bottom: -220px; width: 620px; height: 620px;
-        background: radial-gradient(circle, rgb(79 209 165 / 0.16), transparent 65%);
+        background:
+          radial-gradient(700px 360px at 92% -10%, rgb(90 209 160 / 0.1), transparent 70%),
+          radial-gradient(560px 320px at -5% 110%, rgb(63 224 234 / 0.07), transparent 70%);
       }
-      .content { position: relative; display: flex; flex-direction: column; height: 100%; }
-      .mono { font-family: "JetBrains Mono", monospace; }
-      .logo { font-size: 30px; font-weight: 700; letter-spacing: -0.02em; }
-      .logo span { color: var(--accent); }
-      h1 { margin-top: 64px; font-size: 92px; font-weight: 650; letter-spacing: -0.035em; line-height: 1; }
-      .role { margin-top: 22px; font-size: 32px; color: var(--accent); }
-      .headline { margin-top: 30px; max-width: 900px; font-size: 30px; line-height: 1.4; color: var(--muted); }
-      .footer {
-        margin-top: auto; display: flex; justify-content: space-between; align-items: center;
-        border-top: 1px solid var(--border); padding-top: 26px; font-size: 24px; color: var(--muted);
-      }
-      .footer b { color: var(--text); font-weight: 500; }
-      .dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); margin-right: 12px; }
+      /* thước đo hai mép, như hero */
+      .tick { position: absolute; top: 0; bottom: 0; width: 14px; opacity: 0.35;
+        background: repeating-linear-gradient(to bottom, var(--cyan) 0 1px, transparent 1px 16px); }
+      .tick.l { left: 0; } .tick.r { right: 0; }
+      /* thành phố + dải mờ mép dưới để dòng chữ cuối không bị cửa sổ, đèn neon cắt ngang */
+      .city { position: absolute; left: 0; right: 0; bottom: 0; height: 250px; }
+      .city-svg { display: block; width: 100%; height: 100%; }
+      .city-haze { fill: url(#city-haze); }
+      .city-layer-far .city-bld { fill: var(--city-far); }
+      .city-layer-near .city-bld { fill: var(--city-near); }
+      .city-antenna { fill: none; stroke: var(--city-antenna); }
+      .city-win-pale { fill: var(--city-win); }
+      .city-win-cyan { fill: var(--cyan); opacity: 0.55; }
+      .city-win-magenta { fill: var(--magenta); opacity: 0.5; }
+      .city-win-green { fill: var(--accent); opacity: 0.55; }
+      .city-layer-far .city-win { opacity: 0.35; }
+      .city-neon-cyan { fill: var(--cyan); opacity: 0.7; }
+      .city-neon-magenta { fill: var(--magenta); opacity: 0.7; }
+      .fade { position: absolute; left: 0; right: 0; bottom: 0; height: 120px;
+        background: linear-gradient(to top, rgb(14 17 23 / 0.88) 0 48px, transparent); }
+      .content { position: absolute; left: 80px; right: 80px; top: 60px; }
+      .hud { display: flex; align-items: center; gap: 18px; font-size: 19px; letter-spacing: 0.14em;
+        text-transform: uppercase; color: var(--muted); }
+      .hazard { display: inline-block; width: 64px; height: 10px; opacity: 0.85;
+        background: repeating-linear-gradient(-45deg, var(--accent) 0 4px, transparent 4px 8px); }
+      .led { display: inline-block; width: 9px; height: 9px; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+      .role { margin-top: 40px; font-size: 22px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
+      .role span { color: var(--muted); letter-spacing: 0; text-transform: none; }
+      /* tên: quầng neon tĩnh + tách màu cyan/magenta như .glitch của hero (chữ thật nằm trên) */
+      h1 { position: relative; margin-top: 16px; font: 600 112px/1 "Chakra Petch", sans-serif; text-transform: uppercase;
+        letter-spacing: 0.01em; text-shadow: 0 0 18px rgb(90 209 160 / 0.25), 0 0 2px rgb(232 235 240 / 0.4); }
+      h1::before, h1::after { content: attr(data-text); position: absolute; inset: 0; mix-blend-mode: screen; text-shadow: none; }
+      h1::before { color: var(--cyan); transform: translateX(-3px); opacity: 0.55; }
+      h1::after { color: var(--magenta); transform: translateX(3px); opacity: 0.5; }
+      h1 span { position: relative; z-index: 1; }
+      .headline { margin-top: 28px; max-width: 860px; font-size: 29px; line-height: 1.42; color: var(--muted); }
+      .footer { position: absolute; left: 80px; right: 80px; bottom: 30px; display: flex; justify-content: space-between;
+        font-size: 18px; letter-spacing: 0.08em; color: var(--muted); }
+      .footer b { color: var(--text); font-weight: 400; }
     </style>
   </head>
   <body>
-    <div class="grid"></div>
-    <div class="glow"></div>
+    <div class="layer grid"></div>
+    <div class="layer glow"></div>
+    <!-- hai đèn rọi trời (cyan, trắng nhạt) -->
+    <svg class="layer" width="1200" height="630">
+      <defs>
+        <linearGradient id="beam-1" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#3fe0ea" stop-opacity="0.16" /><stop offset="1" stop-color="#3fe0ea" stop-opacity="0" /></linearGradient>
+        <linearGradient id="beam-2" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#e8ebf0" stop-opacity="0.09" /><stop offset="1" stop-color="#e8ebf0" stop-opacity="0" /></linearGradient>
+      </defs>
+      <polygon points="300,600 180,40 330,30" fill="url(#beam-1)" />
+      <polygon points="930,600 960,20 1100,60" fill="url(#beam-2)" />
+    </svg>
+    <div class="city"><svg class="city-svg" viewBox="0 0 1600 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false"><defs><linearGradient id="city-haze" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--city-haze)" stop-opacity="0"></stop><stop offset="1" stop-color="var(--city-haze)" stop-opacity="1"></stop></linearGradient></defs><rect class="city-haze" x="0" y="60" width="1600" height="240"></rect><g class="city-layer-far"><path class="city-bld" d="M-20 300V102h58V300zM44 300V60h43V300zM91 300V64h59V300zM111 64V49h20V64zM152 300V125h55V300zM169 125V101h21V125zM209 300V54h55V300zM266 300V154h30V300zM274 154V131h14V154zM301 300V62h59V300zM319 62V37h23V62zM364 300V137h42V300zM374 137V129h23V137zM411 300V151h35V300zM418 151V133h21V151zM447 300V110h33V300zM486 300V109h54V300zM500 109V101h26V109zM542 300V57h39V300zM584 300V162h57V300zM602 162V152h21V162zM642 300V178h32V300zM649 178V155h19V178zM676 300V126h57V300zM695 126V105h20V126zM735 300V127h47V300zM746 127V118h26V127zM783 300V98h39V300zM795 98V81h16V98zM825 300V186h38V300zM834 186V178h20V186zM864 300V57h35V300zM873 57V32h18V57zM905 300V54h53V300zM920 54V30h24V54zM964 300V81h30V300zM997 300V69h57V300zM1055 300V112h56V300zM1113 300V177h28V300zM1144 300V181h27V300zM1177 300V171h42V300zM1221 300V189h60V300zM1287 300V147h56V300zM1345 300V182h26V300zM1374 300V102h37V300zM1383 102V93h19V102zM1413 300V153h31V300zM1420 153V141h18V153zM1446 300V138h35V300zM1486 300V150h51V300zM1500 150V126h23V150zM1541 300V126h32V300zM1574 300V159h33V300zM1581 159V142h20V159zM1612 300V63h29V300z"></path><path class="city-antenna" d="M281 131v-22M705 105v-24M759 118v-16M844 178v-27M882 32v-23M1393 93v-28M1429 141v-15M1591 142v-29"></path><path class="city-win city-win-pale" d="M-15 128h2v3h-2zM-1 164h2v3h-2zM13 200h2v3h-2zM49 86h2v3h-2zM49 158h2v3h-2zM56 158h2v3h-2zM70 167h2v3h-2zM70 185h2v3h-2zM70 230h2v3h-2zM124 72h2v3h-2zM138 135h2v3h-2zM110 153h2v3h-2zM138 153h2v3h-2zM103 171h2v3h-2zM138 171h2v3h-2zM117 189h2v3h-2zM110 216h2v3h-2zM131 216h2v3h-2zM103 252h2v3h-2zM171 187h2v3h-2zM171 268h2v3h-2zM157 277h2v3h-2zM199 277h2v3h-2zM185 286h2v3h-2zM235 89h2v3h-2zM221 107h2v3h-2zM256 116h2v3h-2zM221 134h2v3h-2zM221 152h2v3h-2zM242 233h2v3h-2zM242 251h2v3h-2zM249 260h2v3h-2zM249 278h2v3h-2zM271 198h2v3h-2zM278 225h2v3h-2zM285 261h2v3h-2zM348 142h2v3h-2zM327 196h2v3h-2zM334 205h2v3h-2zM320 214h2v3h-2zM341 214h2v3h-2zM334 277h2v3h-2zM348 277h2v3h-2zM320 286h2v3h-2zM376 199h2v3h-2zM383 208h2v3h-2zM390 226h2v3h-2zM376 262h2v3h-2zM430 276h2v3h-2zM459 136h2v3h-2zM473 172h2v3h-2zM452 208h2v3h-2zM452 217h2v3h-2zM459 235h2v3h-2zM459 262h2v3h-2zM459 271h2v3h-2zM452 289h2v3h-2zM533 153h2v3h-2zM512 171h2v3h-2zM498 189h2v3h-2zM526 207h2v3h-2zM512 234h2v3h-2zM519 234h2v3h-2zM533 261h2v3h-2zM554 83h2v3h-2zM575 164h2v3h-2zM617 287h2v3h-2zM661 213h2v3h-2zM661 258h2v3h-2zM695 224h2v3h-2zM695 233h2v3h-2zM702 233h2v3h-2zM740 144h2v3h-2zM747 153h2v3h-2zM761 171h2v3h-2zM740 216h2v3h-2zM809 115h2v3h-2zM788 124h2v3h-2zM809 178h2v3h-2zM795 187h2v3h-2zM788 286h2v3h-2zM837 194h2v3h-2zM851 194h2v3h-2zM844 212h2v3h-2zM830 239h2v3h-2zM837 275h2v3h-2zM876 110h2v3h-2zM890 128h2v3h-2zM883 290h2v3h-2zM910 62h2v3h-2zM952 71h2v3h-2zM910 89h2v3h-2zM931 98h2v3h-2zM952 98h2v3h-2zM917 152h2v3h-2zM952 215h2v3h-2zM924 233h2v3h-2zM945 233h2v3h-2zM924 242h2v3h-2zM910 260h2v3h-2zM983 98h2v3h-2zM969 233h2v3h-2zM1009 122h2v3h-2zM1044 158h2v3h-2zM1009 266h2v3h-2zM1074 192h2v3h-2zM1074 219h2v3h-2zM1067 264h2v3h-2zM1125 221h2v3h-2zM1132 257h2v3h-2zM1189 197h2v3h-2zM1182 215h2v3h-2zM1203 233h2v3h-2zM1275 206h2v3h-2zM1254 269h2v3h-2zM1306 173h2v3h-2zM1306 254h2v3h-2zM1364 217h2v3h-2zM1364 244h2v3h-2zM1400 119h2v3h-2zM1400 146h2v3h-2zM1400 173h2v3h-2zM1393 263h2v3h-2zM1386 272h2v3h-2zM1432 179h2v3h-2zM1472 164h2v3h-2zM1451 227h2v3h-2zM1451 290h2v3h-2zM1465 290h2v3h-2zM1512 158h2v3h-2zM1512 167h2v3h-2zM1526 194h2v3h-2zM1546 233h2v3h-2zM1546 260h2v3h-2zM1624 179h2v3h-2zM1617 206h2v3h-2z"></path><path class="city-win city-win-cyan" d="M27 182h2v3h-2zM-8 209h2v3h-2zM-1 218h2v3h-2zM-15 236h2v3h-2zM63 194h2v3h-2zM117 135h2v3h-2zM131 234h2v3h-2zM221 62h2v3h-2zM221 161h2v3h-2zM242 197h2v3h-2zM278 180h2v3h-2zM306 196h2v3h-2zM327 205h2v3h-2zM348 232h2v3h-2zM416 213h2v3h-2zM423 267h2v3h-2zM437 285h2v3h-2zM505 261h2v3h-2zM575 65h2v3h-2zM554 209h2v3h-2zM603 179h2v3h-2zM624 188h2v3h-2zM596 278h2v3h-2zM617 278h2v3h-2zM709 215h2v3h-2zM716 269h2v3h-2zM754 189h2v3h-2zM788 214h2v3h-2zM795 223h2v3h-2zM809 250h2v3h-2zM837 293h2v3h-2zM883 200h2v3h-2zM890 200h2v3h-2zM931 116h2v3h-2zM952 125h2v3h-2zM938 179h2v3h-2zM910 269h2v3h-2zM983 152h2v3h-2zM1023 248h2v3h-2zM1044 266h2v3h-2zM1002 284h2v3h-2zM1074 228h2v3h-2zM1125 239h2v3h-2zM1203 188h2v3h-2zM1210 251h2v3h-2zM1327 245h2v3h-2zM1306 290h2v3h-2zM1364 271h2v3h-2zM1400 164h2v3h-2zM1379 290h2v3h-2zM1425 161h2v3h-2zM1425 251h2v3h-2zM1472 236h2v3h-2zM1472 245h2v3h-2zM1505 158h2v3h-2zM1526 167h2v3h-2zM1498 185h2v3h-2zM1567 152h2v3h-2zM1579 194h2v3h-2zM1624 125h2v3h-2z"></path><path class="city-win city-win-magenta" d="M77 266h2v3h-2zM228 269h2v3h-2zM348 133h2v3h-2zM320 232h2v3h-2zM554 290h2v3h-2zM695 152h2v3h-2zM723 152h2v3h-2zM768 135h2v3h-2zM795 169h2v3h-2zM876 200h2v3h-2zM938 143h2v3h-2zM938 170h2v3h-2zM983 125h2v3h-2zM969 251h2v3h-2zM1095 120h2v3h-2zM1327 155h2v3h-2zM1327 218h2v3h-2zM1393 119h2v3h-2zM1491 158h2v3h-2zM1526 248h2v3h-2z"></path><path class="city-win city-win-green" d="M20 209h2v3h-2zM278 288h2v3h-2zM306 70h2v3h-2zM561 65h2v3h-2zM754 243h2v3h-2zM837 239h2v3h-2zM910 287h2v3h-2zM1016 275h2v3h-2zM1095 282h2v3h-2zM1306 245h2v3h-2zM1553 287h2v3h-2zM1624 233h2v3h-2z"></path></g><g class="city-layer-near"><path class="city-bld" d="M-20 300V188h82V300zM72 300V206h101V300zM188 300V155h87V300zM289 300V247h60V300zM356 300V183h50V300zM408 300V246h107V300zM519 300V184h86V300zM545 184V168h35V184zM619 300V181h119V300zM740 300V236h58V300zM813 300V235h60V300zM827 235V216h33V235zM878 300V250h55V300zM948 300V216h67V300zM1021 300V240h93V300zM1121 300V214h102V300zM1238 300V252h114V300zM1365 300V179h76V300zM1391 179V160h24V179zM1450 300V226h86V300zM1476 226V215h35V226zM1543 300V156h112V300zM1568 156V138h63V156z"></path><path class="city-win city-win-pale" d="M39 229h3v4h-3zM21 284h3v4h-3zM158 214h3v4h-3zM86 269h3v4h-3zM167 269h3v4h-3zM86 280h3v4h-3zM193 174h3v4h-3zM220 185h3v4h-3zM247 185h3v4h-3zM202 196h3v4h-3zM220 196h3v4h-3zM229 240h3v4h-3zM220 251h3v4h-3zM265 262h3v4h-3zM321 255h3v4h-3zM330 266h3v4h-3zM303 288h3v4h-3zM379 213h3v4h-3zM388 224h3v4h-3zM397 224h3v4h-3zM370 268h3v4h-3zM388 279h3v4h-3zM370 290h3v4h-3zM485 276h3v4h-3zM431 287h3v4h-3zM560 192h3v4h-3zM578 203h3v4h-3zM560 214h3v4h-3zM587 258h3v4h-3zM560 269h3v4h-3zM587 280h3v4h-3zM533 291h3v4h-3zM569 291h3v4h-3zM660 189h3v4h-3zM732 189h3v4h-3zM669 222h3v4h-3zM660 244h3v4h-3zM732 244h3v4h-3zM642 266h3v4h-3zM687 266h3v4h-3zM705 266h3v4h-3zM624 288h3v4h-3zM781 255h3v4h-3zM754 277h3v4h-3zM818 254h3v4h-3zM845 265h3v4h-3zM971 235h3v4h-3zM1007 246h3v4h-3zM998 268h3v4h-3zM971 279h3v4h-3zM1007 290h3v4h-3zM1071 248h3v4h-3zM1080 248h3v4h-3zM1089 248h3v4h-3zM1107 259h3v4h-3zM1044 281h3v4h-3zM1089 281h3v4h-3zM1216 222h3v4h-3zM1153 233h3v4h-3zM1153 244h3v4h-3zM1198 266h3v4h-3zM1207 277h3v4h-3zM1144 288h3v4h-3zM1279 260h3v4h-3zM1306 260h3v4h-3zM1315 260h3v4h-3zM1288 271h3v4h-3zM1288 293h3v4h-3zM1397 187h3v4h-3zM1415 198h3v4h-3zM1397 209h3v4h-3zM1379 220h3v4h-3zM1397 253h3v4h-3zM1433 275h3v4h-3zM1518 267h3v4h-3zM1455 278h3v4h-3zM1509 278h3v4h-3zM1575 164h3v4h-3zM1629 164h3v4h-3zM1638 164h3v4h-3zM1620 186h3v4h-3zM1566 197h3v4h-3zM1647 197h3v4h-3zM1575 230h3v4h-3zM1584 241h3v4h-3zM1557 263h3v4h-3zM1620 263h3v4h-3zM1638 285h3v4h-3z"></path><path class="city-win city-win-cyan" d="M21 207h3v4h-3zM39 240h3v4h-3zM113 225h3v4h-3zM140 269h3v4h-3zM294 288h3v4h-3zM330 288h3v4h-3zM397 246h3v4h-3zM422 287h3v4h-3zM569 192h3v4h-3zM660 200h3v4h-3zM714 222h3v4h-3zM1080 259h3v4h-3zM1261 260h3v4h-3zM1333 260h3v4h-3zM1406 187h3v4h-3zM1455 245h3v4h-3zM1575 186h3v4h-3zM1566 219h3v4h-3zM1584 230h3v4h-3zM1557 241h3v4h-3zM1557 252h3v4h-3zM1593 274h3v4h-3z"></path><path class="city-win city-win-magenta" d="M39 273h3v4h-3zM167 225h3v4h-3zM86 291h3v4h-3zM202 262h3v4h-3zM330 277h3v4h-3zM569 258h3v4h-3zM642 211h3v4h-3zM714 211h3v4h-3zM1379 231h3v4h-3zM1370 264h3v4h-3zM1527 256h3v4h-3zM1527 278h3v4h-3zM1548 241h3v4h-3z"></path><path class="city-win city-win-green" d="M494 254h3v4h-3zM494 276h3v4h-3zM669 288h3v4h-3zM1602 263h3v4h-3z"></path><path class="city-neon city-neon-cyan" d="M109 230h3v41h-3zM1065 266h3v23h-3zM1154 239h3v29h-3z"></path><path class="city-neon city-neon-magenta" d="M32 211h3v25h-3zM1313 276h3v45h-3z"></path></g></svg></div>
+    <div class="fade"></div>
+    <div class="tick l"></div>
+    <div class="tick r"></div>
     <div class="content">
-      <div class="logo mono"><span>~/</span>hth</div>
-      <h1>Hoang Thai Huy</h1>
-      <div class="role mono">DevOps / System / Infrastructure</div>
-      <p class="headline">
-        I run Linux servers, CI/CD pipelines and cloud infrastructure, and I like
-        building systems that scale and stay up.
-      </p>
-      <div class="footer mono">
-        <span><span class="dot"></span><b>thaihuyhoang.me</b></span>
-        <span>CI/CD · Linux · AWS · Cloudflare</span>
-      </div>
+      <div class="hud mono"><span>sys://hth &gt; init profile</span><span class="hazard"></span><span style="flex: 1"></span><span class="led"></span><span>online</span></div>
+      <div class="role mono">DevOps / System / Infrastructure <span>· Ho Chi Minh City</span></div>
+      <h1 data-text="Hoang Thai Huy"><span>Hoang Thai Huy</span></h1>
+      <p class="headline">I run Linux servers, CI/CD pipelines and cloud infrastructure, and I like building systems that scale and stay up.</p>
     </div>
+    <div class="footer mono"><b>thaihuyhoang.me</b><span>10.78°N 106.70°E · UTC+7</span></div>
   </body>
 </html>

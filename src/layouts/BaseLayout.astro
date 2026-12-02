@@ -56,7 +56,7 @@ const site = Astro.site ?? new URL("http://localhost:4321");
 const basePath = stripLang(Astro.url.pathname);
 const canonical = new URL(Astro.url.pathname, site);
 // Ảnh xem trước khi chia sẻ link (tạo bằng `npm run og` từ scripts/og/og.html)
-const ogImage = new URL(image?.src ?? "/og.png", site).href;
+const ogImage = new URL(image?.src ?? "/og.png?v=2", site).href;
 const ogImageAlt = image?.alt ?? siteName;
 const alternates = (Object.keys(languages) as Lang[]).map((l) => ({
   lang: l,
