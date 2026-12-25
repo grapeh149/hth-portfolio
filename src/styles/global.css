@@ -776,6 +776,27 @@ html:not(.js) .js-only {
   scale: -1 -1;
 }
 
+/* Pop-up xem CV (CvDialog.astro). Khung .panel nằm bên trong vì .panel đặt position: relative,
+   gắn thẳng lên <dialog> thì mất position: fixed. */
+.cv-dialog {
+  @apply m-auto w-[min(50rem,calc(100vw-1.5rem))] max-w-none bg-transparent p-0 text-text;
+}
+.cv-dialog::backdrop {
+  background: rgb(0 0 0 / 0.6);
+}
+.cv-dialog-panel {
+  @apply flex max-h-[90dvh] flex-col;
+  background: var(--surface);
+}
+.cv-dialog-body {
+  @apply grid min-h-0 grid-cols-1 gap-3 overflow-y-auto overscroll-contain p-3;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cv-dialog[open] {
+    animation: var(--m-panel) var(--m-ease) both fade-in;
+  }
+}
+
 /* Số trong ngoặc vuông: [01] */
 .sec-idx::before {
   content: "[";

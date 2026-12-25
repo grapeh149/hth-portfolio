@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
+import CvDialog from "@/components/CvDialog.astro";
 import CitySkyline from "@/components/CitySkyline.astro";
 import Icon from "@/components/Icon.astro";
 import ProjectCard from "@/components/ProjectCard.astro";
@@ -27,8 +28,6 @@ const featured = projects
   .slice(0, 4);
 const recent = experience.slice(0, 3);
 const currentJob = experience.find((e) => !e.data.end);
-// Tên file khi người xem tải CV, VD "/CV_HoangThaiHuy.pdf" -> "CV_HoangThaiHuy.pdf"
-const cvFileName = profile.cv?.split("/").pop();
 // "+84 902 650 802" -> "+84902650802" cho link tel:
 const telHref = profile.phone?.replace(/[^+\d]/g, "");
 // Mã build thật (CI truyền PUBLIC_COMMIT_SHA, giống <meta name="build-sha">) cho dải HUD dưới hero
@@ -150,10 +149,15 @@ const jsonLd = profilePage(profile, {
               </a>
             )}
             {profile.cv && (
-              <a href={profile.cv} class="btn shrink-0" download={cvFileName}>
-                <Icon name="download" class="size-3.5" />
+              <a
+                href={profile.cv}
+                class="btn shrink-0"
+                aria-haspopup="dialog"
+                data-cv-open
+              >
+                <Icon name="file" class="size-3.5" />
                 <span class="sm:hidden">CV</span>
-                <span class="hidden sm:inline">{t("home.downloadCv")}</span>
+                <span class="hidden sm:inline">{t("home.viewCv")}</span>
               </a>
             )}
           </div>
@@ -293,8 +297,13 @@ const jsonLd = profilePage(profile, {
                 </a>
               )}
               {profile.cv && (
-                <a href={profile.cv} class="btn shrink-0" download={cvFileName}>
-                  <Icon name="download" class="size-3.5" />
+                <a
+                  href={profile.cv}
+                  class="btn shrink-0"
+                  aria-haspopup="dialog"
+                  data-cv-open
+                >
+                  <Icon name="file" class="size-3.5" />
                   CV
                 </a>
               )}
@@ -327,6 +336,7 @@ const jsonLd = profilePage(profile, {
       </Section>
     </div>
   </div>
+  {profile.cv && <CvDialog lang={lang} href={profile.cv} />}
 </BaseLayout>
 
 <script>

@@ -20,7 +20,8 @@ export type IconName =
   | "arrow-up"
   | "search"
   | "pause"
-  | "play";
+  | "play"
+  | "x";
 
 interface Props {
   name: IconName;
@@ -50,6 +51,7 @@ const stroke: Partial<Record<IconName, string>> = {
   pause:
     '<rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/>',
   play: '<polygon points="6 3 20 12 6 21 6 3"/>',
+  x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
   circle: '<circle cx="12" cy="12" r="9"/>',
   "map-pin":
     '<path d="M20 10c0 4.99-5.54 10.19-7.4 11.79a1 1 0 0 1-1.2 0C9.54 20.19 4 14.99 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/>',

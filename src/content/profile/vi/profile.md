@@ -64,7 +64,7 @@ awards:
   - name: Học bổng 5/11 học kỳ
     issuer: Trường Đại học Mở TP. Hồ Chí Minh
     detail: 70%–100% học phí mỗi học kỳ
-    url: "https://drive.google.com/file/d/1CvmlrzGxb7mIoondI8IaHu7CCVXYrIwL/view?usp=sharing"
+    url: "https://drive.google.com/file/d/1uzJkZnXaNlMMs-WSmn2e9g4SALC8wi0M/view?usp=sharing"
   - name: Giấy khen thành tích xuất sắc trong kỳ thi tuyển sinh đại học
     issuer: Công đoàn Viên chức Thành phố Hồ Chí Minh
 ---

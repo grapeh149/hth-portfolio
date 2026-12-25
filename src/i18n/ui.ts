@@ -25,7 +25,12 @@ const en = {
   "home.contactText":
     "Email is the quickest way to reach me.\nHappy to connect.",
   "home.openToWork": "Open to opportunities",
-  "home.downloadCv": "Download CV",
+  "home.viewCv": "View CV",
+
+  "cv.download": "Download PDF",
+  "cv.open": "Open PDF",
+  "cv.close": "Close",
+  "cv.page": "CV, page",
 
   "exp.title": "Experience",
   "exp.intro": "Where I've worked, what I did there, and the skills I use.",
@@ -142,7 +147,12 @@ const vi: Record<UIKey, string> = {
   "home.contactText":
     "Email là cách nhanh nhất để liên hệ với tôi.\nRất sẵn lòng kết nối.",
   "home.openToWork": "Đang tìm cơ hội mới",
-  "home.downloadCv": "Tải CV",
+  "home.viewCv": "Xem CV",
+
+  "cv.download": "Tải PDF",
+  "cv.open": "Mở PDF",
+  "cv.close": "Đóng",
+  "cv.page": "CV, trang",
 
   "exp.title": "Kinh nghiệm",
   "exp.intro":

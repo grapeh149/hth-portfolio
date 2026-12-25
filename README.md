@@ -105,10 +105,10 @@ Tạo `src/content/experience/<cong-ty>.md` (field: `title`, `company`, `start`,
 
 Sửa `src/content/profile/profile.md` (và `vi/profile.md`).
 
-- Nút **Tải CV** dùng file `public/CV_HoangThaiHuy.pdf` (khai báo ở dòng `cv:` trong `profile.md`). Sau khi sửa `CV_full.tex`, chạy lại:
+- Nút **Xem CV** mở pop-up ở trang chủ: hiện từng trang CV dạng SVG (`src/assets/cv/`) kèm nút tải file `public/CV_HoangThaiHuy.pdf` (khai báo ở dòng `cv:` trong `profile.md`). Sau khi sửa `CV_full.tex`, chạy lại:
 
   ```bash
-  npm run cv                 # CV_full.tex -> public/CV_HoangThaiHuy.pdf (giữ số điện thoại)
+  npm run cv                 # CV_full.tex -> public/CV_HoangThaiHuy.pdf + SVG từng trang trong src/assets/cv/ (giữ số điện thoại)
   HIDE_PHONE=1 npm run cv    # nếu muốn bỏ số điện thoại khỏi bản PDF
   ```
 
@@ -143,7 +143,7 @@ Cần 2 secret ở GitHub → repo → **Settings → Secrets and variables → 
 - `CLOUDFLARE_API_TOKEN`: Cloudflare → My Profile → API Tokens → Create Custom Token, quyền **Account → Cloudflare Pages → Edit**, chỉ cho tài khoản chứa project.
 - `CLOUDFLARE_ACCOUNT_ID`: Account ID của tài khoản đó (Workers & Pages → cột phải, hoặc trong URL dashboard).
 
-CI không build lại CV (không có LaTeX). Sửa `CV_full.tex` thì chạy `npm run cv` trên máy rồi commit cả `public/CV_HoangThaiHuy.pdf`.
+CI không build lại CV (không có LaTeX). Sửa `CV_full.tex` thì chạy `npm run cv` trên máy rồi commit cả `public/CV_HoangThaiHuy.pdf` và `src/assets/cv/`.
 
 ### Thủ công từ máy
 

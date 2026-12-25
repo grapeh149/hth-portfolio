@@ -1,0 +1,105 @@
+---
+/* Pop-up xem CV ở trang chủ. Mỗi trang PDF là một file SVG trong src/assets/cv/ (tạo bằng `npm run cv`; vector nên chữ nét ở mọi cỡ, WebP thu nhỏ bị mờ), không nhúng PDF
+   bằng iframe: _headers chặn nhúng khung và nhiều trình duyệt điện thoại không hiện PDF trong khung.
+   Mở bằng link có `data-cv-open` trỏ thẳng tới PDF: không có JS (hoặc Ctrl+bấm) thì link vẫn mở file PDF.
+   Ảnh lazy nằm trong <dialog> đang đóng nên chỉ tải khi mở pop-up. */
+import { Image } from "astro:assets";
+import type { ImageMetadata } from "astro";
+import Icon from "./Icon.astro";
+import { useTranslations, type Lang } from "@/i18n/ui";
+
+interface Props {
+  lang: Lang;
+  /** Đường dẫn file PDF, VD "/CV_HoangThaiHuy.pdf" */
+  href: string;
+}
+
+const { lang, href } = Astro.props;
+const t = useTranslations(lang);
+
+const pages = Object.entries(
+  import.meta.glob<{ default: ImageMetadata }>("/src/assets/cv/page-*.svg", {
+    eager: true,
+  }),
+)
+  .sort(([a], [b]) => a.localeCompare(b, "en", { numeric: true }))
+  .map(([, image]) => image.default);
+---
+
+<dialog id="cv-dialog" class="cv-dialog" aria-labelledby="cv-dialog-title">
+  <div class="panel cv-dialog-panel">
+    <header class="panel-head">
+      <h2 id="cv-dialog-title" class="panel-title mr-auto">
+        CV
+      </h2>
+      <a
+        {href}
+        class="btn btn-primary shrink-0"
+        download={href.split("/").pop()}
+        aria-label={t("cv.download")}
+      >
+        <Icon name="download" class="size-3.5" />
+        <span class="sm:hidden">PDF</span>
+        <span class="hidden sm:inline">{t("cv.download")}</span>
+      </a>
+      <a
+        {href}
+        class="btn shrink-0"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={`${t("cv.open")} ${t("a11y.newTab")}`}
+      >
+        <Icon name="external" class="size-3.5" />
+        <span class="hidden sm:inline">{t("cv.open")}</span>
+      </a>
+      <button
+        type="button"
+        class="grid size-10 shrink-0 place-items-center rounded-md text-muted transition-colors hover:text-text sm:size-8"
+        aria-label={t("cv.close")}
+        title={t("cv.close")}
+        data-cv-close
+      >
+        <Icon name="x" class="size-4" />
+      </button>
+    </header>
+    <!-- Nhận focus khi mở để phím mũi tên / Page Down cuộn được CV ngay -->
+    <div
+      class="cv-dialog-body"
+      role="region"
+      aria-labelledby="cv-dialog-title"
+      tabindex="0"
+      autofocus
+    >
+      {pages.map((page, i) => (
+        <Image
+          src={page}
+          alt={`${t("cv.page")} ${i + 1}/${pages.length}`}
+          loading="lazy"
+          class="h-auto w-full bg-white"
+        />
+      ))}
+    </div>
+  </div>
+</dialog>
+
+<script>
+  const dialog = document.querySelector<HTMLDialogElement>("#cv-dialog");
+  if (dialog) {
+    document
+      .querySelectorAll<HTMLAnchorElement>("[data-cv-open]")
+      .forEach((link) => {
+        link.addEventListener("click", (e) => {
+          // Ctrl/Cmd/Shift + bấm: để trình duyệt mở PDF ở tab/cửa sổ mới như link thường
+          if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+          e.preventDefault();
+          dialog.showModal();
+        });
+      });
+    dialog.addEventListener("click", (e) => {
+      const target = e.target as Element;
+      // Bấm ra nền mờ thì target là chính <dialog>
+      if (target === dialog || target.closest("[data-cv-close]"))
+        dialog.close();
+    });
+  }
+</script>

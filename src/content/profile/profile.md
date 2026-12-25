@@ -77,7 +77,7 @@ awards:
   - name: Scholarships in 5 of 11 semesters
     issuer: HCMC Open University
     detail: 70%–100% of tuition fees each semester
-    url: "https://drive.google.com/file/d/1CvmlrzGxb7mIoondI8IaHu7CCVXYrIwL/view?usp=sharing"
+    url: "https://drive.google.com/file/d/1uzJkZnXaNlMMs-WSmn2e9g4SALC8wi0M/view?usp=sharing"
   - name: Certificate of Merit for Outstanding University Entrance Examination Performance
     issuer: Ho Chi Minh City Civil Servants' Trade Union
     detail: Công đoàn Viên chức Thành phố Hồ Chí Minh
